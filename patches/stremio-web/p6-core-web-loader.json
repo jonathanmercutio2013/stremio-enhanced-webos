@@ -1,0 +1,7 @@
+{
+  "description": "P6: wasm-bindgen's top-level new URL('/stremio_core_web.js', document.baseURI) throws on a blob: base (worker started from a Blob). Wrap in try/catch. The build asserts exactly one match.",
+  "file": "node_modules/@stremio/stremio-core-web/stremio_core_web.js",
+  "search": "var importMeta = {\n  url: new URL('/stremio_core_web.js', document.baseURI).href\n};",
+  "replace": "var importMeta = {\n  url: (function () {\n    try {\n      return new URL('/stremio_core_web.js', document.baseURI).href;\n    } catch (e) {\n      return 'file:///stremio_core_web.js';\n    }\n  })()\n};",
+  "expectMatches": 1
+}

@@ -1,0 +1,21 @@
+{
+  "name": "stremio-enhanced-webos-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tester suite for Stremio Enhanced TV (webOS port)",
+  "scripts": {
+    "test": "node run-all.mjs",
+    "test:unit": "node --test unit/",
+    "test:static": "node --test static/",
+    "test:e2e": "node run-e2e.mjs"
+  },
+  "dependencies": {
+    "es-check": "^7.2.1",
+    "jpeg-js": "^0.4.4",
+    "playwright-core": "1.28.1",
+    "pngjs": "^7.0.0",
+    "postcss": "^8.5.34",
+    "tar": "^7.4.3"
+  }
+}

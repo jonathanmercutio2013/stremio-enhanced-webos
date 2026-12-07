@@ -1,0 +1,35 @@
+{
+  "name": "stremio-enhanced-webos",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Stremio Enhanced TV (unofficial): webOS TV port of Stremio Enhanced 1.3.0 on Stremio Web 6.1.3",
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:core": "node tools/build-core.mjs",
+    "build:web": "node tools/build-web.mjs",
+    "build:tv": "node tools/build-tv.mjs",
+    "assemble": "node tools/assemble.mjs",
+    "package": "node tools/package.mjs",
+    "build": "npm run build:web && npm run build:tv && npm run assemble && npm run check && npm run package",
+    "icons": "python tools/make-icons.py",
+    "check": "node tools/check-build.mjs"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "3.2.6",
+    "acorn": "^8.11.3",
+    "binaryen": "^132.0.0",
+    "es-check": "^7.2.1",
+    "esbuild": "^0.28.0",
+    "postcss": "^8.5.34",
+    "typescript": "^5.9.3",
+    "wabt": "^1.0.36"
+  },
+  "dependencies": {
+    "sucrase": "3.35.1"
+  }
+}

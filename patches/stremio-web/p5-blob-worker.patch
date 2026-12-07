@@ -1,0 +1,14 @@
+--- a/src/core/createTransport.ts
++++ b/src/core/createTransport.ts
+@@ -1,6 +1,10 @@
+ import Bridge from '@stremio/stremio-core-web/bridge';
++// P5: file:// pages cannot start a Worker from a file URL, so the worker bundle (built in pass 1, WASM inlined
++// as a data: URL) is embedded as a string and started from a Blob URL.
++// @ts-ignore
++import workerSource from '../../build-worker/worker.js';
+ 
+-const worker = new Worker(`${process.env.COMMIT_HASH}/scripts/worker.js`);
++const worker = new Worker(URL.createObjectURL(new Blob([workerSource as string], { type: 'text/javascript' })));
+ const bridge = new Bridge(window, worker);
+ 
+ const createTransport = (): CoreTransport => {

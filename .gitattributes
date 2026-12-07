@@ -1,0 +1,4 @@
+patches/** text eol=lf
+webos/service/** text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf

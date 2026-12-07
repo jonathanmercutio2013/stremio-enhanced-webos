@@ -1,0 +1,65 @@
+// T2 (SPEC 9.4): guest-only fixture addon + local server. Never install this in a real-account session.
+// Catalogs (movie + series), a series meta with 2 seasons x 3 episodes, four kinds of streams, two addon subtitles.
+import http from 'node:http';
+import { ensureWebm, serveMedia } from './media.mjs';
+
+export const FX_MOVIE = 'fx1';
+export const FX_SERIES = 'fxs1';
+
+export async function startFixture() {
+  const webm = await ensureWebm();
+  const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:06.000\nHello subtitle one\n\n00:00:07.000 --> 00:00:12.000\nSecond cue here\n';
+  const media = await serveMedia({ 'test.webm': { path: webm }, 'sub1.vtt': { text: VTT, type: 'text/vtt' }, 'sub2.vtt': { text: VTT.replace('Hello', 'Hola'), type: 'text/vtt' } });
+  let base = '';
+  const hits = [];
+  const poster = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#446"/></svg>');
+  const manifest = () => ({
+    id: 'org.etv.fixture', version: '1.0.0', name: 'ETV Fixture', description: 'Test fixture addon (guest only)',
+    resources: ['catalog', 'meta', 'stream', 'subtitles'], types: ['movie', 'series'], idPrefixes: ['fx'],
+    catalogs: [{ type: 'movie', id: 'fixmovies', name: 'Fixture Movies' }, { type: 'series', id: 'fixseries', name: 'Fixture Series' }],
+    behaviorHints: { configurable: true, configurationRequired: false },
+  });
+  const streams = () => ([
+    { name: 'Fixture', title: 'Playable WebM', url: media.url('test.webm') },
+    { name: 'Fixture Web', title: 'Opens a web page', externalUrl: 'https://example.com/page' },
+    { name: 'Fixture Link', title: 'Stremio detail link', externalUrl: 'stremio:///detail/movie/tt1254207' },
+    { name: 'Fixture NoRoute', title: 'Stremio link with no route', externalUrl: 'stremio:///nowhere' },
+  ]);
+  const srv = http.createServer((req, res) => {
+    const u = decodeURIComponent(req.url.split('?')[0]);
+    hits.push(u);
+    const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' };
+    if (req.method === 'OPTIONS') { res.writeHead(204, h); return res.end(); }
+    const send = (o) => { res.writeHead(200, h); res.end(JSON.stringify(o)); };
+    if (u === '/manifest.json') return send(manifest());
+    let m;
+    if ((m = /^\/catalog\/(movie|series)\/(\w+)/.exec(u))) {
+      return send({ metas: m[1] === 'movie'
+        ? [{ id: FX_MOVIE, type: 'movie', name: 'Fixture Movie One', poster }, { id: 'fx2', type: 'movie', name: 'Fixture Movie Two', poster }]
+        : [{ id: FX_SERIES, type: 'series', name: 'Fixture Series One', poster }] });
+    }
+    if ((m = /^\/meta\/(movie|series)\/([^/]+)\.json/.exec(u))) {
+      const id = m[2];
+      if (m[1] === 'series') {
+        const videos = [];
+        for (let s = 1; s <= 2; s++) for (let e = 1; e <= 3; e++) videos.push({ id: `${id}:${s}:${e}`, title: `Episode ${s}x${e}`, season: s, episode: e, released: `2020-0${s}-0${e}T00:00:00.000Z` });
+        return send({ meta: { id, type: 'series', name: 'Fixture Series One', poster, description: 'Series fixture', videos } });
+      }
+      return send({ meta: { id, type: 'movie', name: id === FX_MOVIE ? 'Fixture Movie One' : 'Fixture Movie Two', poster, description: 'Movie fixture', releaseInfo: '2020' } });
+    }
+    if (/^\/stream\//.test(u)) return send({ streams: /fx2/.test(u) ? [{ name: 'Fixture Torrent', title: 'Needs the streaming server', infoHash: '0123456789abcdef0123456789abcdef01234567', fileIdx: 0 }, { name: 'Fixture Broken', title: 'Unplayable url', url: 'http://127.0.0.1:9/broken.webm' }] : streams() });
+    if (/^\/subtitles\//.test(u)) return send({ subtitles: [{ id: 'fxsub1', url: media.url('sub1.vtt'), lang: 'eng' }, { id: 'fxsub2', url: media.url('sub2.vtt'), lang: 'spa' }] });
+    res.writeHead(404, h); res.end('{}');
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${srv.address().port}`;
+  return { base, transportUrl: base + '/manifest.json', manifest: manifest(), media, hits, close: () => { srv.close(); media.close(); } };
+}
+
+/** Installs the fixture addon into a GUEST session through stremio-core. */
+export async function installFixture(page, fx) {
+  await page.evaluate(async ({ transportUrl, manifest }) => {
+    await window.core.dispatch({ action: 'Ctx', args: { action: 'InstallAddon', args: { transportUrl, manifest, flags: { official: false, protected: false } } } });
+  }, { transportUrl: fx.transportUrl, manifest: fx.manifest });
+  await page.waitForFunction((t) => window.core.getState('ctx').then((c) => (c.profile.addons || []).some((a) => a.transportUrl === t)), fx.transportUrl, { timeout: 15000 }).catch(() => {});
+}

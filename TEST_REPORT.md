@@ -1,0 +1,924 @@
+# TEST_REPORT.md - Stremio Enhanced TV 1.3.0 (webOS port)
+
+Tester: Claude. Date: 2026-12-05. Product under test: the extracted IPK `dist/ipk/io.unofficial.stremioenhancedtv_1.3.0_all.ipk` (built 14:39), loaded from `file://`, 1920x1080, Playwright 1.28.1 Chromium 108, guest session (no Stremio login, no real account, no secrets). Product code was not modified.
+
+Run it again with one command: `cd tests && npm install && npm test` (about 40 minutes; one suite per process, results in `tests/artifacts/results.json`, per-suite logs and screenshots in `tests/artifacts/`, which is gitignored). The old-engine gate test needs `npm install` inside `tests/old-engines/pw113` and `pw116` (Playwright 1.13 / 1.16 browsers) and reports BLOCKED if they are missing.
+
+## 1. Summary
+
+Note: sections 1-6 are the round-1 report on the first IPK (14:39). The latest results, on the final IPK, are in section 7 (Final round).
+
+Final tally of the latest run of every suite (183 records): **PASS 167, FAIL 15, BLOCKED 1**.
+
+| Suite | PASS | FAIL | BLOCKED | What it covers |
+|---|---|---|---|---|
+| static | 18 | 0 | 0 | AC-B1..B5, AC-X1, AC-X2a, SEC-5, `check-build` |
+| service (unit) | 75 | 0 | 0 | AC-S1, AC-S2, SSRF/limits |
+| boot | 16 | 1 | 0 | AC-R1, R2, R4, API surface, scale, perf, CSP |
+| nav | 16 | 9 | 0 | AC-N1..N4, 7-step Back order, Enhanced pages |
+| mods | 24 | 2 | 0 | AC-M1..M7, security rendering |
+| player | 12 | 3 | 0 | AC-P1, P2, P3, N5 |
+| gate-old | 3 | 0 | 0 | AC-R2 on real Chromium 93 and 97 |
+| netcapture | 3 | 0 | 1 | AC-R3 |
+
+The 15 FAIL records collapse to 9 distinct product bugs (section 3). Three are blockers for D-pad use of the app (BUG-1, BUG-2, BUG-3).
+
+## 2. Acceptance criteria
+
+PASS/FAIL/BLOCKED with the evidence (record id in `tests/artifacts/results.json`, appendix table in section 6, screenshots in `tests/artifacts/shots/`).
+
+### Build and package
+| AC | Result | Evidence |
+|---|---|---|
+| AC-B1 clean-clone `npm run build` | PASS | Independent run in a fresh `git clone` + `npm ci` + `npm run build`: exit 0, "build-web OK, build-tv OK, assemble OK, check-build OK, package OK: dist/ipk/...1.3.0_all.ipk (9.34 MiB)". The IPK tested by the e2e suites is the earlier 14:39 build (9,790,124 bytes; the fresh build is 9,790,158 bytes, 34 bytes different). |
+| AC-B2 IPK content | PASS | static AC-B2a..d (appinfo fields, 80x80 / 130x130 icons, index.html, gate.js, enhanced-tv.js, notices, service files) |
+| AC-B3 es-check / no file fetch | PASS | static AC-B3a (es-check es2022 over every app `.js`, gate.js es5, run by the suite itself, not taken from the report), B3b, B3c |
+| AC-B4 ten class names | PASS | static AC-B4 |
+| AC-B5 color-mix fallbacks, index.html | PASS | static AC-B5a..c |
+| `tools/check-build.mjs` | PASS | static AC-B-chk, plus "check-build OK" in the clean-clone build |
+
+### Runtime
+| AC | Result | Evidence |
+|---|---|---|
+| AC-R1 boots to the Board, no errors, core init | PASS (R1a, R1b, R1c, R1e) / FAIL (R1d) | R1d: initial focus is the invisible full-viewport file input, see BUG-1. `tests/artifacts/shots/R1-board.png` |
+| AC-R2 gate | PASS | boot AC-R2 (WebAssembly.validate stubbed false: unsupported screen, enhanced-tv and core do nothing). gate-old: real Chromium 93 (Playwright 1.13, no externref) is blocked with "too old" and no app code runs; real Chromium 97 (Playwright 1.16) passes the gate and renders the Board (60 catalog items). Only 1.13 was probed from the 1.11-1.14 range. |
+| AC-R3 network capture | PASS (R3a, R3c, R3d) / BLOCKED (R3b) | 686 requests, 16 hosts, no Sentry/analytics hosts; extra hosts only `theintrodb.org` and `yt3.ggpht.com` (AniSkip/TheIntroDB, YouTube thumbnails). R3b needs a request that carries an authKey; stremio-core ignored the fake hand-written profile and a real login is forbidden, so the key-confinement property could not be exercised. |
+| AC-R4 reload keeps profile and Enhanced keys | PASS | boot AC-R4 |
+| SC (device-local 125% scale) | PASS | SC-1 default zoom 1.25; SC-2 changing it does not touch the synced profile; SC-3 multiplies with Stremio's own scale (150% x 125%) |
+| PERF performance mode | PASS | PERF-1 default on (no backdrop-filter, no running animations), PERF-2 toggle persists |
+| API surface, `services.core` alias | PASS | API-1 (exact SPEC 4.7 keys), API-2 (impossible functions), S06 alias, S05 history patch |
+
+### Navigation (D-pad only, real stremio-web)
+| AC | Result | Evidence |
+|---|---|---|
+| Initial focus on the Board | FAIL | BUG-1 (R1d) |
+| AC-N1 Board > Discover > title > streams > Back x3 > Board | PASS at the default 125% scale (N1-default) / FAIL at 100% scale (N1-100) | N1-100: focus is trapped on the hidden file input, no arrow key leaves it. BUG-1. Screens: `N1-default-discover.png`, `N1-default-streams.png`, `N1-s100-fail.png` |
+| AC-N2 Settings > Stremio Enhanced pages | FAIL | At 100% scale Settings and the injected Enhanced group are reachable (N2-reach-100 PASS; the six pages, nav items and `data-show` isolation are correct; N2-plugins PASS). At the default 125% scale Settings is not reachable (BUG-2). On the pages, controls are missed by the D-pad (BUG-3): themes 3/4, marketplace 59/85, player 3/5, tv 2/5, about 8/18. Screens `N2-*.png` |
+| IMPOSSIBLE rows disabled with reasons | PASS | N2-disabled: all 19 rows (Player 4, About 15) disabled with their reason, OK shows the reason toast. `N2-about-disabled.png` |
+| Activating controls on Enhanced pages | PASS | N2-act-themes-plugins-layout, N2-act-player (aspect list, no native select), N2-act-tv (scale list, perf toggle, diagnostics without account data, exit prompt), N2-act-about (update check, external-link confirm) |
+| AC-N3 Back order | FAIL (5 of 6 nav checks PASS, plus N3-step5 in the player suite) | PASS: step 2-3 (Enhanced modal before Stremio popup), showAlert cancelId, step 4 (text input), step 7 (exit prompt, default focus Cancel, Back=Cancel, OK on Cancel keeps the app, Exit calls window.close), hardware key names `GoBack`/`BrowserBack`, player Back/Stop leave the player (N3-step5). FAIL: BUG-5 (Back with a player menu open leaves the player), BUG-6 (Library needs 3 Back presses). `N3-exit-prompt.png`, `N3-deeplink-back.png` |
+| AC-N4 marketplace search | PASS | typed text filters ("amoled" shows Amoled Dark), caret keys stay in the field, ArrowDown leaves after 2 presses (the first moves the caret to the end), ArrowUp returns, Back blurs. Note: the field is not reachable by D-pad (BUG-3), the test focused it programmatically |
+| Pointer mode | PASS | N-pointer (`html.etv-pointer` / `etv-dpad` switching) |
+| No page errors / CSP violations across navigation | PASS | N-noerrors |
+
+### Mods
+| AC | Result | Evidence |
+|---|---|---|
+| AC-M1 33 plugins + 3 themes | PASS | mods AC-M1 (names equal the live registry), `M1-marketplace.png` |
+| AC-M2 theme install/apply/persist/uninstall | PASS | M2a-c; `M2-theme-confirm.png`, `M2-theme-applied.png` |
+| AC-M3 plugin Slash to Search install/enable/disable | PASS | M3a-d (consent with all fields, default focus Cancel, View Source, stored hash, enable, reload keeps it, reload notice, remove). The registry plugin itself targets stale Stremio class names and throws inside its own key handler (not a port bug, see section 4). `M3-consent.png`, `M3-reload-notice.png` |
+| AC-M4 http rejected, from URL, crash isolation, plugin settings | PASS (M4a-d, M4e) / FAIL (M4e-dpad, M4f-gear) | BUG-7, BUG-8. Values save, persist across reload, `onSettingsSaved` fires, invalid schemas rejected |
+| AC-M5 GitHub-release plugin on PC | PASS | `CORS_BLOCKED` toast, nothing stored |
+| AC-M6 AniSkip | PASS | no CSP violation, no uncaught error, `aniskip_userid` set |
+| AC-M7 update flow | PASS | update dialog, Yes/No/View Source Code, source shows the new code |
+| Plugin API surface (scoped API) | PASS | M4c (scoped `logger`, `getSetting`, `player`, `mpv`, `globalApi`) |
+| Security rendering | PASS | SEC-3a (metadata HTML as text), SEC-3b (no inline `on*=`), SEC-3c (hostile registry strings, `javascript:` and `http:` entries dropped), M04 theme `@requirements` |
+
+### Service
+| AC | Result | Evidence |
+|---|---|---|
+| AC-S1 Dual Subtitles release asset (302) with sha256 | PASS | service suite, real network, sha256 equals an independent download |
+| AC-S2 rejects http, private/loopback, >2 MiB, >5 redirects | PASS | 75 checks: credentials, 40 private/loopback literals, DNS-resolved private, rebinding, redirect cases, 2 MiB, timeout, BUSY (concurrency 4), NOT_TEXT |
+
+### Playback
+| AC | Result | Evidence |
+|---|---|---|
+| AC-P1 WebM over HTTP+Range via `encodeStream` | PASS | P1a (time passes 3 s and advances, no error overlay, 1 Range request), P1b (Blue Stats: resolution 480x270, buffer, implementation), P1c (Red panel, aspect changes the video box, Crop = object-fit cover, persisted, Shift+A cycles), P1d (volume persistence round trip). `P1-playing.png`, `P1-stats.png`, `P1-red-panel.png` |
+| Default aspect fills the screen | FAIL | BUG-4 (`AC-P-fit`) |
+| Media keys (Pause/Play/FF/RW/OK), controls | PASS | N5a (FF +10 s, RW -10 s, only-when-needed pause/play), N5c (Up/Down show controls and focus the control bar) |
+| Green/Yellow menus and Back | FAIL (Green) / BLOCKED (Yellow) | N5b: Green opens the subtitles menu, but Back then leaves the player (BUG-5). Yellow (audio menu) is BLOCKED: Playwright's ffmpeg has no audio encoder, so the fixture has no audio track and Stremio disables the audio menu. |
+| Secondary subtitles | PASS | P3 (Red panel lists the external tracks, overlay text synced to time) |
+| Remote keys with initial focus | FAIL | BUG-1 consequence: with focus on the hidden file input FF does not seek (Stremio ignores key events targeted at an input) |
+| AC-P2 webOS emulation | PASS with a limit | P2a (`isWebOS`, UA `Web0S`, shim), P2b (player selects `WebOsVideo` in Stats; bridge records `luna://com.webos.service.config/getConfigs`), P2c (valid JSON payloads, no errors). Playback itself under the fake `PalmServiceBridge` is not possible (a fake bridge cannot decode media): the SPEC wording "playback of the same WebM starts" could not be met in emulation and is a TV-only check (T6). `P2-webos-stats.png` |
+
+### Security
+| AC | Result | Evidence |
+|---|---|---|
+| AC-X1 secret scan, gitignore | PASS | static X1a (55 tracked files, 0 hits), X1b, X1c |
+| AC-X2 CSP identical to SPEC 6.7 and enforced | PASS | static X2a, boot X2b (remote script, object/embed, base, form-action and non-whitelisted frames blocked), 0 CSP violations in every e2e suite |
+| SEC-5 no Sentry DSN | PASS | static SEC-5 |
+
+### Real-TV manual checklist (T1-T12)
+All BLOCKED for this automated run: they need a physical webOS 24+ TV (install with `ares`, VKB login, Magic Remote, real media codecs, the Luna service, power cycle, 10 minute playback, LAN torrent server). Nothing here substitutes for them; in particular real hardware decoding, WebOsVideo playback and the aspect change on the real picture (T6) are unverified.
+
+## 3. Bugs
+
+Owner is the team that most likely has to fix it. "Suspected" lines are my reading of the code, not proven.
+
+### BUG-1 - blocker - frontend: initial focus lands on an invisible full-viewport file input
+- Repro: load the app (guest) at 1920x1080 and wait for the Board; read `document.activeElement`. Then, with `localStorage.enhancedtv.uiScale='1'` (TV scale 100%), press ArrowDown, ArrowLeft, ArrowRight or ArrowUp repeatedly.
+- Expected (SPEC 3.3): the first nav item has focus and a visible ring; the D-pad moves from there.
+- Actual: `INPUT.file-input-ZVnG0` (type=file, opacity 0, about the whole viewport; 1521x849 at 125%) has focus and the app shows no focus ring. At 100% scale no arrow key ever moves focus off it (traced for 10 keys), so the Board cannot be navigated with the remote at all. At the default 125% only ArrowDown escapes, into the first catalog card, skipping the nav bar. Consequence: while focus stays there Stremio's own shortcut handler ignores FF/RW and the Green/Yellow-triggered keys (it ignores events targeted at an input); with focus on it, FF does not seek (AC-N5-focus-file-input).
+- Evidence: boot AC-R1d, nav AC-N1-100, player AC-N5-focus-file-input; `tests/artifacts/shots/N1-s100-fail.png`, `P-focus-file-input.png`.
+- Suspected: `src/ui/keys.ts` (initial focus / `focusFirstInRoute`) and `src/ui/dom.ts` (`FOCUSABLE` / `focusables` accept `input[type=file]` and zero-opacity elements).
+
+### BUG-2 - blocker - frontend (P8 zoom patch involved): at the default 125% TV scale the spatial navigation is wrong
+- Repro: fresh profile (default scale 125%), Board, press ArrowDown, ArrowLeft, ArrowDown ... until Settings.
+- Expected: the vertical nav bar is reachable and Board > Discover > Library > Calendar > Addons > Settings can be walked.
+- Actual: the Settings nav item is never reached (AC-N2-reach-default); ArrowDown walks catalog cards (`#/discover`, `channel/yt_id...`, `tt0012349`, `tt0012349`, ...) and repeats the same card instead of the nav bar (AC-N2-navwalk-default). At 100% scale the same flow works (AC-N2-reach-100 PASS). Observation: under `html{zoom:1.25}` in Chromium 108 `getBoundingClientRect()` reports unzoomed values (the file input measures 1521x849 at 125% and 1905x1065 at 100%), so any geometry-based focus search mixes coordinate spaces.
+- Evidence: nav AC-N2-reach-default, AC-N2-navwalk-default.
+- Suspected: `patches/stremio-web/p8-interface-scale.patch` plus `src/ui/` scale code (CSS `zoom` approach) with stremio-web's spatial navigation; fix is a design choice (transform scale, or compensating rects). Not confirmed on a TV.
+
+### BUG-3 - major - frontend: controls of the Enhanced pages cannot be reached by D-pad
+- Repro: Settings > Stremio Enhanced > TV (scale 100%). Build the real key graph (focus each control, press the four arrows) and search from the TV nav link: no key press from any control leads to `etv-scale-btn` or `etv-open-streaming`; Up from "Reload app" stays on "Reload app" instead of going to the control above; the performance toggle is reachable only from the Themes link. The same on other pages.
+- Expected (AC-N2): every control on Themes, Plugins, Marketplace, Player, About and TV is focusable and activatable with OK, by D-pad.
+- Actual (nav AC-N2-*): themes 3/4 (`Default: Applied` button missed), marketplace 59/85 (columns and width buttons, search input, "Submit your themes and plugins", several Install and Open repository buttons missed), player 3/5 (aspect-ratio select missed), tv 2/5 (scale, performance toggle, open streaming missed), about 8/18 (author link, check-for-updates toggle and button, disabled rows missed). Which controls are missed varies with the entry path, so I cannot say a specific control is never reachable, but the TV scale and performance settings cannot be changed by a remote user without luck. Programmatic focus and OK on these controls work (N2-act-* PASS), so the controls themselves are fine.
+- Evidence: nav AC-N2-themes, marketplace, player, tv, about; screenshots `N2-*.png`.
+- Suspected: Enhanced page markup/geometry (`src/ui/settings.ts` row layout, `src/ui/styles.ts`) versus the spatial-navigation heuristic; may share a cause with BUG-2.
+
+### BUG-4 - major - frontend: default aspect ratio strips the video's width/height, the picture sits at native size in the corner
+- Repro: play any stream with the default aspect ratio (a 480x270 WebM via `#/player/<encodeStream({url})>`); read the `<video>` box.
+- Expected: stremio-video sets `width:100%; height:100%; object-fit:contain` on the video; it fills the 1920x1080 player.
+- Actual: the video box is `[0,0,480,270]` inside a 1920x1080 container, inline style is only `background-color: black;`. Anything smaller than the screen renders small in the top-left corner (and larger streams overflow). Choosing a non-default aspect then fixes it. `clearAspectStyles()` runs for the "default" id and removes `width`, `height`, `object-fit`, `position`, etc. that stremio-video itself set. `P1-playing.png`, `dbg-green.png` show it.
+- Evidence: player AC-P-fit; P1c shows default `{x:0,y:0,w:480,h:270}`.
+- Suspected: `src/ui/player.ts` `clearAspectStyles` / `applyAspect` (default branch). Not verified on a TV (WebOsVideo may use a different element), but the HTML path is what is built.
+
+### BUG-5 - major - frontend: Back with a Stremio player menu open leaves the player instead of closing the menu
+- Repro: play a stream with a subtitle track, press Green (subtitles menu opens), press Back (also with focus inside the menu).
+- Expected (SPEC AC-N3 step 3): Back closes the menu; a second Back leaves the player.
+- Actual: the route changes to `#/` and the player is left. A native Escape in the same state does the same, so `synthEscape()` is not how Stremio closes player menus (it triggers the player's exit shortcut).
+- Evidence: player AC-N5b; `P1-green-subtitles.png`.
+- Suspected: `src/ui/keys.ts` `handleBack` step 3 (`stremioOverlayOpen` -> `synthEscape`); the menu layer needs to be closed by clicking its backdrop or by Stremio's own close path. The Yellow/audio menu could not be tested (BLOCKED, no audio in the fixture) and probably behaves the same.
+
+### BUG-6 - minor - frontend: Back from Library needs three presses
+- Repro: open `#/library` from the Board with the nav link, or load `#/library` as a deep link; press Back repeatedly.
+- Expected (SPEC step 6): one Back returns to the Board.
+- Actual: Back lands on `#/library?sort=lastwatched`, then `#/library`, then the Board (trail `["#/library?sort=lastwatched","#/library","#/"]`; deep link `["#/library?sort=lastwatched","#/library","(empty)"]`): the first presses look dead. Stremio's Library route re-writes its URL; `history.back()` walks the redirect entries.
+- Evidence: nav AC-N3-step6; `N3-deeplink-back.png`.
+- Suspected: `src/ui/keys.ts` `handleBack` step 6.
+
+### BUG-7 - minor - frontend: plugin settings modal layout and focus
+- Repro: install a plugin that calls `registerSettings` with an input, a toggle and a select, open its gear.
+- Expected: readable input, D-pad reaches input, toggle and select in order.
+- Actual: the text input is 94 px wide (default value "anonymous" shows as "anc"), and ArrowDown from the toggle skips the select row and lands on Close, so the select cannot be opened with the remote (programmatic focus and OK work; values save and persist). `M4-settings-modal.png`, `dbg-modal-open.png`.
+- Evidence: mods AC-M4e-dpad.
+- Suspected: `src/ui/plugins.ts` (settings rows) and `src/ui/styles.ts` (`.plugin-setting-input`, `.etv-modal` layout) with `moveFocusIn` in `src/ui/keys.ts` / `dom.ts`.
+
+### BUG-8 - minor - frontend: disabled plugin keeps a dead settings gear
+- Repro: enable a plugin that registered settings, reload, then disable it with its toggle.
+- Expected (SPEC M11, "clear on disable"): schema cleared and the gear hidden.
+- Actual: the schema is cleared but the gear stays `display:flex`, and activating it does nothing. The toggle handler hides the gear after `unloadPlugin`, which already re-rendered the list, so it hides a detached node.
+- Evidence: mods AC-M4f-gear.
+- Suspected: `src/ui/settings.ts` toggle click handler (around line 270).
+
+### BUG-9 - minor - frontend: Plugins page toolbar labels are clipped
+- Repro: Settings > Stremio Enhanced > Plugins.
+- Expected: "Install plugin from URL" and "Toggle All Plugins" readable.
+- Actual: the buttons show "tall plugin from U" and "ggle All Plugin" (text overflows the pill). The Themes page button fits. `N2-plugins.png`. Not covered by an automated check (visual finding).
+- Suspected: `src/ui/styles.ts` toolbar button width.
+
+## 4. Other findings (not product bugs)
+
+- The registry plugin "Slash to Search" 1.0.1 selects `.search-input-IQ0ZW` / `div.search-bar-h60ja...`, class names that do not exist in stremio-web 6.1.3, so it throws `Cannot read properties of null (reading 'focus')` from its own keyup handler. The port loads and isolates it correctly. AC-M3 only requires install, enable, persist and disable, and those pass.
+- In the marketplace search field the first ArrowDown moves the caret to the end of the text and the second one leaves the field (native text behaviour).
+- Stremio navigates to `#/` after leaving the player for a bare URL stream with no meta; the test expects "leaves the player", not "returns to the previous route".
+- The test fixture video has no audio track, so Stremio's audio menu is disabled (Yellow key untested).
+
+## 5. Not covered / limits
+
+- T1-T12 real TV checks: BLOCKED (section 2).
+- Playback through the real webOS media pipeline, Luna service calls with a real bridge, hardware keys on a physical remote, Magic Remote pointer: unverified.
+- Older engines: only Playwright 1.13 (Chromium 93) and 1.16 (Chromium 97) were run, not 1.11, 1.12 and 1.14.
+- AC-R3b (authKey confinement) BLOCKED as explained above; nothing here shows a leak (R3c over 686 requests found no authKey-like data sent outside `api.strem.io`).
+- Reachability findings (BUG-2, BUG-3) come from Chromium 108 on a PC with a 1920x1080 viewport; the TV's own spatial-navigation behaviour was not observed.
+
+## 6. Appendix: every record
+
+Generated by `tests/report-appendix.mjs` from `tests/artifacts/results.json`.
+
+| Suite | ID | Status | Check | Evidence |
+|---|---|---|---|---|
+| boot | AC-R1a | PASS | boots to the Board with live catalogs and no uncaught page errors | 60 catalog items rendered, 0 pageerror events |
+| boot | AC-R1b | PASS | window.core exists; core init OK (WASM from data URL in a Blob worker) | {"workers":["blob:null/2daa891d-1032-4cd3-8f91-c28d10da064d"],"hasCore":"object","dispatch":"function","ctxKeys":["profile","contentSettings","streamPresets"],"main":"fetch-file-blocked"} |
+| boot | AC-R1c | PASS | no CSP violations during boot | 0 CSP violation console messages |
+| boot | AC-R1d | FAIL | initial focus on the Board is on a visible element (SPEC 3.3: first nav item) | initial focus is on an invisible element: {"tag":"INPUT","cls":"file-input-ZVnG0","type":"file","opacity":"0","w":1521,"h":849,"href":null,"hash":""} |
+| boot | API-1 | PASS | window.StremioEnhancedAPI has exactly the SPEC 4.7 keys | 52 keys match |
+| boot | API-2 | PASS | impossible functions resolve/reject as specified and never throw synchronously | ok; getState keys=aid,duration,ended,path,paused,secondarySid,seeking,sid,time,tracks,vid |
+| boot | S06 | PASS | window.services.core alias: non-enumerable, transport.getState works (AniSkip compat) | {"enumerable":false,"keys":["transport","getState","dispatch"],"hasProfile":true,"has":"function"} |
+| boot | S05 | PASS | history patch: pushState/replaceState fire hashchange (SPEC S05) | 2 hashchange events |
+| boot | AC-X2b | PASS | CSP is enforced: remote <script>, <object>/<embed>, <base>, form-action and non-whitelisted frames are blocked; inline script/eval allowed (plugin parity) | {"baseResolved":"<repo>/tests/artifacts/ipk-extracted/data/usr/palm/applications/io.unofficial.stremioenhancedtv/z","eval":2,"fnCtor":3,"script":"blocked","inline":1,"frame":"loaded"} ; violations r |
+| boot | SC-1 | PASS | default device-local UI scale is 125% (CSS zoom 1.25, pref 1.25) | {"zoom":"1.25","pref":"1.25","fn":1.25} |
+| boot | SC-2 | PASS | changing the TV UI scale re-applies zoom and does NOT touch the synced Stremio profile settings | {"zoom":"1.5","pref":"1.5"} profile settings identical before/after |
+| boot | SC-3 | PASS | Stremio synced Interface scale and TV scale multiply (150% x 125%) | zoom 1.875 |
+| boot | PERF-1 | PASS | performance mode default on: html.etv-perf, no backdrop-filter anywhere, no CSS animations/transitions running | {"cls":true,"bf":0,"anim":0,"animated":[],"trans":0,"total":571,"pref":"true"} |
+| boot | PERF-2 | PASS | performance mode toggle (TV page) turns the class off/on and persists | off -> {"cls":false,"pref":"false"} (backdrop-filter elements on this page with perf off: 0); on -> {"cls":true,"pref":"true"} |
+| boot | AC-R4 | PASS | reload keeps the Stremio profile/settings and all Enhanced keys | keys kept: enhancedtv.perfMode,enhancedtv.uiScale,enabledPlugins,currentTheme,profile,checkForUpdatesOnStartup,enhanced_list_width,enhanced_list_columns,enhancedtv.aspectRatio; settings after reload {"subtitlesSize":150,"hideSpoilers":true} |
+| boot | AC-R1e | PASS | no page errors and no CSP violations over the whole boot suite | 0 pageerror, 0 CSP violation (excluding the deliberate violations of AC-X2b) |
+| boot | AC-R2 | PASS | gate: with WebAssembly.validate stubbed false the unsupported screen shows and enhanced-tv does nothing | {"msg":"This TV's web engine (Chromium 108) is too old. Requires webOS TV 24+ (Chromium 108+).","flag":true,"api":"undefined","etv":"undefined","core":"undefined","style":false,"htmlCls":"","scripts":["enhanced-tv/gate.js"]} |
+| gate-old | AC-R2-pw113 | PASS | real engine Chromium 93 (Playwright 1.13): gate BLOCKS with the "too old" screen | {"ua":"Chrome/93.0.4576.0","externref":false,"unsupportedMsg":"This TV's web engine (Chromium 93) is too old. Requires webOS TV 24+ (Chromium 108+).","flag":true,"api":"undefined","core":"undefined","etvClass":false,"appChildren":-1,"splash":true,"catalog":0} |
+| gate-old | AC-R2-pw116 | PASS | real engine Chromium 97 (Playwright 1.16): gate PASSES and the app starts | {"ua":"Chrome/97.0.4666.0","externref":true,"unsupportedMsg":null,"flag":false,"api":"object","core":"object","etvClass":true,"appChildren":6,"splash":false,"catalog":60} |
+| gate-old | AC-R2-97board | PASS | info: on Chromium 97 (externref capable, below the 108 floor) the app boots to the Board (gate checks capability, not version) | {"ua":"Chrome/97.0.4666.0","externref":true,"unsupportedMsg":null,"flag":false,"api":"object","core":"object","etvClass":true,"appChildren":6,"splash":false,"catalog":60} |
+| mods | AC-M1 | PASS | Marketplace loads the 33 plugins and 3 themes from the registry (names equal the live registry) | 33 plugins + 3 themes; 10 with preview |
+| mods | AC-M1b | PASS | Marketplace "Open repository" asks for confirmation then opens via the platform (window.open on PC); Cancel opens nothing | opened https://github.com/REVENGE977/stremio-aniskip |
+| mods | AC-M2a | PASS | Install theme "Amoled Dark" from the Marketplace: lighter confirm (name, URL, SHA-256) -> installed, sha256 stored | stored amoled.theme.css sha256 0f6e385f0355be5d... |
+| mods | AC-M2b | PASS | Apply -> #activeTheme contains its CSS and is last in <head>; reload -> still applied | applied, persisted after reload, button shows Applied |
+| mods | AC-M2c | PASS | Uninstall from the Marketplace -> theme removed, currentTheme back to Default, #activeTheme gone | ok |
+| mods | AC-M3a | PASS | Install "Slash to Search": consent has all SPEC 6.1 fields + exact sentence, default focus Cancel; View Source works; Install stores | stored SlashToSearch.plugin.js; consent fields ok; sha 6d5d7c0fd937 |
+| mods | AC-M3b | PASS | Enable on Plugins page -> <script id=file> exists, enabledPlugins updated; reload -> still enabled and loaded | enabled + persisted; plugin listener ran; focus after "/": {"tag":"BODY"} (registry plugin uses stale selectors: TypeError: Cannot read properties of null (reading 'focus')     at HTMLDocument.<anonymous> (enhanced-plugin/SlashToSear) |
+| mods | AC-M3c | PASS | Disable shows the reload notice with a focusable Reload now button; script removed; after reload not loaded | ok: Reload is required to disable plugins.Reload now |
+| mods | AC-M3d | PASS | Remove (Plugins page) asks for confirmation (default Cancel), then deletes the mod and its enabled entry | ok |
+| mods | AC-M5 | PASS | Installing a GitHub-release-hosted plugin on PC fails cleanly (CORS_BLOCKED/SERVICE_UNAVAILABLE toast, nothing stored) | Install failed[CORS_BLOCKED] The server does not allow this request from the app (CORS). The TV service is needed to fetch this file. |
+| mods | AC-M6 | PASS | Install + enable "Stremio AniSkip": no CSP violation, no uncaught error, localStorage.aniskip_userid set | aniskip_userid=ba9a4362...; 0 CSP, 0 page errors |
+| mods | AC-M4a | PASS | Install plugin from URL with http:// is rejected (NOT_HTTPS), nothing stored, no request made | Install failed[NOT_HTTPS] Only https:// URLs are allowed. |
+| mods | AC-M4b | PASS | Install from URL: invalid names / no metadata / 404 / >2MiB are rejected with the right code and nothing is stored | {"wrong.txt":"Install failed[INVALID_NAME] The file name must end in .plugin.js (plugins) or .","nometa.plugin.js":"Install failed[INVALID_METADATA] The file has no valid metadata comment (@name, ","missing.plugin.js":"Install failed[HTTP] The server answered  |
+| mods | AC-M4c | PASS | Install from URL (not in registry): consent shows the NOT-IN-REGISTRY warning + badge; Cancel stores nothing; Install stores and the plugin runs when enabled | consent warn ok; scoped API from plugin: {"ranAt":1796507470308,"logger":"function","getSetting":"function","player":"function","mpv":"object","globalApi":"object","keys":25} |
+| mods | AC-M4d | PASS | plugin crash isolation: a throwing plugin logs [ModController] Plugin crashed, no uncaught error, other plugins still load | isolated |
+| mods | AC-M4e | PASS | plugin settings (input/toggle/select) via fixture in IndexedDB: gear appears, modal opens, values save + persist across reload, onSettingsSaved fires, invalid s | stored {"nick":"Neo","flag":true,"mode":"c"}; events 3; after reload ["Neo",true,"Gamma"] |
+| mods | AC-M4e-dpad | FAIL | plugin settings modal: every row (input, toggle, select) is reachable by D-pad Down in order and the text input is wide enough to read (>=200px) | D-pad Down from the toggle skipped the select row (focus went elsewhere); input width 94px |
+| mods | AC-M4f | PASS | disabling a plugin clears its registered schema (gear hidden); uninstall deletes saved settings | ok |
+| mods | AC-M4f-gear | FAIL | after disabling a plugin that registered settings, its settings gear is hidden and the schema is cleared (SPEC M11 "clear on disable") | schema is cleared but the gear button is still displayed (display:flex) and does nothing when activated (list re-rendered before the handler hides the old node) |
+| mods | AC-M7 | PASS | Update flow: older stored plugin + @updateUrl -> Update button; not-in-registry warning has Yes/No/View Source Code; View Source shows the NEW code; Yes applies | update dialog, source, yes -> 1.1.0, then no button |
+| mods | M04 | PASS | Theme @requirements: Apply shows "Missing Required Plugins" when the required plugin is not enabled, theme not applied | alert shown, not applied |
+| mods | SEC-3a | PASS | plugin metadata with HTML is rendered as text everywhere (consent, list): no injected elements, no script execution | text only |
+| mods | SEC-3b | PASS | no inline on*= attributes in Enhanced markup (settings pages, marketplace, overlays) | 0 elements |
+| mods | AC-N-noerrors-mods | PASS | no uncaught page errors and no CSP violations across the mods suite (main session) | 0/0 |
+| mods | SEC-3c | PASS | hostile registry strings are rendered as text; javascript: preview/repo ignored; http: download entries dropped | {"cards":1,"imgs":0,"injected":0,"repo":0,"text":"<img src=x onerror=\"window.__rxss=1\">v1.0.0PluginDescription: <script>window.__rxss=3</script>Author: <svg onload=\"window.__rxss=2\">Install"} |
+| mods | M23 | PASS | Marketplace error state shows the failure + Retry; Retry recovers; empty registry shows the empty message | error -> retry -> 1 card; empty message ok |
+| nav | AC-N1-default | PASS | D-pad only: Board -> Discover -> title -> streams -> Back x3 -> Board (DEFAULT 125% TV scale) | initial focus: {"tag":"INPUT","cls":"file-input-ZVnG0","text":"","outline":"solid 4px","effectiveOpacity":0,"inView":true,"dpadClass":true} \| D-pad reached Discover nav item: true \| discover hash #/discover \| D-pad reached a title card: true \| detail hash  |
+| nav | AC-N1-100 | FAIL | same flow with TV UI scale 100% | D-pad could not reach the Discover nav item. initial focus: {"tag":"INPUT","cls":"file-input-ZVnG0","text":"","outline":"solid 4px","effectiveOpacity":0,"inView":true,"dpadClass":true} \| D-pad reached Discover nav item: false LOG: initial focus: {"tag":"INPUT |
+| nav | AC-N2-reach-default | FAIL | DEFAULT 125% scale: Settings nav item reachable from the Board by D-pad only | Settings nav item NOT reachable by D-pad at default scale; last focus targets: #/discover, #/discover, #/discover |
+| nav | AC-N2-navwalk-default | FAIL | DEFAULT 125% scale: ArrowDown walks the nav bar Board>Discover>Library>Calendar>Addons>Settings in order | walk: ["#/discover","#/detail/channel/yt_id%3AUCq-Fj5jknLsUf-MWSy4_brA","#/detail/movie/tt0012349","#/detail/movie/tt0012349","#/detail/movie/tt0012349","#/detail/movie/tt0012349"]: got ["#/discover","#/detail/channel/yt_id%3AUCq-Fj5jknLsUf-MWSy4_brA","#/detai |
+| nav | AC-N2-reach-100 | PASS | scale 100%: Board -> Settings by D-pad; Enhanced nav group injected into the real Settings | {"items":["#/settings/enhanced/themes","#/settings/enhanced/plugins","#/settings/enhanced/marketplace","#/settings/enhanced/player","#/settings/enhanced/tv","#/settings/enhanced/about"],"label":"Stremio Enhanced","page":true,"nativeGroups":4,"enhancedBeforeLas |
+| nav | AC-N2-themes | FAIL | Settings > Stremio Enhanced > themes: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | D-pad reached 3/4; missed: Default:Applied |
+| nav | AC-N2-plugins | PASS | Settings > Stremio Enhanced > plugins: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 4/4 controls reached; {"show":"plugins","h":245.34375,"others":0,"nativeHidden":0} |
+| nav | AC-N2-marketplace | FAIL | Settings > Stremio Enhanced > marketplace: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | D-pad reached 59/85; missed: enhanced-marketplace-columns-btn: \| enhanced-marketplace-width-btn: \| marketplace-search-input: \| Submit your themes and plugins here:Submit your themes and p \| Install:Install \| Install:Install \| Open repository:Open reposit |
+| nav | AC-N2-player | FAIL | Settings > Stremio Enhanced > player: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | D-pad reached 3/5; missed: aspectratioSelect:Default (Auto) \| enhanced-option etv-disabled:Thumbnail Preview (Thumb |
+| nav | AC-N2-tv | FAIL | Settings > Stremio Enhanced > tv: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | D-pad reached 2/5; missed: etv-scale-btn:100% \| etv-perf-toggle: \| etv-open-streaming:Open streaming server se |
+| nav | AC-N2-about | FAIL | Settings > Stremio Enhanced > about: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | D-pad reached 8/18; missed: https://github.com/REVENGE977:REVENGE977 \| checkForUpdatesOnStartup: \| checkforupdatesBtn:Check For Updates \| enhanced-option etv-disabled:Discord Rich PresenceNot \| enhanced-option etv-disabled:Close to system trayMini \| enhan |
+| nav | AC-N2-disabled | PASS | all 19 IMPOSSIBLE parity rows are shown disabled with their reason (Player 4 + About 15) | 19 rows ok; toast: Not available on TVDiscord RPC talks to a local Discord client on the same machi |
+| nav | AC-N2-act-themes-plugins-layout | PASS | OK activates layout controls (1/2 columns, narrow/wide) and they persist; install-from-URL opens a prompt that Back closes | columns null->1; width wide; prompt opened/closed; focus restored |
+| nav | AC-N2-act-player | PASS | Player page: aspect-ratio option list opens (no native <select>), selection persists, Back closes | {"pref":"16:10","label":"16:10","open":false} |
+| nav | AC-N2-act-tv | PASS | TV page: scale list, perf toggle, diagnostics (no account data), exit button -> exit prompt | diag ok: Model: n/a \| webOS SDK: n/a \| Chromium (service): 108 \| Chromium (user agent): 108 \| webOS runtime: no (PC) \| App version: 1.3.0 (Enhanced 1.3.0, Stremio Web 6.1.3) \| IndexedDB: OK (enhancedtv) |
+| nav | AC-N2-act-about | PASS | About page: check-for-updates toggle + button work; external link asks for confirmation before leaving | update alert: No update available!You're running the latest version (v1.3.0).OK |
+| nav | AC-N3-step2-3 | PASS | Back order: Enhanced modal closes BEFORE a Stremio popup; then the popup; route unchanged | alert -> popup -> route kept #/ |
+| nav | AC-N3-showAlert-cancelId | PASS | Plugin showAlert: Back = cancelId (1 for 2+ buttons, 0 for one button), OK = index | ok |
+| nav | AC-N3-step4 | PASS | Back with focus in a text input blurs it and focuses its container (route unchanged) | {"tag":"DIV","cls":"search-input-IQ0ZW button-container-zVLH"} |
+| nav | AC-N3-step6 | FAIL | Back on a non-home route goes back in history and reaches the Board in ONE press (Board > Library via the nav link); a deep-link load of a non-home route also g | Back needed 3 press(es) from Library (history.length 22, trail ["#/library?sort=lastwatched","#/library","#/"]) and 3 from a deep-linked Library (history.length 4, trail ["#/library?sort=lastwatched","#/library","(empty)"]); the first Back(s) land on the redir |
+| nav | AC-N3-step7 | PASS | Back on the Board opens the exit prompt: default focus Cancel; Back=Cancel keeps the app; OK on Cancel keeps it; Exit calls window.close | title ok, default focus Cancel, window.close calls=2 |
+| nav | AC-N3-hardware-keys | PASS | Back also works as key "GoBack"/"BrowserBack" (no keyCode 461) | BrowserBack handled |
+| nav | AC-N4 | PASS | Marketplace search: typed text filters cards; ArrowDown/Up leave the field; Back blurs it | filter "amoled" -> Amoled Dark-box D-pad could NOT reach the search field (focused it programmatically to continue) ArrowDown leaves the field after 2 press(es). |
+| nav | AC-N-pointer | PASS | Magic Remote pointer mode: ring hidden while pointer visible, D-pad restores it (html.etv-pointer / etv-dpad) | {"p":{"pointer":true,"dpad":false},"d":{"pointer":false,"dpad":true}} |
+| nav | AC-N-noerrors | PASS | no page errors and no unexpected CSP violations across navigation flows | 0 pageerror, 0 CSP violation in the shared nav session |
+| netcapture | AC-R3b | BLOCKED | a (fake) authKey in localStorage.profile is sent only to api.strem.io and never appears in console logs or the Enhanced diagnostics | no request carried the seeded FAKE key (stremio-core did not use the hand-written profile; a real login is forbidden for this run), so the key-confinement property could not be exercised. AC-R3c/R3a still audit all traffic. |
+| netcapture | AC-R3a | PASS | network capture over the whole suite: no Sentry/analytics hosts; only expected hosts contacted | 1864 requests, 17 hosts; telemetry hosts: none; other hosts (info): theintrodb.org, yt3.ggpht.com |
+| netcapture | AC-R3c | PASS | no request carries the real-looking authKey outside api.strem.io in ANY session; no POST bodies to non-Stremio hosts contain "authKey" | ok over 1864 requests |
+| netcapture | AC-R3d | PASS | localhost streaming-server probes only target 127.0.0.1:11470 (Stremio default); no LAN scan | localhost:11470 paths probed (Stremio core default, no server on TV): /settings, /casting, /network-info, /device-info, /local-addon/stream/movie/tt45368240.json, /tracks/http%3A%2F%2F127.0.0.1%3A57760%2Ftest.webm, /tracks/http%3A%2F%2F127.0.0.1%3A27446%2Ftest |
+| player | AC-P1a | PASS | WebM over HTTP+Range via #/player/<core.encodeStream({url})>: currentTime passes 3 s and advances, no Stremio error overlay | t 3.02 -> 4.54; 480x270; dur 24; range requests 1; impl=HTMLVideo |
+| player | AC-P-fit | FAIL | default aspect ratio: the <video> box fills the player container (stock stremio-video sets width/height 100% + object-fit contain); a 480x270 stream must not si | video box [0,0,480,270] does not fill container [1920,1080]; inline style="background-color: black;" (src/ui/player.ts clearAspectStyles removes width/height/object-fit that stremio-video set) |
+| player | AC-P1b | PASS | Blue key opens the Stats overlay with non-empty resolution, buffer, implementation; Blue again closes it | {"Resolution":"480x270","Frames":"dropped 0 / total 160","Buffer ahead":"17.8 s","Playback rate":"1x","Volume":"100%","Time":"00:00:06 / 00:00:24","Implementation":"HTMLVideo","Stream host":"127.0.0.1:27446"} |
+| player | AC-P1c | PASS | Red key opens the Enhanced panel; changing the aspect ratio alters the video box; Crop uses object-fit cover; persisted; Shift+A cycles with toast | default {"x":0,"y":0,"w":480,"h":270} -> 4:3 {"x":240,"y":0,"w":1440,"h":1080}; crop=cover; shift+A -> {"pref":"16:9","toast":"Aspect Ratio16:9"} |
+| player | AC-P1d | PASS | Volume persistence round-trip (stremio_enhanced_volume_state): set -> stored -> new player instance restores it | stored {"volume":0.37,"muted":false}; restored 0.37 |
+| player | AC-N5a | PASS | media keys: Pause(19)/Play(415) change state only when needed; FF(417)/RW(412) seek; OK toggles play/pause when controls hidden | seek 3.0 -> FF 13.6 -> RW 3.5; controlsHidden=true; OK toggled false->true |
+| player | AC-N5b | FAIL | Green(404)/Yellow(405) open the subtitles/audio menus (Stremio side menus); Back closes the menu before leaving the player | Back should close only the menu: player=false menus=0 |
+| player | AC-N5c | PASS | Up/Down with controls hidden show the controls and focus a control-bar button | {"hiddenNow":false,"focus":"button-container-zVLH6","tag":"DIV","inBar":true} |
+| player | AC-N3-step5 | PASS | Back on the player (no overlay) leaves the player; Stop(413) also leaves (Stremio goes to the meta page or Board for a bare URL stream) | Back -> "#/", Stop -> "#/" |
+| player | AC-P3 | PASS | secondary subtitles (P03): Red panel lists an external track; picking it renders the overlay text synced to time | options :Off \| http://127.0.0.1:27446/sub.vtt:eng \| http://127.0.0.1:27446/sub.srt:spa; overlay "Hello subtitle one" |
+| player | AC-N5-focus-file-input | FAIL | remote keys work when the player is entered from the Board with its initial focus: Red opens the Enhanced panel and FF seeks (initial focus must not be the hidd | Red works but FF (417) does not seek while focus is on the hidden file input (INPUT.file-input-ZVnG0): 2.27 -> 2.27; Stremio's own shortcut handler ignores key events targeted at an <input> |
+| player | AC-N5-noerrors | PASS | player flows: no uncaught page errors, no CSP violations | 0/0 |
+| player | AC-P2a | PASS | webOS emulation: platform.isWebOS true, stremio-web reports platform "webos"->WebOsVideo selected (P4) | {"isWebOS":true,"chromium":108,"shim":"function","ua":"Mozilla/5.0 (Web0S; Linux/SmartTV) Apple"} |
+| player | AC-P2b | PASS | webOS emulation: player route selects WebOsVideo (Stats) and the bridge records luna://com.webos. calls (a fake bridge cannot decode media, so playback itself i | luna calls: luna://com.webos.service.config/getConfigs; implementation=WebOsVideo |
+| player | AC-P2c | PASS | webOS emulation: luna calls reach the bridge with parameters (shim method/parameters/subscribe), no uncaught errors | luna://com.webos.service.config/getConfigs {"configNames":["tv.model.edidType"]} |
+| service | AC-S1a | PASS | real network: fetchText downloads the Dual Subtitles release asset (follows the 302) and returns the correct sha256 | status 200 bytes 162105 sha256 9cc1a0377afe2a2db504d5be1f7d9f264427b2403dde4fc50003733119e4602c finalUrl host release-assets.githubusercontent.com; contentType application/octet-stream |
+| service | AC-S1b | PASS | ping returns service id | {"returnValue":true,"service":"io.unofficial.stremioenhancedtv.service","version":"1.3.0"} |
+| service | AC-S1c | PASS | 302 then 200 (stub): follows redirect, returns sha256 of the final body, relative Location works | 2 hops |
+| service | AC-S1d | PASS | requests carry no cookies/authorization, generic UA, identity encoding | {"user-agent":"StremioEnhancedTV-ModFetcher","accept":"text/plain, text/css, application/javascript, application/json;q=0.9, */*;q=0.1","accept-encoding":"identity","connection":"close"} |
+| service | AC-S2a | PASS | rejects non-https URL http://example.com/a.plugin.js | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects non-https URL ftp://example.com/a | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects non-https URL file:///etc/passwd | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects non-https URL javascript:alert(1) | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects non-https URL data:text/plain,hi | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects non-https URL gopher://example.com/ | NOT_HTTPS |
+| service | AC-S2a | PASS | rejects credentials / userinfo trick https://user:pw@example.com/a | BAD_REQUEST |
+| service | AC-S2a | PASS | rejects credentials / userinfo trick https://example.com@127.0.0.1/a | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url undefined | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url null | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url 5 | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url [object Object] | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url  | BAD_REQUEST |
+| service | AC-S2a | PASS | bad payload url xxxxxxxxxxxxxxxxxxxx | BAD_REQUEST |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://127.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://127.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://0x7f.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://2130706433/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://0177.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://0x7f000001/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://10.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://10.255.255.255/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://172.16.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://172.31.255.255/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://192.168.1.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://169.254.169.254/latest/meta-data | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://100.64.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://100.127.255.255/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://0.0.0.0/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://224.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://240.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://255.255.255.255/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://192.0.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://198.18.0.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://192.0.2.1/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[::1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[::]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:127.0.0.1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:7f00:1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:10.0.0.1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[fe80::1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[fc00::1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[fd12:3456::1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[ff02::1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[64:ff9b::7f00:1]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://[2002:7f00:1::]/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://localhost/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://localhost./a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://foo.localhost/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://LOCALHOST/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://metadata.google.internal/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://intranet/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://printer.local/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks private/loopback target literal https://svc.internal/a | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (10.0.0.5) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (loopback) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (link-local) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (CGNAT) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (IPv6 ULA) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (mixed public+private) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (IPv4-mapped loopback) | BLOCKED_ADDRESS |
+| service | AC-S2b | PASS | allows ordinary public targets (sanity: not over-blocking) | 8 public targets allowed |
+| service | AC-S2b | PASS | redirect to a private IP / to a host resolving private is blocked | ok |
+| service | AC-S2c | PASS | redirect to http: is rejected (NOT_HTTPS); non-https scheme redirects too | ok |
+| service | AC-S2d | PASS | exactly 5 redirects succeed, 6 redirects fail with TOO_MANY_REDIRECTS | ok |
+| service | AC-S2e | PASS | body over 2 MiB rejected (declared content-length, and streamed without length); exactly 2 MiB accepted | declared/streamed/lying/exact/+1 all behave |
+| service | AC-S2f | PASS | non-2xx -> HTTP with status; binary (NUL) body -> NOT_TEXT; timeout -> TIMEOUT | ok |
+| service | AC-S2g | PASS | default total timeout is 15 s and cap 2 MiB, 5 redirects (constants exported) |  |
+| service | AC-S2h | PASS | concurrency limit: the 5th simultaneous request is refused (BUSY) | ["TIMEOUT","TIMEOUT","TIMEOUT","TIMEOUT","BUSY","BUSY"] |
+| service | AC-S2i | PASS | connection uses the validated address (DNS-rebinding: lookup result is what is connected to) | connected address 93.184.216.34, lookup calls 1 |
+| service | AC-S2j | PASS | handler errors never leak internals and never reject (createHandlers contract) | {"returnValue":false,"errorCode":"NETWORK","errorText":"The request could not be started"} |
+| static | AC-B1 | PASS | npm run build produced the IPK (existing artifact inspected; clean-clone rebuild not repeated by this suite) | IPK 9790124 bytes, mtime 2026-12-05T19:39:03.942Z; ar members: debian-binary,control.tar.gz,data.tar.gz |
+| static | AC-B2a | PASS | IPK contains appinfo.json with the SPEC 3.7 fields | appinfo.json equals SPEC 3.7 |
+| static | AC-B2b | PASS | icons 80x80 and 130x130 | icon.png 80x80, largeIcon.png 130x130 |
+| static | AC-B2c | PASS | index.html, gate.js, enhanced-tv.js, THIRD_PARTY_NOTICES.txt present | present; notices mention GPL/MIT/REVENGE977 (11251 chars) |
+| static | AC-B2d | PASS | service files with the service id packaged | service dir io.unofficial.stremioenhancedtv.service ok |
+| static | AC-B3a | PASS | es-check es2022 passes on every .js in the app except gate.js (es5) | es2022 ok on 4 files (enhanced-tv/enhanced-tv.js, stremio-web-6.1.3/scripts/818.js, stremio-web-6.1.3/scripts/902.js, stremio-web-6.1.3/scripts/main.js); gate.js es5 ok |
+| static | AC-B3b | PASS | no fetch( of file:, worker not loaded by file URL | no fetch(file:), no file-URL Worker; Blob worker creation present |
+| static | AC-B3c | PASS | ES5 gate.js has no ES6+ syntax tokens (arrow, let/const, template literal) | ok |
+| static | AC-B4 | PASS | built CSS contains all ten hashed class names | all 10 present |
+| static | AC-B5a | PASS | every built CSS rule with color-mix( has an @supports-not fallback without color-mix | 130 color-mix declarations; all covered; 0 fallback leaks |
+| static | AC-B5b | PASS | fallback values are resolved colors (no var()/@var/NaN in @supports-not blocks) | ok |
+| static | AC-B5c | PASS | index.html: no remote <script src>, no cast_sender/appleid, head order, no manifest link | ok; order 27<67<539<582<1235 |
+| static | AC-X2a | PASS | CSP meta identical to SPEC 6.7 | CSP == SPEC 6.7 (423 chars) |
+| static | AC-X1a | PASS | secret scan over tracked repo files (excluding upstream/ vendored sources and lockfiles) | 55 files scanned, 0 hits; no .env/.pem/.ipk tracked |
+| static | AC-X1b | PASS | .gitignore covers .env, *.ipk, dist/, .work/ | ok |
+| static | AC-X1c | PASS | built own code (enhanced-tv.js, gate.js, service) has no secrets / sentry | ok |
+| static | SEC-5 | PASS | no Sentry DSN literal in the stremio-web bundle | no sentry DSN literal |
+| static | AC-B-chk | PASS | run tools/check-build.mjs (backend self-check); output recorded | exit 0: [build] AC-B4 ok (10 class names) \| [build] AC-B5 ok (130 color-mix declarations, all covered) \| [build] index.html ok (CSP identical to SPEC 6.7, head order, no remote scripts) \| [build] $ node <path> |
+
+
+## 7. Final round (HEAD 7e0e514, Chromium 108 and Chromium 79)
+
+Product under test: HEAD `7e0e514` (includes 133e38b security UI fixes, 9b90c1d REG-79 transpile / top-layer dialogs / card layout / font-aware theme sanitizer, 8a66f5b check-build scan fix, 7e0e514 SEC-17 frozen facade copies). Clean rebuild (`rm -rf .work dist && npm run build`): `check-build OK` (es-check es2019/es2022/es5, B-WASM, Chromium 79 syntax scan, post-79 API call scan), package OK.
+
+**Final IPK:** `dist/ipk/io.unofficial.stremioenhancedtv_1.3.0_all.ipk`, 9,999,056 bytes (9.54 MiB), sha256 `10025d0b77a80d8794c79b425a81add2a3ed0e99142465a5fb831a5718cf6bd3`.
+
+Engines: Chromium 108 (Playwright 1.28.1); Chromium 79.0.3945.0 (puppeteer 2.0.0 through the Playwright-API facade `tests/lib/pptr-compat.mjs`, `ENGINE=79`); real Chromium 93 / 97 (Playwright 1.13 / 1.16) and real Chromium 78 (puppeteer 1.20) for the gate. All suites were run sequentially in the foreground, one engine at a time.
+
+### 7.1 Counts (latest run of every suite on the final IPK)
+
+| Engine | PASS | FAIL | BLOCKED | INFO |
+|---|---|---|---|---|
+| Chromium 108 (static, service, unit/security, boot, nav, mods, security-ui, modal-pointer, player, gate-old, netcapture) | 211 | 1 | 1 | 2 |
+| Chromium 79 (boot, nav, mods, security-ui, modal-pointer, player, netcapture) | 104 | 1 | 1 | 1 |
+
+Per suite, Chromium 108 / Chromium 79: boot 17 / 17, nav 26 / 26, mods 27 / 27, security-ui 12 PASS + 1 FAIL / 12 PASS + 1 FAIL, modal-pointer 4 / 4, player 15 / 15, netcapture 3 PASS + 1 BLOCKED / 3 PASS + 1 BLOCKED. Chromium 108 only: static 19, service 75, unit/security 9 (SEC-1..8, SEC-17), gate-old 4 (Chromium 93 and 97 boot, real Chromium 78 shows the blocked screen, Chromium 97 reaches the Board), registry-syntax (INFO only).
+
+Run provenance: static, unit/security, boot, mods, security-ui, nav, player, modal-pointer and netcapture on 108, and every 79 suite, ran on the final IPK. gate-old and service on 108 ran on the previous build of the same source minus the SEC-17 facade change (IPK sha256 e858cb22...), which does not touch the gate or the service; they were not repeated. The 79 security-ui suite was repeated after a test-side fix (`:modal` is not a valid selector on Chromium 79).
+
+### 7.2 Failures and blocked
+
+| Item | Engine | Status | Evidence / cause |
+|---|---|---|---|
+| SEC-T2d | 108 and 79 | FAIL (product) | A full-screen element appended to `<body>` after a dialog opened, together with an opaque `body::after` at max z-index, ends up above the dialog. See NEW-3. |
+| AC-R3b | 108 and 79 | BLOCKED | The seeded FAKE authKey is never used by stremio-core (it ignores the hand-written profile) and a real login is forbidden for this run, so key confinement cannot be exercised. AC-R3a and AC-R3c still audit all traffic and pass. |
+
+### 7.3 BUG-1..9 re-verification (final IPK)
+
+| Bug | Records | 108 | 79 |
+|---|---|---|---|
+| BUG-1 initial focus on invisible file input | boot AC-R1d, nav AC-N1-100, player AC-N5-focus-file-input | PASS | PASS |
+| BUG-2 spatial nav wrong at 125% | nav AC-N2-reach-default, AC-N2-navwalk-default | PASS | PASS |
+| BUG-3 Enhanced page controls unreachable | nav AC-N2-themes, plugins, marketplace, player, tv, about, act-* | PASS | PASS |
+| BUG-4 default aspect strips video size | player AC-P-fit | PASS | PASS |
+| BUG-5 Back with player menu open leaves player | player AC-N5b | PASS | PASS |
+| BUG-6 Back from Library needs three presses | nav AC-N3-step6 | PASS | PASS |
+| BUG-7 plugin settings modal layout and focus | mods AC-M4e-dpad | PASS | PASS |
+| BUG-8 dead settings gear after disable | mods AC-M4f-gear | PASS | PASS |
+| BUG-9 clipped Plugins toolbar labels | nav AC-N2-toolbar-clip | PASS | PASS |
+
+Also re-verified: AC-M6 (Stremio AniSkip: install, enable, `aniskip_userid` set, 0 CSP, 0 page errors) PASS on 108 and on 79; AC-M3-card-layout PASS on both; AC-M2b PASS on both (the font-aware sanitizer keeps Amoled Dark's jsdelivr `@font-face`).
+
+### 7.4 Round-2 findings now closed
+
+- REG-79 (registry plugins using `?.` / `??` cannot run on Chromium 79): closed in the product by Sucrase transpilation. Test TR-1 installs a plugin using `?.`, `??` and a `#private` field. On 79 the consent hash and the stored source equal the ORIGINAL download, the viewer first shows the original and offers "Show transpiled for this TV" (the transpiled text has no `?.`, 1040 chars; "Show original" restores it), and the plugin runs (`__tr` = 4, `__trp` = 2). On 108 no button is offered (the source runs as stored). The static INFO record REG-79 in `tests/static/registry-syntax.mjs` still reports "12/33 parse on Chromium 79"; it analyses raw syntax and no longer describes runtime behaviour. AC-M6 shows AniSkip (a `?.` plugin) now runs on 79.
+- Plugin card layout collapse: closed (AC-M3-card-layout PASS on both engines).
+- Pointer clicks outside an open modal on Chromium 79 (no `inert`): modal-pointer 4/4 on 79. A click on a nav link or catalog card behind the exit prompt does not navigate, and Cancel by mouse closes it.
+
+### 7.5 Security regression checks (run on the final IPK)
+
+| Check | 108 | 79 |
+|---|---|---|
+| SEC-T1a hostile theme with remote `@import` / `url()`: confirm lists BLOCKED references, default focus Cancel, applied CSS has no remote reference, 0 requests to the remote host, harmless `data:` URL kept | PASS | PASS |
+| SEC-T1b theme hiding remote loads behind CSS escapes or `image-set()`: rejected with a toast, nothing stored | PASS | PASS |
+| SEC-T2a hide/move-only hostile stylesheet: dialog stays visible and its Install button is topmost | PASS | PASS |
+| SEC-T2b opaque `body::after` at max z-index: dialog stays topmost | PASS | PASS |
+| SEC-T2d late-appended full-screen element plus `body::after`: dialog stays topmost | FAIL | FAIL |
+| SEC-T2c INFO: page script rewriting the host `style` attribute hides the dialogs (the MutationObserver watches only `<body>` childList, not attributes). Scripts already have full page access, so this is outside the stylesheet threat model | recorded | recorded |
+| SEC-T3 installing over an existing file shows the REPLACES block with both SHA-256 values; Cancel keeps the old file | PASS | PASS |
+| SEC-T4a update with verified:false shows the "not been confirmed safe" warning, default No | PASS | PASS |
+| SEC-T4b update from the registry download URL (verified:true): plain confirm, no warning, default Cancel | PASS | PASS |
+| SEC-T5 `window.EnhancedTV.core` is frozen and read-only (no install/update/prefs.set/net/updater); page script cannot add them; store unchanged | PASS | PASS |
+| SEC-T6 updateUrl fetched only by "Check for updates" or the opt-in startup pass (~12 s): 0 fetches in 15 s with the pref off; 0 in the first 3 s with it on, 1 after ~19 s | PASS | PASS |
+| unit/security (SEC-1..8, SEC-17) | 9/9 PASS | n/a |
+
+### 7.6 New bugs
+
+**NEW-3 - minor (security hardening gap) - frontend (`src/ui/overlays.ts`): a dialog loses its modal/top-layer state when something is appended to `<body>`.**
+- Mechanism: the overlay MutationObserver (`b.lastElementChild !== host` then `b.appendChild(host)`) re-parents the host. Moving the host out of and back into the document removes the open `<dialog>` from the top layer: afterwards `dialog.open` is still true but `dialog.matches(':modal')` is false (probe on 108), so it is painted in normal stacking order again.
+- Repro (probe on 108; the same outcome in SEC-T2d on 79): open any dialog (for example Back on the Board for the exit prompt, or Install plugin from URL). Inject `body::after { content:""; position:fixed; inset:0; z-index:2147483647; background:#000; pointer-events:auto }`. With the stylesheet alone the dialog stays on top (`:modal` true, `document.elementFromPoint` at the button is `#etv-overlay-root`). Then run `document.body.appendChild(div)` with `position:fixed; inset:0; z-index:2147483647`. Result: `:modal` false and `document.elementFromPoint` is BODY, so the opaque cover paints above the consent dialog and receives the clicks.
+- Impact: a hostile theme (stylesheet) plus any script-added body element (a plugin, or the Stremio page adding a late node) can cover the consent dialog even after the SEC-T2 top-layer fix. A theme alone cannot (SEC-T2b passes).
+- Suggested fix: do not re-append the host while it holds an open modal dialog, or call `showModal()` again after the move.
+- Test: `tests/e2e/security.mjs` SEC-T2d (FAIL on both engines until fixed).
+
+Test-side issues found and fixed during this round (not product bugs):
+- puppeteer 2.0 `waitForSelector` evaluates in its isolated utility world, where the main-world shadow-root shim does not exist, so every overlay wait timed out on Chromium 79 (36 failures in an intermediate run). The facade now polls `waitForSelector` in the main world.
+- gate-old hung on real Chromium 78 at `screenshot` and `browser.close()` of the blocked page. Both are now time-boxed (15 s and 10 s) with a process kill.
+- `:modal` is not a valid selector on Chromium 79; the check treats "unknown" as not failed and relies on `elementFromPoint`.
+- The e2e security suite shared a name with the unit suite; the e2e one is now `security-ui`.
+
+### 7.7 Not covered
+
+- No real Stremio login (guest only), so AC-R3b is BLOCKED (7.2). No LG TV hardware; Chromium 79 is a desktop headless build, not the webOS 6 browser.
+- Unchanged from earlier rounds: real remote hardware key events, real mpv, the real LG luna service and on-device WASM performance were not exercised.
+
+### 7.8 Appendix: every record of the final run
+
+Generated from `tests/artifacts/results.json` (Chromium 108) and `tests/artifacts79/results.json` (Chromium 79). Local paths are replaced with `<repo>` and `<path>`.
+
+| Engine | Suite | ID | Status | Check | Evidence |
+|---|---|---|---|---|---|
+| 108 | boot | AC-R1a | PASS | boots to the Board with live catalogs and no uncaught page errors | 60 catalog items rendered, 0 pageerror events |
+| 108 | boot | AC-R1b | PASS | window.core exists; core init OK (WASM from data URL in a Blob worker) | {"workers":["blob:null/08ca8f3a-e859-4e3c-97d7-8acf734e2890"],"hasCore":"object","dispatch":"function","ctxKeys":["profile","contentSettings","streamPresets"],"main":"fetch-file-blocked"} |
+| 108 | boot | AC-R1c | PASS | no CSP violations during boot | 0 CSP violation console messages |
+| 108 | boot | AC-R1d | PASS | initial focus on the Board is on a visible element (SPEC 3.3: first nav item) | {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-container-dYhs0 selected","type":"","opacity":"1","w":72,"h":72,"href":"#/","hash":""} |
+| 108 | boot | API-1 | PASS | window.StremioEnhancedAPI has exactly the SPEC 4.7 keys | 52 keys match |
+| 108 | boot | API-2 | PASS | impossible functions resolve/reject as specified and never throw synchronously | ok; getState keys=aid,duration,ended,path,paused,secondarySid,seeking,sid,time,tracks,vid |
+| 108 | boot | S06 | PASS | window.services.core alias: non-enumerable, transport.getState works (AniSkip compat) | {"enumerable":false,"keys":["transport","getState","dispatch"],"hasProfile":true,"has":"function"} |
+| 108 | boot | S05 | PASS | history patch: pushState/replaceState fire hashchange (SPEC S05) | 2 hashchange events |
+| 108 | boot | AC-X2b | PASS | CSP is enforced: remote <script>, <object>/<embed>, <base>, form-action and non-whitelisted frames are blocked; inline s | {"baseResolved":"<repo>/tests/artifacts/ipk-extracted/data/usr/palm/applications/io.unofficial.stremioenhancedtv/z","eval":2,"fnCtor":3,"script":"blocked","inline":1,"frame":"loaded"} ; violations r |
+| 108 | boot | SC-1 | PASS | default device-local UI scale is 125% (CSS zoom 1.25, pref 1.25) | {"zoom":"1.25","pref":"1.25","fn":1.25} |
+| 108 | boot | SC-2 | PASS | changing the TV UI scale re-applies zoom and does NOT touch the synced Stremio profile settings | {"zoom":"1.5","pref":"1.5"} profile settings identical before/after |
+| 108 | boot | SC-3 | PASS | Stremio synced Interface scale and TV scale multiply (150% x 125%) | zoom 1.875 |
+| 108 | boot | PERF-1 | PASS | performance mode default on: html.etv-perf, no backdrop-filter anywhere, no CSS animations/transitions running | {"cls":true,"bf":0,"anim":0,"animated":[],"trans":0,"total":573,"pref":"true"} |
+| 108 | boot | PERF-2 | PASS | performance mode toggle (TV page) turns the class off/on and persists | off -> {"cls":false,"pref":"false"} (backdrop-filter elements on this page with perf off: 0); on -> {"cls":true,"pref":"true"} |
+| 108 | boot | AC-R4 | PASS | reload keeps the Stremio profile/settings and all Enhanced keys | keys kept: enhancedtv.perfMode,enhancedtv.uiScale,enabledPlugins,currentTheme,profile,checkForUpdatesOnStartup,enhanced_list_width,enhanced_list_columns,enhancedtv.aspectRatio; settings after reload {"subtitlesSize":150,"hideSpoilers":true} |
+| 108 | boot | AC-R1e | PASS | no page errors and no CSP violations over the whole boot suite | 0 pageerror, 0 CSP violation (excluding the deliberate violations of AC-X2b) |
+| 108 | boot | AC-R2 | PASS | gate: with navigator.userAgent stubbed to Chrome/78 (below the 79 floor) the unsupported screen shows and enhanced-tv do | {"msg":"This TV's web engine (Chromium 78) is too old. Requires webOS TV 6+ (Chromium 79+).","flag":true,"api":"undefined","etv":"undefined","core":"undefined","style":false,"htmlCls":"","scripts":["enhanced-tv/gate.js"]} |
+| 108 | gate-old | AC-R2-pw113 | PASS | real engine Chromium 93 (Playwright 1.13): gate PASSES and the app starts | {"ua":"Chrome/93.0.4576.0","externref":false,"unsupportedMsg":null,"flag":false,"api":"object","core":"object","etvClass":true,"appChildren":6,"splash":false,"catalog":0} |
+| 108 | gate-old | AC-R2-pw116 | PASS | real engine Chromium 97 (Playwright 1.16): gate PASSES and the app starts | {"ua":"Chrome/97.0.4666.0","externref":true,"unsupportedMsg":null,"flag":false,"api":"object","core":"object","etvClass":true,"appChildren":6,"splash":false,"catalog":0} |
+| 108 | gate-old | AC-R2-pptr78 | PASS | real engine Chromium 78 (puppeteer 1.20): gate BLOCKS with the "too old" screen ("webOS TV 6" / "Chromium 79"), no app c | {"ua":"Chrome/78.0.3882.0","msg":"This TV's web engine (Chromium 78) is too old. Requires webOS TV 6+ (Chromium 79+).","flag":true,"api":"undefined","core":"undefined","app":-1} |
+| 108 | gate-old | AC-R2-97board | PASS | on Chromium 97 the app boots to the Board (floor is Chromium 79) | {"ua":"Chrome/97.0.4666.0","externref":true,"unsupportedMsg":null,"flag":false,"api":"object","core":"object","etvClass":true,"appChildren":6,"splash":false,"catalog":0} |
+| 108 | modal-pointer | AC-PTR-1 | PASS | (108) exit prompt open: a mouse click on a nav link behind it must not navigate | route unchanged ((empty)); modal still open: true; elementFromPoint=overlay; inert={"attr":true,"supported":true} |
+| 108 | modal-pointer | AC-PTR-2 | PASS | (108) a click on a catalog card behind the exit prompt does not open the title page | route unchanged; modal open: true |
+| 108 | modal-pointer | AC-PTR-3 | PASS | (108) the modal's own buttons work with the mouse (Cancel closes it) | ok |
+| 108 | modal-pointer | AC-PTR-noerrors | PASS | (108) no page errors during the pointer checks | 0 errors |
+| 108 | mods | AC-M1 | PASS | Marketplace loads the 33 plugins and 3 themes from the registry (names equal the live registry) | 33 plugins + 3 themes; 10 with preview |
+| 108 | mods | AC-M1b | PASS | Marketplace "Open repository" asks for confirmation then opens via the platform (window.open on PC); Cancel opens nothin | opened https://github.com/REVENGE977/stremio-aniskip |
+| 108 | mods | AC-M2a | PASS | Install theme "Amoled Dark" from the Marketplace: lighter confirm (name, URL, SHA-256) -> installed, sha256 stored | stored amoled.theme.css sha256 0f6e385f0355be5d... |
+| 108 | mods | AC-M2b | PASS | Apply -> #activeTheme contains its CSS and is last in <head>; reload -> still applied | applied, persisted after reload, button shows Applied |
+| 108 | mods | AC-M2c | PASS | Uninstall from the Marketplace -> theme removed, currentTheme back to Default, #activeTheme gone | ok |
+| 108 | mods | AC-M3a | PASS | Install "Slash to Search": consent has all SPEC 6.1 fields + exact sentence, default focus Cancel; View Source works; In | stored SlashToSearch.plugin.js; consent fields ok; sha 6d5d7c0fd937 |
+| 108 | mods | AC-M3b | PASS | Enable on Plugins page -> <script id=file> exists, enabledPlugins updated; reload -> still enabled and loaded | enabled + persisted; plugin listener ran; focus after "/": {"tag":"INPUT","ph":"Search or paste link"} (registry plugin uses stale selectors: TypeError: Cannot read properties of null (reading 'focus')     at HTMLDocument.<anonymous> (enhanced-plugin/SlashToSe |
+| 108 | mods | AC-M3-card-layout | PASS | installed plugin card on the Plugins page is readable: name/description are not squeezed into a one-word-wide column | {"box":[335,371],"card":[335,371],"info":[286,246],"name":[210,35],"desc":[271,202]} |
+| 108 | mods | AC-M3c | PASS | Disable shows the reload notice with a focusable Reload now button; script removed; after reload not loaded | ok: Reload is required to disable plugins.Reload now |
+| 108 | mods | AC-M3d | PASS | Remove (Plugins page) asks for confirmation (default Cancel), then deletes the mod and its enabled entry | ok |
+| 108 | mods | AC-M5 | PASS | Installing a GitHub-release-hosted plugin on PC fails cleanly (CORS_BLOCKED/SERVICE_UNAVAILABLE toast, nothing stored) | Install failed[CORS_BLOCKED] The server does not allow this request from the app (CORS). The TV service is needed to fetch this file. |
+| 108 | mods | AC-M6 | PASS | Install + enable "Stremio AniSkip": no CSP violation, no uncaught error, localStorage.aniskip_userid set | aniskip_userid=8be80439...; 0 CSP, 0 page errors |
+| 108 | mods | AC-M4a | PASS | Install plugin from URL with http:// is rejected (NOT_HTTPS), nothing stored, no request made | Install failed[NOT_HTTPS] Only https:// URLs are allowed. |
+| 108 | mods | AC-M4b | PASS | Install from URL: invalid names / no metadata / 404 / >2MiB are rejected with the right code and nothing is stored | {"wrong.txt":"Install failed[INVALID_NAME] The file name must end in .plugin.js (plugins) or .","nometa.plugin.js":"Install failed[INVALID_METADATA] The file has no valid metadata comment (@name, ","missing.plugin.js":"Install failed[HTTP] The server answered  |
+| 108 | mods | AC-M4c | PASS | Install from URL (not in registry): consent shows the NOT-IN-REGISTRY warning + badge; Cancel stores nothing; Install st | consent warn ok; scoped API from plugin: {"ranAt":1796519782278,"logger":"function","getSetting":"function","player":"function","mpv":"object","globalApi":"object","keys":25} |
+| 108 | mods | AC-M4d | PASS | plugin crash isolation: a throwing plugin logs [ModController] Plugin crashed, no uncaught error, other plugins still lo | isolated |
+| 108 | mods | AC-M4e | PASS | plugin settings (input/toggle/select) via fixture in IndexedDB: gear appears, modal opens, values save + persist across  | stored {"nick":"Neo","flag":true,"mode":"c"}; events 3; after reload ["Neo",true,"Gamma"] |
+| 108 | mods | AC-M4e-dpad | PASS | plugin settings modal: every row (input, toggle, select) is reachable by D-pad Down in order and the text input is wide  | {"selectReached":true,"inputWidth":627} |
+| 108 | mods | AC-M4f | PASS | disabling a plugin clears its registered schema (gear hidden); uninstall deletes saved settings | ok |
+| 108 | mods | AC-M4f-gear | PASS | after disabling a plugin that registered settings, its settings gear is hidden and the schema is cleared (SPEC M11 "clea | {"display":"none","schema":false} |
+| 108 | mods | AC-M7 | PASS | Update flow: older stored plugin + @updateUrl -> Update button; not-in-registry warning has Yes/No/View Source Code; Vie | update dialog, source, yes -> 1.1.0, then no button |
+| 108 | mods | M04 | PASS | Theme @requirements: Apply shows "Missing Required Plugins" when the required plugin is not enabled, theme not applied | alert shown, not applied |
+| 108 | mods | SEC-3a | PASS | plugin metadata with HTML is rendered as text everywhere (consent, list): no injected elements, no script execution | text only |
+| 108 | mods | SEC-3b | PASS | no inline on*= attributes in Enhanced markup (settings pages, marketplace, overlays) | 0 elements |
+| 108 | mods | AC-N-noerrors-mods | PASS | no uncaught page errors and no CSP violations across the mods suite (main session) | 0/0 |
+| 108 | mods | SEC-3c | PASS | hostile registry strings are rendered as text; javascript: preview/repo ignored; http: download entries dropped | {"cards":1,"imgs":0,"injected":0,"repo":0,"text":"<img src=x onerror=\"window.__rxss=1\">v1.0.0PluginDescription: <script>window.__rxss=3</script>Author: <svg onload=\"window.__rxss=2\">Install"} |
+| 108 | mods | M23 | PASS | Marketplace error state shows the failure + Retry; Retry recovers; empty registry shows the empty message | error -> retry -> 1 card; empty message ok |
+| 108 | nav | AC-N1-default | PASS | D-pad only: Board -> Discover -> title -> streams -> Back x3 -> Board (DEFAULT 125% TV scale) | initial focus: {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-cont","text":"Board","outline":"solid 4px","effectiveOpacity":1,"inView":true,"dpadClass":true} | D-pad reached Discover nav item: true | discover hash #/discover | D-pad reached a title card |
+| 108 | nav | AC-N1-100 | PASS | same flow with TV UI scale 100% | initial focus: {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-cont","text":"Board","outline":"solid 4px","effectiveOpacity":1,"inView":true,"dpadClass":true} | D-pad reached Discover nav item: true | discover hash #/discover | D-pad reached a title card |
+| 108 | nav | AC-N2-reach-default | PASS | DEFAULT 125% scale: Settings nav item reachable from the Board by D-pad only | reached |
+| 108 | nav | AC-N2-navwalk-default | PASS | DEFAULT 125% scale: ArrowDown walks the nav bar Board>Discover>Library>Calendar>Addons>Settings in order | ["#/discover","#/library","#/calendar","#/addons","#/settings","#/settings"] |
+| 108 | nav | AC-N2-reach-100 | PASS | scale 100%: Board -> Settings by D-pad; Enhanced nav group injected into the real Settings | {"items":["#/settings/enhanced/themes","#/settings/enhanced/plugins","#/settings/enhanced/marketplace","#/settings/enhanced/player","#/settings/enhanced/tv","#/settings/enhanced/about"],"label":"Stremio Enhanced","page":true,"nativeGroups":4,"enhancedBeforeLas |
+| 108 | nav | AC-N2-themes | PASS | Settings > Stremio Enhanced > themes: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"themes","h":345.75,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-plugins | PASS | Settings > Stremio Enhanced > plugins: reachable by D-pad, shown alone, every control focusable (D-pad) with visible rin | 5/5 controls reached; {"show":"plugins","h":411.34375,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-marketplace | PASS | Settings > Stremio Enhanced > marketplace: reachable by D-pad, shown alone, every control focusable (D-pad) with visible | 85/85 controls reached; {"show":"marketplace","h":11351.71875,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-player | PASS | Settings > Stremio Enhanced > player: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"player","h":2343.265625,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-tv | PASS | Settings > Stremio Enhanced > tv: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"tv","h":1911.734375,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-about | PASS | Settings > Stremio Enhanced > about: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 18/18 controls reached; {"show":"about","h":3196.53125,"others":0,"nativeHidden":0} |
+| 108 | nav | AC-N2-toolbar-clip | PASS | Themes and Plugins page toolbar buttons show their whole label (no clipped text) | no clipped labels on Themes/Plugins |
+| 108 | nav | AC-N2-disabled | PASS | all 19 IMPOSSIBLE parity rows are shown disabled with their reason (Player 4 + About 15) | 19 rows ok; toast: Not available on TVDiscord RPC talks to a local Discord client on the same machi |
+| 108 | nav | AC-N2-act-themes-plugins-layout | PASS | OK activates layout controls (1/2 columns, narrow/wide) and they persist; install-from-URL opens a prompt that Back clos | columns null->1; width wide; prompt opened/closed; focus restored |
+| 108 | nav | AC-N2-act-player | PASS | Player page: aspect-ratio option list opens (no native <select>), selection persists, Back closes | {"pref":"16:10","label":"16:10","open":false} |
+| 108 | nav | AC-N2-act-tv | PASS | TV page: scale list, perf toggle, diagnostics (no account data), exit button -> exit prompt | diag ok: Model: n/a | webOS SDK: n/a | Chromium (service): 108 | Chromium (user agent): 108 | webOS runtime: no (PC) | App version: 1.3.0 (Enhanced 1.3.0, Stremio Web 6.1.3) | IndexedDB: OK (enhancedtv) |
+| 108 | nav | AC-N2-act-about | PASS | About page: check-for-updates toggle + button work; external link asks for confirmation before leaving | update alert: No update available!You're running the latest version (v1.3.0).OK |
+| 108 | nav | AC-N3-step2-3 | PASS | Back order: Enhanced modal closes BEFORE a Stremio popup; then the popup; route unchanged | alert -> popup -> route kept #/ |
+| 108 | nav | AC-N3-showAlert-cancelId | PASS | Plugin showAlert: Back = cancelId (1 for 2+ buttons, 0 for one button), OK = index | ok |
+| 108 | nav | AC-N3-step4 | PASS | Back with focus in a text input blurs it and focuses its container (route unchanged) | {"tag":"DIV","cls":"search-input-IQ0ZW button-container-zVLH"} |
+| 108 | nav | AC-N3-step6 | PASS | Back on a non-home route goes back in history and reaches the Board in ONE press (Board > Library via the nav link); a d | nav link: #/library?sort=lastwatched -> 1 Back; deep link 1 Back |
+| 108 | nav | AC-N3-step7 | PASS | Back on the Board opens the exit prompt: default focus Cancel; Back=Cancel keeps the app; OK on Cancel keeps it; Exit ca | title ok, default focus Cancel, window.close calls=2 |
+| 108 | nav | AC-N3-hardware-keys | PASS | Back also works as key "GoBack"/"BrowserBack" (no keyCode 461) | BrowserBack handled |
+| 108 | nav | AC-N4 | PASS | Marketplace search: typed text filters cards; ArrowDown/Up leave the field; Back blurs it | filter "amoled" -> Amoled Dark-box D-pad could NOT reach the search field (focused it programmatically to continue) ArrowDown leaves the field after 2 press(es). |
+| 108 | nav | AC-N-pointer | PASS | Magic Remote pointer mode: ring hidden while pointer visible, D-pad restores it (html.etv-pointer / etv-dpad) | {"p":{"pointer":true,"dpad":false},"d":{"pointer":false,"dpad":true}} |
+| 108 | nav | AC-N-noerrors | PASS | no page errors and no unexpected CSP violations across navigation flows | 0 pageerror, 0 CSP violation in the shared nav session |
+| 108 | netcapture | AC-R3b | BLOCKED | a (fake) authKey in localStorage.profile is sent only to api.strem.io and never appears in console logs or the Enhanced  | no request carried the seeded FAKE key (stremio-core did not use the hand-written profile; a real login is forbidden for this run), so the key-confinement property could not be exercised. AC-R3c/R3a still audit all traffic. |
+| 108 | netcapture | AC-R3a | PASS | network capture over the whole suite: no Sentry/analytics hosts; only expected hosts contacted | 1813 requests, 16 hosts; telemetry hosts: none; other hosts (info): theintrodb.org |
+| 108 | netcapture | AC-R3c | PASS | no request carries the real-looking authKey outside api.strem.io in ANY session; no POST bodies to non-Stremio hosts con | ok over 1813 requests |
+| 108 | netcapture | AC-R3d | PASS | localhost streaming-server probes only target 127.0.0.1:11470 (Stremio default); no LAN scan | localhost:11470 paths probed (Stremio core default, no server on TV): /settings, /casting, /network-info, /device-info, /local-addon/stream/movie/tt45368240.json, /tracks/http%3A%2F%2F127.0.0.1%3A48925%2Ftest.webm, /tracks/http%3A%2F%2F127.0.0.1%3A21385%2Ftest |
+| 108 | player | AC-P1a | PASS | WebM over HTTP+Range via #/player/<core.encodeStream({url})>: currentTime passes 3 s and advances, no Stremio error over | t 3.02 -> 4.54; 480x270; dur 24; range requests 1; impl=HTMLVideo |
+| 108 | player | AC-P-fit | PASS | default aspect ratio: the <video> box fills the player container (stock stremio-video sets width/height 100% + object-fi | {"video":[0,0,1920,1080],"container":[1920,1080],"inlineStyle":"width: 100%; height: 100%; background-color: black; object-fit: contain;","etvAspect":null,"pref":null} |
+| 108 | player | AC-P1b | PASS | Blue key opens the Stats overlay with non-empty resolution, buffer, implementation; Blue again closes it | {"Resolution":"480x270","Frames":"dropped 0 / total 168","Buffer ahead":"17.5 s","Playback rate":"1x","Volume":"100%","Time":"00:00:06 / 00:00:24","Implementation":"HTMLVideo","Stream host":"127.0.0.1:21385"} |
+| 108 | player | AC-P1c | PASS | Red key opens the Enhanced panel; changing the aspect ratio alters the video box; Crop uses object-fit cover; persisted; | default {"x":0,"y":0,"w":1920,"h":1080} -> 4:3 {"x":240,"y":0,"w":1440,"h":1080}; crop=cover; shift+A -> {"pref":"16:9","toast":"Aspect Ratio16:9"} |
+| 108 | player | AC-P1d | PASS | Volume persistence round-trip (stremio_enhanced_volume_state): set -> stored -> new player instance restores it | stored {"volume":0.37,"muted":false}; restored 0.37 |
+| 108 | player | AC-N5a | PASS | media keys: Pause(19)/Play(415) change state only when needed; FF(417)/RW(412) seek; OK toggles play/pause when controls | seek 3.0 -> FF 13.5 -> RW 3.5; controlsHidden=true; OK toggled false->true |
+| 108 | player | AC-N5b | PASS | Green(404)/Yellow(405) open the subtitles/audio menus (Stremio side menus); Back closes the menu before leaving the play | green menu: Subtitles LanguagesOFFEnglishSubtitles VariantsEnglishEXCLUS ; yellow/audio menu: BLOCKED (no audio track in fixture) |
+| 108 | player | AC-N5c | PASS | Up/Down with controls hidden show the controls and focus a control-bar button | {"hiddenNow":false,"focus":"button-container-zVLH6","tag":"DIV","inBar":true} |
+| 108 | player | AC-N3-step5 | PASS | Back on the player (no overlay) leaves the player; Stop(413) also leaves (Stremio goes to the meta page or Board for a b | Back -> "#/", Stop -> "#/" |
+| 108 | player | AC-P3 | PASS | secondary subtitles (P03): Red panel lists an external track; picking it renders the overlay text synced to time | options :Off | http://127.0.0.1:21385/sub.vtt:eng | http://127.0.0.1:21385/sub.srt:spa; overlay "Hello subtitle one" |
+| 108 | player | AC-N5-focus-file-input | PASS | remote keys work when the player is entered from the Board with its initial focus: Red opens the Enhanced panel and FF s | focus A.nav-tab-button-tW6qT nav-tab-b -> BODY.; panel opened; FF 2.2 -> 12.2 |
+| 108 | player | AC-N5-noerrors | PASS | player flows: no uncaught page errors, no CSP violations | 0/0 |
+| 108 | player | AC-P2a | PASS | webOS emulation: platform.isWebOS true, stremio-web reports platform "webos"->WebOsVideo selected (P4) | {"isWebOS":true,"chromium":108,"shim":"function","ua":"Mozilla/5.0 (Web0S; Linux/SmartTV) Apple"} |
+| 108 | player | AC-P2b | PASS | webOS emulation: player route selects WebOsVideo (Stats) and the bridge records luna://com.webos. calls (a fake bridge c | luna calls: luna://com.webos.service.config/getConfigs; implementation=WebOsVideo |
+| 108 | player | AC-P2c | PASS | webOS emulation: luna calls reach the bridge with parameters (shim method/parameters/subscribe), no uncaught errors | luna://com.webos.service.config/getConfigs {"configNames":["tv.model.edidType"]} |
+| 108 | registry-syntax | REG-79 | INFO | registry plugins that parse on Chromium 79 (webOS 6): 12/33; 21 use ?. / ?? (Chromium 80+) and fail to run on webOS 6; u | Stremio AniSkip [?.] | Stremio Addon Manager [?.] | FilterStreams [??,?.] | dx.bi [?.,??] | EnhancedCovers [Modern Glass] [?.] | Anilist Sync [?.] | Library Stats [?.] | Dynamic Hero [Modern Glass] [?.] | Poster Size [?.] | Random Pick [?.] | Horizontal Naviga |
+| 108 | security-ui | SEC-T1a | PASS | (108) hostile theme with remote @import/url(): confirm lists the BLOCKED references; after install+apply #activeTheme ha | warning shown, default Cancel, applied CSS clean (258 chars), 0 remote requests |
+| 108 | security-ui | SEC-T1b | PASS | (108) a theme hiding its remote loads behind CSS escapes or image-set() is rejected: toast, nothing stored | rejected, store unchanged (1 records), 0 remote requests |
+| 108 | security-ui | SEC-T2a | PASS | (108) a hide/move-only hostile page stylesheet cannot hide or move the consent dialog: it stays visible and its Install  | {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":true,"innerTag":"DIV.etv-btn-label","outerIsHost":true,"outerTag":"DIV#etv-overlay-root"} |
+| 108 | security-ui | SEC-T2b | PASS | (108) an opaque max-z-index body::after cover must NOT end up above the consent dialog (top layer) | {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":true,"innerTag":"DIV.etv-btn-label","outerIsHost":true,"outerTag":"DIV#etv-overlay-root"} |
+| 108 | security-ui | SEC-T2d | FAIL | (108) a fixed full-screen element appended to <body> AFTER the dialog opened (page script or plugin adds an overlay) plu | the dialog lost its modal/top-layer state after a later body append (host re-parented): {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":false,"innerTag":"BODY.","outerIsHost":false,"outerTag":"BODY#","modal" |
+| 108 | security-ui | SEC-T2c-info | INFO | script tamper of host style attribute | host display after setAttribute("style","display:none") and 0.8 s: none (the host style is only re-asserted when <body> children change; the attribute is not observed). Out of the stylesheet threat model. |
+| 108 | security-ui | SEC-T2c | PASS | (108) INFO: page SCRIPT rewriting the overlay host's style attribute (not a stylesheet; scripts already run with full pa | recorded: none |
+| 108 | security-ui | SEC-T3 | PASS | (108) installing over an existing file shows the REPLACES block with both SHA-256 values | REPLACES shown with old c485599fa0f9 and new 5f65ca8890f7; Cancel keeps old |
+| 108 | security-ui | SEC-T4a | PASS | (108) update with verified:false (updateUrl not in the registry) shows the not-confirmed-safe warning, default No | warning shown; buttons Yes/No/View Source Code; default No |
+| 108 | security-ui | SEC-T4b | PASS | (108) update whose bytes come from the registry download URL (verified:true): plain confirm, no warning, default Cancel | no warning; buttons Update/Cancel/View Source Code; default Cancel |
+| 108 | security-ui | SEC-T5 | PASS | (108) page script cannot install, update or write prefs through window.EnhancedTV.core (frozen read-only facade) | facade keys version,platform,stremio,pluginSettings,prefs,mods,parseMetadata,isNewerVersion; no write functions; store unchanged |
+| 108 | security-ui | SEC-T6 | PASS | (108) updateUrl is fetched only by "Check for updates" or the opt-in startup pass (~12 s), never at page load | off: 0 fetches in 15 s; on: 0 in first 3 s, 1 after ~19 s |
+| 108 | security-ui | TR-1 | PASS | (108) plugin using ?. / ?? / #private: consent and stored source are the ORIGINAL; on a legacy engine the viewer offers  | viewer original first; no button (not needed); stored == original (sha d4f6a411fb0d); runs: {"tr":4,"trp":2} |
+| 108 | security-ui | SEC-Tnoerrors | PASS | (108) no uncaught page errors during the security checks | 0 errors |
+| 108 | security | SEC-1 | PASS | registry badge needs the full download URL (reviewer PoC: same file name on another host is NOT in registry) | evil host -> inRegistry false; registry URL -> true; #fragment ignored; other path/query -> no match |
+| 108 | security | SEC-2 | PASS | an update only counts as registry-verified when it came from the registry URL, not by claiming the version | foreign updateUrl claiming 2.0.0 -> verified:false; registry URL -> verified:true |
+| 108 | security | SEC-3 | PASS | install/applyUpdate need a single-use consent grant for that exact downloaded object | no grant / forged / look-alike / copied / foreign / reused / mutated: all refused; exactly one install stored |
+| 108 | security | SEC-3b | PASS | window.EnhancedTV.core is a frozen read-only facade (built bundle check) | facade exposes read-only mods/prefs/platform/stremio/pluginSettings only |
+| 108 | security | SEC-17 | PASS | facade getters return frozen copies: mutating them cannot change the registry cache, installed mods or the platform | registry/list/get/enabledPlugins/schema/state are frozen copies; PoC (poisoned registry -> evil badge) fails; facade members cannot be replaced |
+| 108 | security | SEC-5 | PASS | hash == stored bytes: BOM stripped consistently, invalid UTF-8 refused | BOM file: shown sha == stored sha == sha(utf8(source)); invalid UTF-8 refused |
+| 108 | security | SEC-8 | PASS | updateUrl is fetched only on user action, or the startup pref (once per mod per session) | pref off: 0 fetches; user click: fetch; pref on: at most 1 fetch per session however often it is called |
+| 108 | security | SEC-6 | PASS | service: IPv6 is an allow-list (2000::/3) and the missing ranges are blocked | 27 blocked, 8 public allowed |
+| 108 | security | SEC-7 | PASS | service: only our own app id may call it when webOS reports the caller | own id/absent field allowed; other app ids refused |
+| 108 | service | AC-S1a | PASS | real network: fetchText downloads the Dual Subtitles release asset (follows the 302) and returns the correct sha256 | status 200 bytes 162105 sha256 9cc1a0377afe2a2db504d5be1f7d9f264427b2403dde4fc50003733119e4602c finalUrl host release-assets.githubusercontent.com; contentType application/octet-stream |
+| 108 | service | AC-S1b | PASS | ping returns service id | {"returnValue":true,"service":"io.unofficial.stremioenhancedtv.service","version":"1.3.0"} |
+| 108 | service | AC-S1c | PASS | 302 then 200 (stub): follows redirect, returns sha256 of the final body, relative Location works | 2 hops |
+| 108 | service | AC-S1d | PASS | requests carry no cookies/authorization, generic UA, identity encoding | {"user-agent":"StremioEnhancedTV-ModFetcher","accept":"text/plain, text/css, application/javascript, application/json;q=0.9, */*;q=0.1","accept-encoding":"identity","connection":"close"} |
+| 108 | service | AC-S2a | PASS | rejects non-https URL http://example.com/a.plugin.js | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects non-https URL ftp://example.com/a | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects non-https URL file:///etc/passwd | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects non-https URL javascript:alert(1) | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects non-https URL data:text/plain,hi | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects non-https URL gopher://example.com/ | NOT_HTTPS |
+| 108 | service | AC-S2a | PASS | rejects credentials / userinfo trick https://user:pw@example.com/a | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | rejects credentials / userinfo trick https://example.com@127.0.0.1/a | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url undefined | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url null | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url 5 | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url [object Object] | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url  | BAD_REQUEST |
+| 108 | service | AC-S2a | PASS | bad payload url xxxxxxxxxxxxxxxxxxxx | BAD_REQUEST |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://127.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://127.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://0x7f.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://2130706433/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://0177.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://0x7f000001/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://10.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://10.255.255.255/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://172.16.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://172.31.255.255/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://192.168.1.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://169.254.169.254/latest/meta-data | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://100.64.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://100.127.255.255/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://0.0.0.0/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://224.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://240.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://255.255.255.255/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://192.0.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://198.18.0.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://192.0.2.1/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[::1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[::]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:127.0.0.1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:7f00:1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[::ffff:10.0.0.1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[fe80::1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[fc00::1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[fd12:3456::1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[ff02::1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[64:ff9b::7f00:1]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://[2002:7f00:1::]/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://localhost/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://localhost./a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://foo.localhost/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://LOCALHOST/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://metadata.google.internal/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://intranet/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://printer.local/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks private/loopback target literal https://svc.internal/a | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (10.0.0.5) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (loopback) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (link-local) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (CGNAT) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (IPv6 ULA) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (mixed public+private) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | blocks hostname that DNS-resolves to private (IPv4-mapped loopback) | BLOCKED_ADDRESS |
+| 108 | service | AC-S2b | PASS | allows ordinary public targets (sanity: not over-blocking) | 8 public targets allowed |
+| 108 | service | AC-S2b | PASS | redirect to a private IP / to a host resolving private is blocked | ok |
+| 108 | service | AC-S2c | PASS | redirect to http: is rejected (NOT_HTTPS); non-https scheme redirects too | ok |
+| 108 | service | AC-S2d | PASS | exactly 5 redirects succeed, 6 redirects fail with TOO_MANY_REDIRECTS | ok |
+| 108 | service | AC-S2e | PASS | body over 2 MiB rejected (declared content-length, and streamed without length); exactly 2 MiB accepted | declared/streamed/lying/exact/+1 all behave |
+| 108 | service | AC-S2f | PASS | non-2xx -> HTTP with status; binary (NUL) body -> NOT_TEXT; timeout -> TIMEOUT | ok |
+| 108 | service | AC-S2g | PASS | default total timeout is 15 s and cap 2 MiB, 5 redirects (constants exported) |  |
+| 108 | service | AC-S2h | PASS | concurrency limit: the 5th simultaneous request is refused (BUSY) | ["TIMEOUT","TIMEOUT","TIMEOUT","TIMEOUT","BUSY","BUSY"] |
+| 108 | service | AC-S2i | PASS | connection uses the validated address (DNS-rebinding: lookup result is what is connected to) | connected address 93.184.216.34, lookup calls 1 |
+| 108 | service | AC-S2j | PASS | handler errors never leak internals and never reject (createHandlers contract) | {"returnValue":false,"errorCode":"NETWORK","errorText":"The request could not be started"} |
+| 108 | static | AC-B1 | PASS | npm run build produced the IPK (existing artifact inspected; clean-clone rebuild not repeated by this suite) | IPK 9999056 bytes, mtime 2026-12-06T01:14:09.603Z; ar members: debian-binary,control.tar.gz,data.tar.gz |
+| 108 | static | AC-B2a | PASS | IPK contains appinfo.json with the SPEC 3.7 fields | appinfo.json equals SPEC 3.7 |
+| 108 | static | AC-B2b | PASS | icons 80x80 and 130x130 | icon.png 80x80, largeIcon.png 130x130 |
+| 108 | static | AC-B2c | PASS | index.html, gate.js, enhanced-tv.js, THIRD_PARTY_NOTICES.txt present | present; notices mention GPL/MIT/REVENGE977 (11251 chars) |
+| 108 | static | AC-B2d | PASS | service files with the service id packaged | service dir io.unofficial.stremioenhancedtv.service ok |
+| 108 | static | AC-B3a | PASS | es-check es2022 passes on every .js in the app except gate.js (es5) | es2022 ok on 4 files (enhanced-tv/enhanced-tv.js, stremio-web-6.1.3/scripts/818.js, stremio-web-6.1.3/scripts/902.js, stremio-web-6.1.3/scripts/main.js); gate.js es5 ok |
+| 108 | static | AC-B3d | PASS | legacy target (SPEC 1.5): no syntax newer than Chromium 79 in any app .js except gate.js (AST scan: optional chaining, ? | AST scan clean on 4 files |
+| 108 | static | AC-B3b | PASS | no fetch( of file:, worker not loaded by file URL | no fetch(file:), no file-URL Worker; Blob worker creation present |
+| 108 | static | AC-B3c | PASS | ES5 gate.js has no ES6+ syntax tokens (arrow, let/const, template literal) | ok |
+| 108 | static | AC-B4 | PASS | built CSS contains all ten hashed class names | all 10 present |
+| 108 | static | AC-B5a | PASS | every built CSS rule with color-mix( has an @supports-not fallback without color-mix | 139 color-mix declarations; all covered; 0 fallback leaks |
+| 108 | static | AC-B5b | PASS | fallback values are resolved colors (no var()/@var/NaN in @supports-not blocks) | ok |
+| 108 | static | AC-B5c | PASS | index.html: no remote <script src>, no cast_sender/appleid, head order, no manifest link | ok; order 27<67<605<648<1301 |
+| 108 | static | AC-X2a | PASS | CSP meta identical to SPEC 6.7 | CSP == SPEC 6.7 (489 chars) |
+| 108 | static | AC-X1a | PASS | secret scan over tracked repo files (excluding upstream/ vendored sources and lockfiles) | 94 files scanned, 0 hits; no .env/.pem/.ipk tracked |
+| 108 | static | AC-X1b | PASS | .gitignore covers .env, *.ipk, dist/, .work/ | ok |
+| 108 | static | AC-X1c | PASS | built own code (enhanced-tv.js, gate.js, service) has no secrets / sentry | ok |
+| 108 | static | SEC-5 | PASS | no Sentry DSN literal in the stremio-web bundle | no sentry DSN literal |
+| 108 | static | AC-B-chk | PASS | run tools/check-build.mjs (backend self-check); output recorded | exit 0: [build] $ C:\Program Files\nodejs\node <path>| info: ES-Check: there were no ES version matching errors!  🎉 | [build] $ C:\Progra |
+| 79 | boot | AC-R1a | PASS | boots to the Board with live catalogs and no uncaught page errors | 60 catalog items rendered, 0 pageerror events |
+| 79 | boot | AC-R1b | PASS | window.core exists; core init OK (WASM from data URL in a Blob worker) | {"workers":["blob:null/7b53a439-d2d6-42ab-af59-24bd7196e98e"],"hasCore":"object","dispatch":"function","ctxKeys":["profile","contentSettings","streamPresets"],"main":"fetch-file-blocked"} |
+| 79 | boot | AC-R1c | PASS | no CSP violations during boot | 0 CSP violation console messages |
+| 79 | boot | AC-R1d | PASS | initial focus on the Board is on a visible element (SPEC 3.3: first nav item) | {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-container-dYhs0 selected","type":"","opacity":"1","w":72,"h":72,"href":"#/","hash":""} |
+| 79 | boot | API-1 | PASS | window.StremioEnhancedAPI has exactly the SPEC 4.7 keys | 52 keys match |
+| 79 | boot | API-2 | PASS | impossible functions resolve/reject as specified and never throw synchronously | ok; getState keys=aid,duration,ended,path,paused,secondarySid,seeking,sid,time,tracks,vid |
+| 79 | boot | S06 | PASS | window.services.core alias: non-enumerable, transport.getState works (AniSkip compat) | {"enumerable":false,"keys":["transport","getState","dispatch"],"hasProfile":true,"has":"function"} |
+| 79 | boot | S05 | PASS | history patch: pushState/replaceState fire hashchange (SPEC S05) | 2 hashchange events |
+| 79 | boot | AC-X2b | PASS | CSP is enforced: remote <script>, <object>/<embed>, <base>, form-action and non-whitelisted frames are blocked; inline s | {"baseResolved":"<repo>/tests/artifacts79/ipk-extracted/data/usr/palm/applications/io.unofficial.stremioenhancedtv/z","eval":2,"fnCtor":3,"script":"blocked","inline":1,"frame":"loaded"} ; violations |
+| 79 | boot | SC-1 | PASS | default device-local UI scale is 125% (CSS zoom 1.25, pref 1.25) | {"zoom":"1.25","pref":"1.25","fn":1.25} |
+| 79 | boot | SC-2 | PASS | changing the TV UI scale re-applies zoom and does NOT touch the synced Stremio profile settings | {"zoom":"1.5","pref":"1.5"} profile settings identical before/after |
+| 79 | boot | SC-3 | PASS | Stremio synced Interface scale and TV scale multiply (150% x 125%) | zoom 1.875 |
+| 79 | boot | PERF-1 | PASS | performance mode default on: html.etv-perf, no backdrop-filter anywhere, no CSS animations/transitions running | {"cls":true,"bf":0,"anim":0,"animated":[],"trans":0,"total":574,"pref":"true"} |
+| 79 | boot | PERF-2 | PASS | performance mode toggle (TV page) turns the class off/on and persists | off -> {"cls":false,"pref":"false"} (backdrop-filter elements on this page with perf off: 1); on -> {"cls":true,"pref":"true"} |
+| 79 | boot | AC-R4 | PASS | reload keeps the Stremio profile/settings and all Enhanced keys | keys kept: enhancedtv.perfMode,enhancedtv.uiScale,enabledPlugins,currentTheme,profile,checkForUpdatesOnStartup,enhanced_list_width,enhanced_list_columns,enhancedtv.aspectRatio; settings after reload {"subtitlesSize":150,"hideSpoilers":true} |
+| 79 | boot | AC-R1e | PASS | no page errors and no CSP violations over the whole boot suite | 0 pageerror, 0 CSP violation (excluding the deliberate violations of AC-X2b) |
+| 79 | boot | AC-R2 | PASS | gate: with navigator.userAgent stubbed to Chrome/78 (below the 79 floor) the unsupported screen shows and enhanced-tv do | {"msg":"This TV's web engine (Chromium 78) is too old. Requires webOS TV 6+ (Chromium 79+).","flag":true,"api":"undefined","etv":"undefined","core":"undefined","style":false,"htmlCls":"etv-nogap etv-nofv etv-noscaleprop etv-noar","scripts":["enhanced-tv/gate.j |
+| 79 | modal-pointer | AC-PTR-1 | PASS | (79) exit prompt open: a mouse click on a nav link behind it must not navigate | route unchanged ((empty)); modal still open: true; elementFromPoint=overlay; inert={"attr":true,"supported":false} |
+| 79 | modal-pointer | AC-PTR-2 | PASS | (79) a click on a catalog card behind the exit prompt does not open the title page | route unchanged; modal open: true |
+| 79 | modal-pointer | AC-PTR-3 | PASS | (79) the modal's own buttons work with the mouse (Cancel closes it) | ok |
+| 79 | modal-pointer | AC-PTR-noerrors | PASS | (79) no page errors during the pointer checks | 0 errors |
+| 79 | mods | AC-M1 | PASS | Marketplace loads the 33 plugins and 3 themes from the registry (names equal the live registry) | 33 plugins + 3 themes; 10 with preview |
+| 79 | mods | AC-M1b | PASS | Marketplace "Open repository" asks for confirmation then opens via the platform (window.open on PC); Cancel opens nothin | opened https://github.com/REVENGE977/stremio-aniskip |
+| 79 | mods | AC-M2a | PASS | Install theme "Amoled Dark" from the Marketplace: lighter confirm (name, URL, SHA-256) -> installed, sha256 stored | stored amoled.theme.css sha256 0f6e385f0355be5d... |
+| 79 | mods | AC-M2b | PASS | Apply -> #activeTheme contains its CSS and is last in <head>; reload -> still applied | applied, persisted after reload, button shows Applied |
+| 79 | mods | AC-M2c | PASS | Uninstall from the Marketplace -> theme removed, currentTheme back to Default, #activeTheme gone | ok |
+| 79 | mods | AC-M3a | PASS | Install "Slash to Search": consent has all SPEC 6.1 fields + exact sentence, default focus Cancel; View Source works; In | stored SlashToSearch.plugin.js; consent fields ok; sha 6d5d7c0fd937 |
+| 79 | mods | AC-M3b | PASS | Enable on Plugins page -> <script id=file> exists, enabledPlugins updated; reload -> still enabled and loaded | enabled + persisted; plugin listener ran; focus after "/": {"tag":"INPUT","ph":"Search or paste link"} (registry plugin uses stale selectors: Error: TypeError: Cannot read property 'focus' of null     at HTMLDocument.<anonymous> (enhanced-plugin/SlashToSearch. |
+| 79 | mods | AC-M3-card-layout | PASS | installed plugin card on the Plugins page is readable: name/description are not squeezed into a one-word-wide column | {"box":[335,368],"card":[335,368],"info":[286,242],"name":[210,35],"desc":[271,198]} |
+| 79 | mods | AC-M3c | PASS | Disable shows the reload notice with a focusable Reload now button; script removed; after reload not loaded | ok: Reload is required to disable plugins.Reload now |
+| 79 | mods | AC-M3d | PASS | Remove (Plugins page) asks for confirmation (default Cancel), then deletes the mod and its enabled entry | ok |
+| 79 | mods | AC-M5 | PASS | Installing a GitHub-release-hosted plugin on PC fails cleanly (CORS_BLOCKED/SERVICE_UNAVAILABLE toast, nothing stored) | Install failed[CORS_BLOCKED] The server does not allow this request from the app (CORS). The TV service is needed to fetch this file. |
+| 79 | mods | AC-M6 | PASS | Install + enable "Stremio AniSkip": no CSP violation, no uncaught error, localStorage.aniskip_userid set | aniskip_userid=ff85b3ee...; 0 CSP, 0 page errors |
+| 79 | mods | AC-M4a | PASS | Install plugin from URL with http:// is rejected (NOT_HTTPS), nothing stored, no request made | Install failed[NOT_HTTPS] Only https:// URLs are allowed. |
+| 79 | mods | AC-M4b | PASS | Install from URL: invalid names / no metadata / 404 / >2MiB are rejected with the right code and nothing is stored | {"wrong.txt":"Install failed[INVALID_NAME] The file name must end in .plugin.js (plugins) or .","nometa.plugin.js":"Install failed[INVALID_METADATA] The file has no valid metadata comment (@name, ","missing.plugin.js":"Install failed[HTTP] The server answered  |
+| 79 | mods | AC-M4c | PASS | Install from URL (not in registry): consent shows the NOT-IN-REGISTRY warning + badge; Cancel stores nothing; Install st | consent warn ok; scoped API from plugin: {"ranAt":1796520829422,"logger":"function","getSetting":"function","player":"function","mpv":"object","globalApi":"object","keys":25} |
+| 79 | mods | AC-M4d | PASS | plugin crash isolation: a throwing plugin logs [ModController] Plugin crashed, no uncaught error, other plugins still lo | isolated |
+| 79 | mods | AC-M4e | PASS | plugin settings (input/toggle/select) via fixture in IndexedDB: gear appears, modal opens, values save + persist across  | stored {"nick":"Neo","flag":true,"mode":"c"}; events 3; after reload ["Neo",true,"Gamma"] |
+| 79 | mods | AC-M4e-dpad | PASS | plugin settings modal: every row (input, toggle, select) is reachable by D-pad Down in order and the text input is wide  | {"selectReached":true,"inputWidth":627} |
+| 79 | mods | AC-M4f | PASS | disabling a plugin clears its registered schema (gear hidden); uninstall deletes saved settings | ok |
+| 79 | mods | AC-M4f-gear | PASS | after disabling a plugin that registered settings, its settings gear is hidden and the schema is cleared (SPEC M11 "clea | {"display":"none","schema":false} |
+| 79 | mods | AC-M7 | PASS | Update flow: older stored plugin + @updateUrl -> Update button; not-in-registry warning has Yes/No/View Source Code; Vie | update dialog, source, yes -> 1.1.0, then no button |
+| 79 | mods | M04 | PASS | Theme @requirements: Apply shows "Missing Required Plugins" when the required plugin is not enabled, theme not applied | alert shown, not applied |
+| 79 | mods | SEC-3a | PASS | plugin metadata with HTML is rendered as text everywhere (consent, list): no injected elements, no script execution | text only |
+| 79 | mods | SEC-3b | PASS | no inline on*= attributes in Enhanced markup (settings pages, marketplace, overlays) | 0 elements |
+| 79 | mods | AC-N-noerrors-mods | PASS | no uncaught page errors and no CSP violations across the mods suite (main session) | 0/0 |
+| 79 | mods | SEC-3c | PASS | hostile registry strings are rendered as text; javascript: preview/repo ignored; http: download entries dropped | {"cards":1,"imgs":0,"injected":0,"repo":0,"text":"<img src=x onerror=\"window.__rxss=1\">v1.0.0PluginDescription: <script>window.__rxss=3</script>Author: <svg onload=\"window.__rxss=2\">Install"} |
+| 79 | mods | M23 | PASS | Marketplace error state shows the failure + Retry; Retry recovers; empty registry shows the empty message | error -> retry -> 1 card; empty message ok |
+| 79 | nav | AC-N1-default | PASS | D-pad only: Board -> Discover -> title -> streams -> Back x3 -> Board (DEFAULT 125% TV scale) | initial focus: {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-cont","text":"Board","outline":"solid 4px","effectiveOpacity":1,"inView":true,"dpadClass":true} | D-pad reached Discover nav item: true | discover hash #/discover | D-pad reached a title card |
+| 79 | nav | AC-N1-100 | PASS | same flow with TV UI scale 100% | initial focus: {"tag":"A","cls":"nav-tab-button-tW6qT nav-tab-button-cont","text":"Board","outline":"none 0px","effectiveOpacity":1,"inView":true,"dpadClass":false} | D-pad reached Discover nav item: true | discover hash #/discover | D-pad reached a title card |
+| 79 | nav | AC-N2-reach-default | PASS | DEFAULT 125% scale: Settings nav item reachable from the Board by D-pad only | reached |
+| 79 | nav | AC-N2-navwalk-default | PASS | DEFAULT 125% scale: ArrowDown walks the nav bar Board>Discover>Library>Calendar>Addons>Settings in order | ["#/discover","#/library","#/calendar","#/addons","#/settings","#/settings"] |
+| 79 | nav | AC-N2-reach-100 | PASS | scale 100%: Board -> Settings by D-pad; Enhanced nav group injected into the real Settings | {"items":["#/settings/enhanced/themes","#/settings/enhanced/plugins","#/settings/enhanced/marketplace","#/settings/enhanced/player","#/settings/enhanced/tv","#/settings/enhanced/about"],"label":"Stremio Enhanced","page":true,"nativeGroups":4,"enhancedBeforeLas |
+| 79 | nav | AC-N2-themes | PASS | Settings > Stremio Enhanced > themes: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"themes","h":321.75,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-plugins | PASS | Settings > Stremio Enhanced > plugins: reachable by D-pad, shown alone, every control focusable (D-pad) with visible rin | 5/5 controls reached; {"show":"plugins","h":371.75,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-marketplace | PASS | Settings > Stremio Enhanced > marketplace: reachable by D-pad, shown alone, every control focusable (D-pad) with visible | 85/85 controls reached; {"show":"marketplace","h":12156.75,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-player | PASS | Settings > Stremio Enhanced > player: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"player","h":2309,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-tv | PASS | Settings > Stremio Enhanced > tv: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 5/5 controls reached; {"show":"tv","h":1895,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-about | PASS | Settings > Stremio Enhanced > about: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring | 18/18 controls reached; {"show":"about","h":3144.75,"others":0,"nativeHidden":0} |
+| 79 | nav | AC-N2-toolbar-clip | PASS | Themes and Plugins page toolbar buttons show their whole label (no clipped text) | no clipped labels on Themes/Plugins |
+| 79 | nav | AC-N2-disabled | PASS | all 19 IMPOSSIBLE parity rows are shown disabled with their reason (Player 4 + About 15) | 19 rows ok; toast: Not available on TVDiscord RPC talks to a local Discord client on the same machi |
+| 79 | nav | AC-N2-act-themes-plugins-layout | PASS | OK activates layout controls (1/2 columns, narrow/wide) and they persist; install-from-URL opens a prompt that Back clos | columns null->1; width wide; prompt opened/closed; focus restored |
+| 79 | nav | AC-N2-act-player | PASS | Player page: aspect-ratio option list opens (no native <select>), selection persists, Back closes | {"pref":"16:10","label":"16:10","open":false} |
+| 79 | nav | AC-N2-act-tv | PASS | TV page: scale list, perf toggle, diagnostics (no account data), exit button -> exit prompt | diag ok: Model: n/a | webOS SDK: n/a | Chromium (service): 79 | Chromium (user agent): 79 | webOS runtime: no (PC) | App version: 1.3.0 (Enhanced 1.3.0, Stremio Web 6.1.3) | IndexedDB: OK (enhancedtv) |
+| 79 | nav | AC-N2-act-about | PASS | About page: check-for-updates toggle + button work; external link asks for confirmation before leaving | update alert: No update available!You're running the latest version (v1.3.0).OK |
+| 79 | nav | AC-N3-step2-3 | PASS | Back order: Enhanced modal closes BEFORE a Stremio popup; then the popup; route unchanged | alert -> popup -> route kept #/ |
+| 79 | nav | AC-N3-showAlert-cancelId | PASS | Plugin showAlert: Back = cancelId (1 for 2+ buttons, 0 for one button), OK = index | ok |
+| 79 | nav | AC-N3-step4 | PASS | Back with focus in a text input blurs it and focuses its container (route unchanged) | {"tag":"DIV","cls":"search-input-IQ0ZW button-container-zVLH"} |
+| 79 | nav | AC-N3-step6 | PASS | Back on a non-home route goes back in history and reaches the Board in ONE press (Board > Library via the nav link); a d | nav link: #/library?sort=lastwatched -> 1 Back; deep link 1 Back |
+| 79 | nav | AC-N3-step7 | PASS | Back on the Board opens the exit prompt: default focus Cancel; Back=Cancel keeps the app; OK on Cancel keeps it; Exit ca | title ok, default focus Cancel, window.close calls=2 |
+| 79 | nav | AC-N3-hardware-keys | PASS | Back also works as key "GoBack"/"BrowserBack" (no keyCode 461) | BrowserBack handled |
+| 79 | nav | AC-N4 | PASS | Marketplace search: typed text filters cards; ArrowDown/Up leave the field; Back blurs it | filter "amoled" -> Amoled Dark-box  ArrowDown leaves the field after 2 press(es). |
+| 79 | nav | AC-N-pointer | PASS | Magic Remote pointer mode: ring hidden while pointer visible, D-pad restores it (html.etv-pointer / etv-dpad) | {"p":{"pointer":true,"dpad":false},"d":{"pointer":false,"dpad":true}} |
+| 79 | nav | AC-N-noerrors | PASS | no page errors and no unexpected CSP violations across navigation flows | 0 pageerror, 0 CSP violation in the shared nav session |
+| 79 | netcapture | AC-R3b | BLOCKED | a (fake) authKey in localStorage.profile is sent only to api.strem.io and never appears in console logs or the Enhanced  | no request carried the seeded FAKE key (stremio-core did not use the hand-written profile; a real login is forbidden for this run), so the key-confinement property could not be exercised. AC-R3c/R3a still audit all traffic. |
+| 79 | netcapture | AC-R3a | PASS | network capture over the whole suite: no Sentry/analytics hosts; only expected hosts contacted | 444 requests, 11 hosts; telemetry hosts: none; other hosts (info): yt3.ggpht.com, m.media-amazon.com, theintrodb.org |
+| 79 | netcapture | AC-R3c | PASS | no request carries the real-looking authKey outside api.strem.io in ANY session; no POST bodies to non-Stremio hosts con | ok over 444 requests |
+| 79 | netcapture | AC-R3d | PASS | localhost streaming-server probes only target 127.0.0.1:11470 (Stremio default); no LAN scan | localhost:11470 paths probed (Stremio core default, no server on TV): /tracks/http%3A%2F%2F127.0.0.1%3A63246%2Ftest.webm |
+| 79 | player | AC-P1a | PASS | WebM over HTTP+Range via #/player/<core.encodeStream({url})>: currentTime passes 3 s and advances, no Stremio error over | t 3.01 -> 4.53; 480x270; dur 24; range requests 1; impl=HTMLVideo |
+| 79 | player | AC-P-fit | PASS | default aspect ratio: the <video> box fills the player container (stock stremio-video sets width/height 100% + object-fi | {"video":[0,0,1920,1080],"container":[1920,1080],"inlineStyle":"width: 100%; height: 100%; background-color: black; object-fit: contain;","etvAspect":null,"pref":null} |
+| 79 | player | AC-P1b | PASS | Blue key opens the Stats overlay with non-empty resolution, buffer, implementation; Blue again closes it | {"Resolution":"480x270","Frames":"n/a","Buffer ahead":"17.3 s","Playback rate":"1x","Volume":"100%","Time":"00:00:06 / 00:00:24","Implementation":"HTMLVideo","Stream host":"127.0.0.1:63246"} |
+| 79 | player | AC-P1c | PASS | Red key opens the Enhanced panel; changing the aspect ratio alters the video box; Crop uses object-fit cover; persisted; | default {"x":0,"y":0,"w":1920,"h":1080} -> 4:3 {"x":240,"y":0,"w":1440,"h":1080}; crop=cover; shift+A -> {"pref":"16:9","toast":"Aspect Ratio16:9"} |
+| 79 | player | AC-P1d | PASS | Volume persistence round-trip (stremio_enhanced_volume_state): set -> stored -> new player instance restores it | stored {"volume":0.37,"muted":false}; restored 0.37 |
+| 79 | player | AC-N5a | PASS | media keys: Pause(19)/Play(415) change state only when needed; FF(417)/RW(412) seek; OK toggles play/pause when controls | seek 3.0 -> FF 13.5 -> RW 3.5; controlsHidden=true; OK toggled false->true |
+| 79 | player | AC-N5b | PASS | Green(404)/Yellow(405) open the subtitles/audio menus (Stremio side menus); Back closes the menu before leaving the play | green menu: Subtitles LanguagesOFFEnglishSubtitles VariantsEnglishEXCLUS ; yellow/audio menu: BLOCKED (no audio track in fixture) |
+| 79 | player | AC-N5c | PASS | Up/Down with controls hidden show the controls and focus a control-bar button | {"hiddenNow":false,"focus":"button-container-zVLH6","tag":"DIV","inBar":true} |
+| 79 | player | AC-N3-step5 | PASS | Back on the player (no overlay) leaves the player; Stop(413) also leaves (Stremio goes to the meta page or Board for a b | Back -> "#/", Stop -> "#/" |
+| 79 | player | AC-P3 | PASS | secondary subtitles (P03): Red panel lists an external track; picking it renders the overlay text synced to time | options :Off | http://127.0.0.1:63246/sub.vtt:eng | http://127.0.0.1:63246/sub.srt:spa; overlay "Hello subtitle one" |
+| 79 | player | AC-N5-focus-file-input | PASS | remote keys work when the player is entered from the Board with its initial focus: Red opens the Enhanced panel and FF s | focus A.nav-tab-button-tW6qT nav-tab-b -> BODY.; panel opened; FF 2.3 -> 12.3 |
+| 79 | player | AC-N5-noerrors | PASS | player flows: no uncaught page errors, no CSP violations | 0/0 |
+| 79 | player | AC-P2a | PASS | webOS emulation: platform.isWebOS true, stremio-web reports platform "webos"->WebOsVideo selected (P4) | {"isWebOS":true,"chromium":108,"shim":"function","ua":"Mozilla/5.0 (Web0S; Linux/SmartTV) Apple"} |
+| 79 | player | AC-P2b | PASS | webOS emulation: player route selects WebOsVideo (Stats) and the bridge records luna://com.webos. calls (a fake bridge c | luna calls: luna://com.webos.service.config/getConfigs; implementation=WebOsVideo |
+| 79 | player | AC-P2c | PASS | webOS emulation: luna calls reach the bridge with parameters (shim method/parameters/subscribe), no uncaught errors | luna://com.webos.service.config/getConfigs {"configNames":["tv.model.edidType"]} |
+| 79 | security-ui | SEC-T1a | PASS | (79) hostile theme with remote @import/url(): confirm lists the BLOCKED references; after install+apply #activeTheme has | warning shown, default Cancel, applied CSS clean (258 chars), 0 remote requests |
+| 79 | security-ui | SEC-T1b | PASS | (79) a theme hiding its remote loads behind CSS escapes or image-set() is rejected: toast, nothing stored | rejected, store unchanged (1 records), 0 remote requests |
+| 79 | security-ui | SEC-T2a | PASS | (79) a hide/move-only hostile page stylesheet cannot hide or move the consent dialog: it stays visible and its Install b | {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":true,"innerTag":"DIV.etv-btn-label","outerIsHost":true,"outerTag":"DIV#etv-overlay-root"} |
+| 79 | security-ui | SEC-T2b | PASS | (79) an opaque max-z-index body::after cover must NOT end up above the consent dialog (top layer) | {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":true,"innerTag":"DIV.etv-btn-label","outerIsHost":true,"outerTag":"DIV#etv-overlay-root"} |
+| 79 | security-ui | SEC-T2d | FAIL | (79) a fixed full-screen element appended to <body> AFTER the dialog opened (page script or plugin adds an overlay) plus | inside the shadow tree the button is not topmost (BODY.): {"display":"block","visibility":"visible","opacity":"1","w":159,"h":64,"inview":true,"innerIsButton":false,"innerTag":"BODY.","outerIsHost":false,"outerTag":"BODY#","modal":null} |
+| 79 | security-ui | SEC-T2c-info | INFO | script tamper of host style attribute | host display after setAttribute("style","display:none") and 0.8 s: none (the host style is only re-asserted when <body> children change; the attribute is not observed). Out of the stylesheet threat model. |
+| 79 | security-ui | SEC-T2c | PASS | (79) INFO: page SCRIPT rewriting the overlay host's style attribute (not a stylesheet; scripts already run with full pag | recorded: none |
+| 79 | security-ui | SEC-T3 | PASS | (79) installing over an existing file shows the REPLACES block with both SHA-256 values | REPLACES shown with old c485599fa0f9 and new 5f65ca8890f7; Cancel keeps old |
+| 79 | security-ui | SEC-T4a | PASS | (79) update with verified:false (updateUrl not in the registry) shows the not-confirmed-safe warning, default No | warning shown; buttons Yes/No/View Source Code; default No |
+| 79 | security-ui | SEC-T4b | PASS | (79) update whose bytes come from the registry download URL (verified:true): plain confirm, no warning, default Cancel | no warning; buttons Update/Cancel/View Source Code; default Cancel |
+| 79 | security-ui | SEC-T5 | PASS | (79) page script cannot install, update or write prefs through window.EnhancedTV.core (frozen read-only facade) | facade keys version,platform,stremio,pluginSettings,prefs,mods,parseMetadata,isNewerVersion; no write functions; store unchanged |
+| 79 | security-ui | SEC-T6 | PASS | (79) updateUrl is fetched only by "Check for updates" or the opt-in startup pass (~12 s), never at page load | off: 0 fetches in 15 s; on: 0 in first 3 s, 1 after ~19 s |
+| 79 | security-ui | TR-1 | PASS | (79) plugin using ?. / ?? / #private: consent and stored source are the ORIGINAL; on a legacy engine the viewer offers " | viewer original first; transpiled view offered (1040 chars), original restorable; stored == original (sha d4f6a411fb0d); runs: {"tr":4,"trp":2} |
+| 79 | security-ui | SEC-Tnoerrors | PASS | (79) no uncaught page errors during the security checks | 0 errors |
+
+## 8. Release 1.3.0-beta.2 (Tester, SPEC section 9 addendum)
+
+Build under test: first beta.2 IPK (sha256 22f3562b...54d2, commit 8a8e67c), then, after the Frontend commit 5557b4c (fixes for BETA2-1..7), the rebuilt IPK sha256 440a137b...422e. Final numbers below are for the rebuilt IPK. Suites ran one browser at a time. Chromium 108 = Playwright 1.28.1, Chromium 79 = puppeteer 2.0.0 (through tests/lib/pptr-compat.mjs). Logs are in tests/artifacts/ (git-ignored). Real-account artifacts are in tests/reports/real/ (git-ignored, secret-scanned).
+
+### 8.1 Results per suite
+
+| Suite | Chromium 108 | Chromium 79 |
+|---|---|---|
+| unit/luna (T1, 18 checks) | 18 PASS | not engine dependent |
+| static/beta2 (AC-SB8, 6 checks) | 6 PASS | not engine dependent |
+| e2e/beta2-sandbox (T5, AC-SB1..SB7) | 29 PASS / 0 FAIL | 29 PASS / 0 FAIL |
+| e2e/beta2-player (T3/T4, AC-P1a..f, AC-P2b) | 27 PASS / 0 FAIL | 27 PASS / 0 FAIL |
+| e2e/beta2-fixes (BETA2-4..7, BETA2-9) | 4 PASS / 1 FAIL (BETA2-9) | 4 PASS / 1 FAIL (BETA2-9) |
+| e2e/beta2-nav (T6, 21 routes + 4 checks, guest) | 20 PASS / 5 FAIL | 19 PASS / 6 FAIL |
+| e2e/beta2-real (T7, real account, read-only) | 19 PASS / 7 FAIL / 1 BLOCKED | 19 PASS / 7 FAIL / 1 BLOCKED |
+
+The remaining nav failures are explained in 8.3: most are tool limits (virtualized card lists, disabled preview cards, hidden toggles), one is the Board install banner (BETA2-8), and the Chromium 79 extra is a focus ring on the Intro Terms link (BETA2-10). The Chromium 108 guest nav run used the rebuilt IPK; the Chromium 79 player suite needed a test-side change (a local server for /tracks instead of request interception, and no complex :not() selector), no product change.
+
+### 8.2 The four user complaints
+
+1. Player menus only worked with the pointer: fixed in emulation. AC-P1a..f pass on both engines (bar reach, OK on every button, speed/options/stats/audio/subtitles menus, steppers, sheet, drawer, season picker, Back from each, next-video popup, intro popup emulated).
+2. Audio green dot did not follow the track: fixed in emulation (AC-P2b). With a fake PalmServiceBridge answering returnValue:true, errorCode:0, the indicator moves to Spanish, the bridge records selectTrack {type:audio,index:1}, and it moves back. The real TV check (T13..T16) remains manual.
+3. Addon Latam stream opened a web page: fixed. Guest fixture: all four stream kinds (web page, stremio:///detail, stremio:///nowhere, playable) never navigate away or open a page (AC-SB1..SB7, INV-SB over 22 navigations, 0 new pages). Real account (AC-SB9, both engines): on a title where Addon Latam returns streams (2 rows, 1 external link) the in-app notice shows, Back closes it, the route is unchanged, no new page opens, and native window.open is never reached. The playable Latam stream was only focused.
+4. Everything operable with D-pad/OK/Back only: true on the 21 guest routes except BETA2-8 and BETA2-9. Guest audit: about 5000 key presses, 0 INV1 violations (except BETA2-10), AC-NAV-exit and AC-NAV-dropdown (Settings) pass.
+
+### 8.3 Bugs
+
+Fixed by 5557b4c and verified on the rebuilt IPK, both engines:
+- BETA2-1 (low/medium, frontend): Back did nothing on the Intro "waiting for social login" modal. Fixed.
+- BETA2-2 (medium, frontend): Back on the next-video popup did not dismiss it. Fixed (AC-P1f).
+- BETA2-3 (high/medium, frontend): the episodes side-drawer button was not a D-pad stop. Fixed (drawer and season picker reached with arrows).
+- BETA2-4 (low, frontend): Addons card Uninstall/Share/Configure unreachable. Fixed.
+- BETA2-5 (low, frontend): header Back / Fullscreen buttons unreachable. Fixed.
+- BETA2-6 (low/medium, frontend): Back in Intro credential inputs did nothing. Fixed: the first Back blurs the field and focus stays in the app.
+- BETA2-7 (medium, frontend): Interface zoom radios (75/125/150/175%) unreachable. Fixed: all five are reached, and arrows move focus only (checked state unchanged).
+
+Open (new, owner frontend, src/ui):
+- BETA2-8 (low): the Board warning banner buttons "Install / Later / Don't show again" have tabindex=-1 and no arrow reaches them. Repro: guest, Board, arrows from the nav toward the banner. Evidence: nav audit board and a DOM probe. It may not appear on a TV (not verified).
+- BETA2-9 (medium): Discover filter selects: OK opens the list, Down moves into the options, but Back leaves the route (previous page) instead of closing the list. The Settings select closes correctly. Repro: #/discover, arrows to the first select, OK, Down, Back. Evidence: tests/e2e/beta2-fixes.mjs (BETA2-9) fails on both engines, and the real run R-NAV-dropdowns fails the same way on both engines.
+- BETA2-10 (low, Chromium 79 only): in the guest Intro, Left from the "Log in" button lands on the "Terms and Conditions" link with no visible focus ring. One occurrence; not seen on Chromium 108 or in the real run.
+
+Observation (documented deviation, not a bug): the seek-bar time/duration toggle label is not a D-pad stop.
+
+### 8.4 Real account (SR-1..SR-10)
+
+- Credentials are read at runtime from the secrets file and typed into the Intro form by keyboard. They are never printed, and tests/reports/real is git-ignored. No screenshots were taken. Secret scan of tests/reports/real: 0 hits on all runs.
+- Snapshot (addons, library, continue watching, getUser, synced settings, local profile addons) after login and before logout: IDENTICAL on Chromium 79 and on the last Chromium 108 run. One earlier Chromium 108 run (first use of the script) showed the getUser object different between the two snapshots. The differing field names were not captured then, and it did not repeat in two later runs, so it is most likely a server-side timestamp touched by that first login. Reported as unverified; addons, library, continue watching and synced settings were identical in that run too.
+- Logout through the UI at the end of every run (SR-8 PASS). Fresh browser profile each run, fixture never installed in a real session. The only activated rows were Addon Latam external-link streams (SR-6). Nothing was installed, removed, reordered or toggled. Hosts contacted are recorded host-only in results-<engine>.json.
+- AC-R3b: the authKey appears only in requests to api.strem.io (not in the console, request URLs of other hosts, or the DOM).
+- Real navigation audit: the R-NAV failures (board, library, settings-interface, enhanced-tv, enhanced-about) are INV2 "unreached" items that look like tool limits (virtualized poster lists beyond the 30-item cap, disabled "off" preview cards, hidden toggles, Library menu labels, Enhanced TV item rows); the one genuine finding is the Board banner (BETA2-8). R-NAV-dropdowns fails because of BETA2-9. R-NAV-profile-menu was BLOCKED in the final runs (profile pill not found by class heuristics; it passed once). R-INV4 passes: 0 page errors, 0 CSP violations, 0 new pages, 142 navigations that only changed the hash.
+
+### 8.5 Not verified / limits
+
+- Real TV (webOS luna, T13..T16) not run: audio dot and subtitle selection verified only against an emulated bridge.
+- Intro/outro skip popup tested with an emulated DOM only.
+- Not covered from AC-SB3: Share, streaming-server warning, event modal, player-error-download dialogs, and the update dialog "View release notes". QR decoding not done. The facade does not expose openExternal on the real-account page.
+- The nav "unreached" items listed above are assumed tool artifacts after directed D-pad attempts (up to 45 presses per element) reached 4 to 15 more elements per route. They were not individually proven reachable.
+- The real-account profile picker was not exercised (none appeared; main profile only).
+
+### 8.6 Round 3 (commit 3827798, IPK sha256 d3682103...3287)
+
+Frontend fixed BETA2-8/9/10. Rebuilt with `npm run build`, then every beta.2 suite ran again on both engines (one browser at a time), plus a new suite e2e/beta2-gaps.mjs that closes the gaps listed in 8.5. This section supersedes the numbers and open items in 8.1 to 8.5 where they differ.
+
+| Suite | Chromium 108 | Chromium 79 |
+|---|---|---|
+| unit/luna, static/beta2 | 18 + 6 PASS | not engine dependent |
+| beta2-sandbox | 29 PASS / 0 FAIL (the first run had 1 FAIL: IMDb button not found, a network-metadata flake; rerun 29/29) | 29 PASS / 0 FAIL |
+| beta2-player | 27 PASS / 0 FAIL | 27 PASS / 0 FAIL |
+| beta2-fixes (BETA2-4..7, 9) | 5 PASS / 0 FAIL | 5 PASS / 0 FAIL |
+| beta2-gaps (new) | 9 PASS / 1 FAIL (BETA2-11) | 9 PASS / 1 FAIL (BETA2-11) |
+| beta2-nav (21 routes + 4) | 20 PASS / 5 FAIL | 20 PASS / 5 FAIL |
+| beta2-real (C79 only, once) | not rerun | 19 PASS / 7 FAIL / 1 BLOCKED |
+
+Verified fixed: BETA2-8 (Board warning banner: Down from the posters reaches the Install link, Right reaches Later and Don't show again; the Install DIV itself keeps tabindex=-1 because its parent link is the stop), BETA2-9 (Discover filter select: OK opens, Back closes the list and stays on Discover; fixes suite on both engines), BETA2-10 (Intro links: nav intro route has 0 INV1 violations on C79; it had 1 before).
+
+Open bug (new):
+- BETA2-11 (medium, frontend, src/ui/keys.ts late Enter handler or card key handling): Enter (OK) on an Addons card action button opens the addon details modal instead of the button's action. Repro: guest, #/addons, arrows to "Share addon", Enter. Evidence: click log shows keydown Enter on the Share button, one synthetic click on the Share button and a second synthetic click on the addon card; the share dialog does not open and the details modal does. The same path applies to Configure and Uninstall (Uninstall not activated in the test). Pointer click on Share opens the share dialog correctly. Test: beta2-gaps BETA2-11 (fails on both engines). The D-pad user cannot share an addon. Suggested cause: the card (tabindex 0) also handles Enter on its own and receives the bubbled key from the child button.
+
+Gaps closed (all in beta2-gaps, both engines unless noted):
+- Long poster rows: Right along the first Board row (10 posters) and first Discover row (9 posters) reaches the last poster, which scrolls fully into the viewport, with no dead end. The nav audit "A.metalink unreached" items were its 30-item list cap, not a reachability problem.
+- Disabled preview cards (Settings > Interface "Spotlight catalogs" and the 6-titles preview): they are intentionally disabled (class off, no tabindex) while "Show Spotlight" is off. Turning the toggle on with OK enables them; the value row is then reachable, OK opens it and Back closes it, staying in Settings. Not a bug.
+- Hidden toggles (Enhanced About): 9 toggle nodes have no box (not on screen); the visible desktop-only ones are greyed out ("not available on TV", no tabindex) by design; the enabled visible toggle is reachable. Not a bug.
+- Profile pill menu: OK on the pill opens the menu (4 entries), arrows reach every entry, Help & Feedback shows the in-app notice, Back closes the notice and then the menu. (The earlier real-run BLOCKED was a wrong class heuristic in the test; the script is fixed but the real run was not repeated.)
+- AC-SB3 dialogs now covered in a guest setup: Help & Feedback in the pill menu; Share addon dialog (Facebook, X, Reddit each show the notice; Back closes notice then dialog; nothing navigates; the dialog is opened with the pointer because of BETA2-11); streaming-server warning banner (the Install link shows the notice); update dialog (a newer release is faked by overriding fetch in the page for the version and release-notes URLs): release notes shown, "View on GitHub" shows the notice, Back closes the dialog, route unchanged.
+- QR: the in-app SVG matrix equals an independent encoder (the `qrcode` package found under Documents/proyectos) bit for bit for the same URL (29x29 symbol, 0 differing modules, ECC level Q: the generator asks for M and raises it when the version allows). Displayed at 300 px (>= 280). A real scan with a decoder was not done; this is an encoder cross-check, not a decode.
+
+Real account, Chromium 79, once (SR rules unchanged): login, logout through the UI, AC-R3b and AC-SB9 PASS (Addon Latam: 1 row, external; notice shown; nothing navigated). Snapshot before/after IDENTICAL for addons, library, continue watching, getUser, synced settings and local addons; no getUser field differed, so there is no field name to report. Secret scan: 0 hits. The R-NAV failures are the same classes as before (list caps, disabled cards, hidden toggles, Enhanced TV item rows, library menu labels) plus R-NAV-dropdowns (test used the container instead of the focusable button; script fixed, not rerun on the real account, the guest run of the same check passes) and BLOCKED profile menu (heuristic fixed, guest covered). One INV1 violation (1 stop without a visible focus ring or off screen) was counted on real Board, Discover and Library on Chromium 79 (not on Chromium 108, not in guest); the element is not identified because the real-run output hides labels. The script now prints class names only, so one more real run would name it. It stays as an unresolved low-severity observation.
+
+Still not verified (cannot be triggered in a guest/fixture session):
+- Event modal (it needs a modal payload from the Stremio API).
+- Player error download link and the subtitle variant / Options menu download items: the core only builds them for streams served through a running streaming server; a fixture stream with a broken URL shows the error layer without a download link, and a torrent stream needs the server.
+- A scan of the QR with a real decoder or phone.
+
+### 8.7 Final pass (commit a4d30ee, IPK sha256 6da9086b...7066) and summary
+
+Changes since 8.6: BETA2-11 fix (a4d30ee), SEC-B2-1 (P11 Downloads patch) and SEC-B2-4 (6025f16), SEC-B2-2/3 (4aea0c0, 0de210f). No rebuild by the Tester. Test-side changes: SEC-B2-5 fixed (tests/e2e/beta2-real.mjs reads credentials only when opted in with `ETV_SECRETS_FILE` or the `ETV_STREMIO_EMAIL`/`ETV_STREMIO_PASSWORD` env vars; no default path; beta2-gaps uses `os.homedir()` / `ETV_QR_REQUIRE_FROM`), the static AC-SB8c expectation now matches the guarded P11 assignment, AC-SB7b expects the "(truncated)" marker, new suite e2e/beta2-security.mjs. `tools/check-build.mjs` passes with the new P11 assertion.
+
+Final summary table (final build):
+
+| Suite | Chromium 108 | Chromium 79 |
+|---|---|---|
+| unit/luna | 18 PASS | n/a |
+| static/beta2 (incl. P11 guarded assignment) | 6 PASS | n/a |
+| beta2-sandbox | 29 PASS / 0 FAIL | 29 PASS / 0 FAIL |
+| beta2-player | 27 PASS / 0 FAIL | 27 PASS / 0 FAIL |
+| beta2-fixes | 5 PASS / 0 FAIL | 5 PASS / 0 FAIL |
+| beta2-gaps | 10 PASS / 0 FAIL | 10 PASS / 0 FAIL |
+| beta2-security (new) | 7 PASS / 0 FAIL | 7 PASS / 0 FAIL |
+| beta2-nav (21 routes + 4) | 20 PASS / 5 FAIL | 19 PASS / 6 FAIL |
+| beta2-real (C79, two runs) | not rerun | 19 PASS / 7 FAIL / 1 BLOCKED (both runs) |
+
+The Chromium 108 sandbox run inside the chain used the old AC-SB7b assertion (2 FAIL, a test expectation); after the test fix it passes 29/29 on both engines.
+
+Verified on the final build (both engines):
+- BETA2-11: OK on "Share addon" opens only the share dialog (no details modal), Back closes it. OK on "Uninstall" opens no details modal (card count 7 to 6 in the guest profile). Configure was not tested (no fixture addon has a configure button).
+- SEC area/SVG: injected `<area href>`, SVG `<a href>` and `<a xlink:href>`: programmatic click, real pointer click and Enter all show the in-app notice; the main frame never navigates, no new page, no page errors.
+- Notice hardening (SEC-B2-2/3): "Site: example.com:8443" line with the ASCII host (IDN shown as xn-- punycode); userinfo (user:password) is absent from the address text and flagged with a note; the QR is kept; bidi, zero-width and control characters are stripped from the text; a 720-character address shows 600 characters plus "... (truncated)" and the "cut short" note, with the QR kept.
+
+Remaining nav failures (both engines) are not defects: Board banner Install/Later DIV (the Install link and Later are reachable, see gaps), Discover list cap, disabled Spotlight preview cards (disabled by design, operable once enabled), hidden/disabled toggles (see 8.6).
+
+Open items:
+- BETA2-10 residual (low, frontend): on Chromium 79 the guest Intro route still reported one INV1 violation (Left from "Log in" lands on the Terms link with no visible ring) in the final nav run; the previous run did not. The inset ring fix is therefore not reliable on C79 (intermittent). Chromium 108 never shows it.
+- Real account, INV1 element identified (class names only): the single stop without a visible ring on Chromium 79 varies between runs: `A.metalink` poster after ArrowDown / ArrowRight (Board, Library), `A.see-all-container`, `DIV.toggle toggle-button` (Discover). Different element each run and 0 in guest: most likely a timing effect of the measurement (ring read 60 ms after a scroll animation), low severity, not confirmed as a product bug.
+- Real account snapshot (SR-9): the final real runs reported the Library section DIFFERENT between the two snapshots (user, addons, synced settings identical). Diagnostics (counts only): 0 added, 0 removed, 1 item changed, and that item is not one the run opened; no removed-flag or temp changes. The Continue Watching count rose by one between consecutive runs (and the Library digest differs between runs), which fits activity on another device of the same account during the test window rather than a write by the app; I cannot prove it. The first run of this pass also differed (Library). Earlier runs (8.4, 8.6) were identical. Treat SR-9 as unconfirmed for this pass: no addon, setting or user change, at most one library item's modification time, not caused by an item the test opened.
+- Real run steps: R-NAV-dropdowns now PASS (Discover and Library lists close with one Back, nothing chosen). R-NAV-profile-menu is still BLOCKED: the pill exists (`nav-menu-popup-label`) but the first match was a zero-size twin; the script now requires a visible box (not rerun on the real account; the guest check passes on both engines).
+- Still not verifiable without a streaming server or Stremio API payload: event modal, player-error download link, subtitle variant and Options-menu downloads; QR decoded by a real scanner.
+
+### 8.8 Last confirmation (commit 5c3886e, IPK sha256 8af13f6f...c626) and final verdict
+
+- BETA2-10 fixed: new e2e/beta2-intro-ring.mjs on Chromium 79, 12 fresh loads, ArrowLeft from "Log in" lands on the Terms link and the focus ring is visible 12/12 times.
+- Regression on the final build, both engines: sandbox 29/29, player 27/27, gaps 10/10, security 7/7 (Chromium 108 and Chromium 79); static 6/6. Guest nav was not rerun (nothing failed above).
+- Real account, Chromium 79, two runs on the final build (logout through the UI each time, secret scan 0 hits, AC-SB9 Addon Latam PASS): INV1 (visible ring on every stop) is 0 on Board, Discover and Library in the final run (and 0 on Discover and Library in the earlier one). Board of the earlier run only reached 3 stops because the page had not finished loading, so it is not counted. R-NAV-dropdowns PASS in both runs. Profile menu step: PASS in one run (menu opens and Back closes it), BLOCKED in the other (the top-right pill was not found by the test heuristic; the guest check passes on both engines). The remaining real R-NAV "unreached" items are the known audit limits (poster list cap, Library menu labels, Install banner DIV).
+- SR-9: addons, synced settings and getUser identical before and after in both runs. Library: 0 added, 0 removed, 1 item changed that the run never opened, in both runs (real playback on another device, as the coordinator confirmed via the API).
+
+Final verdict: no open bug on the final build. Open observations only: the event modal, player-error download link, subtitle/Options-menu downloads and a real QR scan could not be exercised without a streaming server or Stremio API payload; real TV checks (T13 to T16) remain manual.

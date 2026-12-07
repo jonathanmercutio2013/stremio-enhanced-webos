@@ -1,0 +1,271 @@
+// TV styles (SPEC 3.3, 3.4). Sizes are for 10 feet: body text >= 24px, headings >= 32px, rows >= 64px
+// at 100% scale (Stremio applies the device-local UI scale through `zoom`, so px values scale with it).
+// Every feature used here is available in Chromium 108.
+
+// Flex `gap` arrived in Chromium 84. On Chromium 79 (webOS 6) the gate sets html.etv-nogap and these margins
+// stand in for the flex gaps used by the rules in TV_CSS and SETTINGS_CSS below (grid gaps are fine in 79).
+const row = (sel: string, px: string): string => `html.etv-nogap ${sel} > * + * { margin-left: ${px}; }\n`;
+const col = (sel: string, px: string): string => `html.etv-nogap ${sel} > * + * { margin-top: ${px}; }\n`;
+const wrap = (sel: string, px: string): string => `html.etv-nogap ${sel} > * { margin-right: ${px}; margin-bottom: ${px}; }\n`
+  + `html.etv-nogap ${sel} > *:last-child { margin-right: 0; }\n`;
+export const NOGAP_CSS = [
+  wrap('.etv-modal-buttons', '24px'), col('.etv-option-list', '10px'), row('.etv-option-row', '20px'),
+  col('.etv-toasts', '12px'), row('.etv-panel-row', '24px'), col('.enhanced-audio-menu .eam-list', '0.5rem'),
+  row('.enhanced-audio-menu .eam-option', '1rem'), row('.enhanced-option-content', '14px'),
+  wrap('#enhanced .addon-container-lC5KN .action-buttons-container-xMVmz', '12px'), wrap('.enhanced-layout-controls', '14px'),
+  wrap('#plugin-reload-warning', '20px'), col('.marketplace-item-card', '16px'), row('.marketplace-card-body', '20px'),
+  wrap('.etv-wrap12', '12px'), wrap('.marketplace-buttons-container', '14px'),
+].join('');
+
+export const TV_STYLE_ID = 'etv-style';
+export const SETTINGS_STYLE_ID = 'enhanced-settings-style';
+
+export const TV_CSS = `
+html, body { background: #000; }
+
+/* ---- focus ring: 4px accent outline, 2px offset, only in D-pad mode ---- */
+html.etv-dpad :focus:not(body):not(html) {
+  outline: 4px solid #2ec4b6 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+  /* the ring must be there on the first frame: no transition on outline / shadow / transform of the focused element */
+  transition: none !important;
+}
+html.etv-dpad .marketplace-item-card:focus-within,
+html.etv-dpad .addon-container-lC5KN:focus-within,
+html.etv-dpad .etv-card:focus-within {
+  transform: scale(1.04);
+  position: relative;
+  z-index: 2;
+}
+html.etv-dpad .etv-input:focus { outline-offset: 0 !important; }
+html.etv-pointer :focus { outline: none !important; box-shadow: none; }
+/* Intro terms/privacy links sit at the clip edge of overflow:hidden parents (Chromium 79 cut the ring off): draw it inside */
+html.etv-dpad [class*="intro-container"] a[href]:focus { outline-offset: -4px !important; background: rgba(46, 196, 182, 0.4) !important; box-shadow: inset 0 0 0 3px #2ec4b6 !important; border-radius: 4px; }
+
+/* ---- sandbox (SPEC 9.3): YouTube trailer iframes are display-only (their links cannot be clicked, D-pad never enters them) ---- */
+html.etv-tv iframe[src*="youtube"], html.etv-tv iframe[src*="youtu.be"] { pointer-events: none !important; }
+/* Streams that open a web page (deepLinks.externalPlayer.web): dimmed play icon and a "Web page" label, CSS only */
+html.etv-tv a[target="_blank"][class*="stream-"] [class*="play-"] { opacity: 0.45; position: relative; }
+html.etv-tv a[target="_blank"][class*="stream-"] [class*="play-"]::after { content: "Web page"; position: absolute; right: 0; bottom: -1.6em; font-size: 0.7em; line-height: 1; white-space: nowrap; color: rgba(255, 255, 255, 0.85); }
+
+/* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
+html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  /* 1ms, not none: stremio-web's <Transition> unmounts on transitionend, which never fires for transition none */
+  transition-duration: 0.001s !important;
+  transition-delay: 0s !important;
+  animation-duration: 0.001s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---- overlay root, dialogs, option lists ---- */
+#etv-overlay-root { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 2147483000; pointer-events: none; }
+#etv-overlay-root > * { pointer-events: auto; }
+.etv-modal-backdrop {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.78); color: #fff;
+  font-family: 'PlusJakartaSans', Arial, Helvetica, sans-serif; font-size: 26px; user-select: none;
+}
+.etv-modal {
+  display: flex; flex-direction: column; box-sizing: border-box;
+  width: 90%; max-width: 1000px; max-height: 90%;
+  background: #1b1b26; border-radius: 22px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7); overflow: hidden;
+}
+.etv-modal-wide { max-width: 1500px; }
+.etv-modal-tall { height: 90%; }
+.etv-modal-content { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 36px 44px 32px; box-sizing: border-box; }
+.etv-modal-title { font-size: 36px; font-weight: 700; line-height: 1.25; margin-bottom: 20px; word-break: break-word; }
+.etv-modal-body { flex: 1; min-height: 0; overflow-y: auto; }
+.etv-modal-body-fill { display: flex; flex-direction: column; }
+.etv-modal-body-scroll { max-height: 62vh; overflow-y: auto; }
+.etv-modal-text { font-size: 26px; line-height: 1.5; margin: 0 0 16px; color: rgba(255, 255, 255, 0.88); word-break: break-word; }
+.etv-pre { white-space: pre-wrap; }
+.etv-modal-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 24px; margin-top: 28px; }
+.etv-btn {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-height: 64px; padding: 0 44px; border-radius: 32px; cursor: pointer; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 26px; font-weight: 700;
+}
+.etv-btn > div { font: inherit; color: inherit; }
+.etv-btn-primary { background: var(--accent-color, var(--primary-accent-color, #5b45d6)); }
+.etv-btn-danger { background: rgba(220, 38, 38, 0.8); }
+.etv-btn.disabled, .etv-btn[aria-disabled="true"] { opacity: 0.5; }
+.etv-input {
+  display: block; width: 100%; box-sizing: border-box; height: 72px; padding: 0 24px; font-size: 28px; color: #fff;
+  background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 36px; outline: none;
+}
+.etv-input-label { display: block; width: 100%; margin: 0; padding: 0; }
+.etv-option-list { display: flex; flex-direction: column; gap: 10px; max-height: 58vh; overflow-y: auto; padding: 6px; }
+.etv-option-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; box-sizing: border-box;
+  min-height: 72px; padding: 12px 28px; border-radius: 16px; background: rgba(255, 255, 255, 0.07); cursor: pointer;
+}
+.etv-option-row.etv-selected { background: rgba(46, 196, 182, 0.2); }
+.etv-option-label { font-size: 28px; }
+.etv-option-desc { font-size: 22px; opacity: 0.65; }
+.etv-option-dot { width: 18px; height: 18px; border-radius: 50%; background: #2ec4b6; flex: none; }
+.etv-source {
+  flex: 1; min-height: 0; margin: 0; padding: 20px; overflow: auto; box-sizing: border-box;
+  background: #000; border-radius: 12px; color: #d8dee9; font: 22px/1.4 Consolas, 'Courier New', monospace;
+  white-space: pre; user-select: text; tab-size: 4;
+}
+.etv-image-viewer { background: rgba(0, 0, 0, 0.92); }
+.etv-image-holder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; cursor: pointer; }
+.etv-image-full { max-width: 94%; max-height: 94%; object-fit: contain; border-radius: 8px; }
+.etv-kv { display: grid; grid-template-columns: 240px 1fr; gap: 10px 28px; font-size: 24px; margin-bottom: 18px; }
+.etv-kv-k { opacity: 0.6; }
+.etv-kv-v { word-break: break-all; user-select: text; white-space: pre-wrap; }
+.etv-warn { padding: 18px 24px; border-radius: 14px; background: rgba(245, 158, 11, 0.16); border: 2px solid rgba(245, 158, 11, 0.6); color: #ffe3a3; font-size: 26px; line-height: 1.45; margin-bottom: 18px; }
+.etv-danger { background: rgba(220, 38, 38, 0.18); border-color: rgba(220, 38, 38, 0.7); color: #ffc9c9; }
+.etv-badge { display: inline-block; padding: 4px 16px; border-radius: 999px; font-size: 22px; font-weight: 700; }
+.etv-badge-ok { background: rgba(81, 207, 102, 0.2); color: #8ce99a; }
+.etv-badge-bad { background: rgba(245, 158, 11, 0.25); color: #ffd27a; }
+.etv-select-btn { display: inline-flex; align-items: center; min-width: 260px; min-height: 64px; padding: 0 28px; box-sizing: border-box; border-radius: 32px; background: rgba(255, 255, 255, 0.1); cursor: pointer; font-size: 26px; }
+.etv-mini-icon { width: 30px; height: 30px; }
+
+/* ---- toasts (fallback container; Stremio's own container is used when present) ---- */
+.etv-toasts { position: fixed; right: 40px; bottom: 40px; z-index: 2147483100; display: flex; flex-direction: column; gap: 12px; }
+.etv-toast { font-size: 24px; }
+
+/* ---- player panel, stats, secondary subtitles ---- */
+.etv-panel { max-width: 1000px; }
+.etv-panel-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; padding: 10px 30px; margin-bottom: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.08); cursor: pointer; box-sizing: border-box; }
+.etv-panel-label { font-size: 28px; }
+.etv-panel-val { font-size: 26px; opacity: 0.75; text-align: right; }
+.etv-stats-hud {
+  position: fixed; top: 6%; left: 3%; z-index: 2147483100; width: 760px; max-width: 70%; box-sizing: border-box;
+  padding: 22px 28px; border-radius: 18px; background: rgba(8, 8, 14, 0.9); border: 2px solid rgba(255, 255, 255, 0.16);
+  color: #f4f4f5; font-family: 'PlusJakartaSans', Arial, sans-serif; user-select: none;
+}
+.etv-stats-title { font-size: 30px; font-weight: 700; margin-bottom: 14px; }
+.etv-stats-grid { display: grid; grid-template-columns: 240px 1fr; gap: 8px 22px; font-size: 24px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.etv-stats-k { opacity: 0.55; }
+.etv-stats-v { word-break: break-all; }
+.etv-secondary-subs {
+  position: absolute; top: 5%; left: 10%; right: 10%; z-index: 5; text-align: center; pointer-events: none;
+  font-size: 40px; line-height: 1.25; font-weight: 600; color: #fff; white-space: pre-wrap;
+  text-shadow: 0 0 6px #000, 0 0 6px #000, 2px 2px 4px #000;
+}
+.enhanced-audio-menu-layer { position: absolute; right: 4rem; bottom: 8rem; max-height: calc(100% - 13.5rem); max-width: calc(100% - 4rem); border-radius: var(--border-radius, 1rem); background-color: var(--modal-background-color, #1b1b26); box-shadow: 0 1.35rem 2.7rem rgba(0,0,0,0.4); overflow: auto; z-index: 1; }
+.enhanced-audio-menu .eam-container { display: flex; flex-direction: column; max-height: 25rem; width: 20rem; }
+.enhanced-audio-menu .eam-header { padding: 1.5rem 2rem; font-weight: 700; font-size: 1.4rem; }
+.enhanced-audio-menu .eam-list { display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; padding: 0 1rem 1rem; }
+.enhanced-audio-menu .eam-option { display: flex; align-items: center; gap: 1rem; min-height: 4rem; padding: 0 1.5rem; border-radius: var(--border-radius, 1rem); cursor: pointer; box-sizing: border-box; }
+.enhanced-audio-menu .eam-option:hover, .enhanced-audio-menu .eam-option.selected { background-color: var(--surface-background-color, rgba(255,255,255,0.08)); }
+.enhanced-audio-menu .eam-info { flex: 1; display: flex; flex-direction: column; }
+.enhanced-audio-menu .eam-lang { font-size: 1.3rem; }
+.enhanced-audio-menu .eam-label { font-size: 1rem; opacity: 0.55; }
+.enhanced-audio-menu .eam-icon { width: 0.7rem; height: 0.7rem; border-radius: 100%; background-color: var(--action-color, #2ec4b6); }
+`;
+
+/** Enhanced settings pages. Ported from upstream settingsStyles.ts and resized for the TV. */
+export const SETTINGS_CSS = `
+.enhanced-page-container { display: none; }
+.enhanced-open .enhanced-page-container { display: block; }
+.enhanced-open [class*="pane-"] > :not(.enhanced-page-container) { display: none !important; }
+
+#enhanced[data-show="themes"] > .enhanced-category:not([data-category="themes"]),
+#enhanced[data-show="plugins"] > .enhanced-category:not([data-category="plugins"]),
+#enhanced[data-show="marketplace"] > .enhanced-category:not([data-category="marketplace"]),
+#enhanced[data-show="player"] > .enhanced-category:not([data-category="player"]),
+#enhanced[data-show="about"] > .enhanced-category:not([data-category="about"]),
+#enhanced[data-show="tv"] > .enhanced-category:not([data-category="tv"]) { display: none; }
+
+#enhanced h1 { font-size: 36px; }
+#enhanced h2 { font-size: 32px; }
+.enhanced-subsection-title {
+  color: var(--foreground-color-secondary, rgba(255, 255, 255, 0.6)); font-size: 24px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; margin: 28px 0 12px 4px;
+}
+.enhanced-note { color: rgba(255, 255, 255, 0.72); font-size: 24px; line-height: 1.45; margin: 4px 4px 18px; word-break: break-word; }
+.enhanced-heading-block { color: #fff; margin: 0 0 20px; font-size: 26px; line-height: 1.6; }
+.enhanced-heading-block a { color: var(--accent-color, var(--primary-accent-color, #2ec4b6)); }
+
+.enhanced-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 24px; box-sizing: border-box;
+  min-height: 72px; padding: 14px 24px; margin-bottom: 12px; border-radius: var(--border-radius, 16px);
+  background: var(--surface-background-color, var(--overlay-color, rgba(255, 255, 255, 0.06)));
+}
+.enhanced-option-heading { flex: 1; min-width: 0; }
+.enhanced-option-label { color: var(--foreground-color-primary, #fff); font-size: 26px; line-height: 1.3; white-space: normal; word-break: break-word; }
+.enhanced-option-description { font-size: 22px; color: var(--foreground-color-secondary, rgba(255, 255, 255, 0.62)); margin-top: 6px; line-height: 1.4; word-break: break-word; }
+.enhanced-option-content { flex: none; display: flex; align-items: center; gap: 14px; max-width: 55%; }
+/* BUG-7: inside dialogs the control column gets a real width (a text input used to collapse to ~90px) */
+.etv-modal .enhanced-option-content { flex: 0 0 46%; max-width: 46%; min-width: 0; justify-content: flex-end; }
+.etv-modal .enhanced-option-content > .etv-input-label, .etv-modal .enhanced-option-content > .etv-select-btn { flex: 1 1 auto; min-width: 0; width: 100%; }
+.enhanced-option.etv-disabled { opacity: 0.6; }
+.enhanced-option.etv-disabled .enhanced-option-reason { color: #ffd27a; font-size: 22px; margin-top: 6px; line-height: 1.4; }
+.enhanced-option[tabindex], .enhanced-option [tabindex] { cursor: pointer; }
+
+.enhanced-option-content .button, .enhanced-button {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-height: 64px; padding: 0 36px; border-radius: 32px; font-size: 24px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  background: var(--surface-background-color, rgba(255, 255, 255, 0.12)); color: var(--foreground-color-primary, #fff);
+}
+.enhanced-option-content .button:hover, .enhanced-button:hover { background: var(--accent-color, var(--primary-accent-color, #5b45d6)); }
+.enhanced-option-content .toggle-container-lZfHP { flex: none; }
+.enhanced-option.etv-disabled .toggle-container-lZfHP { pointer-events: none; }
+
+.enhanced-link { display: block; padding: 18px 24px; border-radius: var(--border-radius, 16px); background: var(--surface-background-color, rgba(255, 255, 255, 0.06)); cursor: pointer; font-size: 24px; }
+.enhanced-link-label { color: var(--foreground-color-primary, #fff); font-weight: 600; }
+.enhanced-link:hover { background: var(--accent-color, var(--primary-accent-color, #5b45d6)); }
+
+.marketplace-item-card { transition: border-color 0.2s, background-color 0.2s; }
+.marketplace-title { white-space: normal !important; overflow: visible !important; text-overflow: unset !important; word-break: break-word !important; max-width: none !important; }
+.marketplace-title.etv-t { font-size: 28px; font-weight: 700; color: #fff; line-height: 1.3; }
+.modActionBtn { cursor: pointer; user-select: none; }
+.modActionBtn.install-button-container-yfcq5 { background-color: var(--action-background-color, var(--action-color, var(--accent-color, var(--primary-accent-color, #735bf2)))); color: #fff; }
+.modActionBtn.uninstall-button-container-oV4Yo { background-color: rgba(220, 38, 38, 0.78); color: #fff; }
+.logo-WrsGF { max-width: 100%; max-height: 100%; object-fit: contain; }
+.etv-act {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: 150px; min-height: 64px; padding: 0 30px; border-radius: 12px; font-weight: 700; font-size: 24px; cursor: pointer; color: #fff; text-decoration: none;
+}
+.etv-act .label-OnWh2 { color: #fff; font-weight: 700; font-size: 24px; }
+.etv-act.disabled { opacity: 0.6; }
+.etv-act-repo { background: rgba(255, 255, 255, 0.1); }
+.etv-act-update { background-color: #f5bf42; color: #000; }
+.etv-act-update .label-OnWh2 { color: #000; }
+.etv-act-icon { min-width: 64px; padding: 0 14px; background: rgba(255, 255, 255, 0.1); }
+.etv-act-icon svg { width: 34px; height: 34px; fill: currentcolor; }
+
+#mods-list, #enhanced-plugins-list, #enhanced-themes-list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; width: 100%; box-sizing: border-box; align-items: stretch;
+}
+#enhanced-plugins-list > [name$="-box"], #enhanced-themes-list > [name$="-box"] { display: flex; min-width: 0; }
+#enhanced-plugins-list > [name$="-box"] > .addon-container-lC5KN, #enhanced-themes-list > [name$="-box"] > .addon-container-lC5KN { width: 100%; margin-bottom: 0 !important; }
+#enhanced .addon-container-lC5KN .name-container-qIAg8 { font-size: 28px; white-space: normal; }
+#enhanced .addon-container-lC5KN .version-container-zdPyN { font-size: 22px; }
+#enhanced .addon-container-lC5KN .description-container-v7Jhe { font-size: 24px; line-height: 1.4; max-height: none; white-space: normal; }
+/* installed plugin/theme card: info on top, action buttons below (a side-by-side row squeezed the name to ~44px) */
+#enhanced .addon-container-lC5KN { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+#enhanced .addon-container-lC5KN .info-container-AdMB6 { width: 100%; max-width: none; min-width: 0; flex: none; }
+#enhanced .addon-container-lC5KN .buttons-container-g0xXr { flex-wrap: wrap; width: 100% !important; max-width: none; margin-top: 12px; justify-content: flex-start; }
+#enhanced .addon-container-lC5KN .action-buttons-container-xMVmz { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#mods-list > :not(.marketplace-item-card), #enhanced-plugins-list > :not([name$="-box"]), #enhanced-themes-list > :not([name$="-box"]) { grid-column: 1 / -1; }
+.enhanced-toolbar-row { flex-wrap: wrap; }
+/* BUG-9: toolbar buttons keep their natural width (the 55% cap on the content column clipped their labels) */
+.enhanced-toolbar-row > .enhanced-option-content { flex: 1 1 auto; max-width: none; flex-wrap: wrap; }
+.enhanced-toolbar-row .enhanced-button, .enhanced-toolbar-row .button { flex: none; }
+.enhanced-layout-controls { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.enhanced-icon-button { width: 64px; height: 64px; min-height: 64px; padding: 0 !important; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.14); box-sizing: border-box; }
+.enhanced-icon-button.active { background: var(--accent-color, var(--primary-accent-color, #5b45d6)); border-color: transparent; }
+#enhanced[data-list-columns="1"] #mods-list, #enhanced[data-list-columns="1"] #enhanced-plugins-list, #enhanced[data-list-columns="1"] #enhanced-themes-list { grid-template-columns: 1fr; }
+.enhanced-page-container.enhanced-wide-layout, .enhanced-page-container.enhanced-wide-layout > #enhanced, .enhanced-page-container.enhanced-wide-layout > #enhanced > .enhanced-category { max-width: none !important; width: 100% !important; flex: 1 1 100% !important; box-sizing: border-box; }
+#plugin-reload-warning { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; color: #fff; font-size: 24px; margin: 10px 4px 18px; }
+.marketplace-search { display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: 72px; padding: 0 28px; margin-bottom: 18px; border-radius: var(--border-radius, 16px); background: var(--surface-background-color, rgba(255, 255, 255, 0.08)); border: 2px solid rgba(255, 255, 255, 0.14); }
+.marketplace-search input { flex: 1; background: transparent; border: none; outline: none; color: var(--foreground-color-primary, #fff); font-size: 28px; height: 68px; }
+.marketplace-search svg { width: 34px; height: 34px; fill: rgba(255, 255, 255, 0.6); margin-left: 12px; flex: none; }
+.etv-legend { display: grid; grid-template-columns: 300px 1fr; gap: 8px 24px; font-size: 24px; margin: 4px 4px 18px; }
+.etv-legend-k { font-weight: 700; color: #fff; }
+.etv-legend-v { color: rgba(255, 255, 255, 0.75); }
+.etv-diag { white-space: pre-wrap; font-size: 22px; line-height: 1.5; color: rgba(255, 255, 255, 0.8); user-select: text; margin: 0 4px 18px; }
+@media (max-width: 720px) {
+  #mods-list, #enhanced-plugins-list, #enhanced-themes-list { grid-template-columns: 1fr; }
+}
+`;

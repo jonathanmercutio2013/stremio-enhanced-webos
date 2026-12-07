@@ -1,0 +1,13 @@
+{
+  "id": "io.unofficial.stremioenhancedtv.service",
+  "description": "Stremio Enhanced TV mod fetcher",
+  "services": [
+    {
+      "name": "io.unofficial.stremioenhancedtv.service",
+      "commands": [
+        { "name": "ping", "public": true },
+        { "name": "fetchText", "public": true }
+      ]
+    }
+  ]
+}

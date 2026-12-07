@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build outputs
+dist/
+build/
+.work/
+*.ipk
+
+# test artifacts
+tests/node_modules/
+tests/reports/
+test-results/
+playwright-report/
+
+# secrets / local env
+.env
+.env.*
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
+.work-core*/
+.work79/
+artifacts108-run.*

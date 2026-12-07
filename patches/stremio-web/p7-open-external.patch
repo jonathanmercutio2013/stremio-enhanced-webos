@@ -1,0 +1,17 @@
+--- a/src/common/Platform/Platform.tsx
++++ b/src/common/Platform/Platform.tsx
+@@ -27,7 +27,13 @@
+             );
+             const finalUrl = !isWhitelisted ? `https://www.stremio.com/warning#${encodeURIComponent(url)}` : url;
+ 
+-            window.open(finalUrl, '_blank');
++            // P7: on the TV the Enhanced layer shows an in-app notice; nothing ever opens (SPEC 9.3).
++            const enhanced = (window as any).EnhancedTV;
++            if (enhanced && typeof enhanced.openExternal === 'function') {
++                enhanced.openExternal(finalUrl);
++            } else {
++                console.warn('External link blocked (Enhanced layer missing): ' + finalUrl);
++            }
+         } catch (e) {
+             console.error('Failed to parse external url:', e);
+         }

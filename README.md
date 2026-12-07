@@ -1,0 +1,136 @@
+# Stremio Enhanced TV (unofficial)
+
+**[Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced) ported to LG webOS TVs.** It has the same plugins, themes and settings, plus TV remote navigation, and it uses the TV's own video player (hardware decoding, HDR).
+
+> **Credit:** all of this is built on **[Stremio Enhanced](https://github.com/REVENGE977/stremio-enhanced) by [REVENGE977](https://github.com/REVENGE977)** (MIT). This TV port is published with his OK. Please star and support the original project.
+>
+> This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
+
+**Status: beta (1.3.0-beta.2).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+
+> **Bring your own everything.** This app contains **no addons, no streams, no content, no accounts and no API keys**. You sign in with your own Stremio account and use your own addons and services. What you watch, and whether it is legal where you live, is your responsibility.
+
+[Leer en español](README.es.md)
+
+---
+
+## What you get
+
+- **Stremio Web 6.1.3** (the same version web.stremio.com runs), built locally and bundled in the app, so community plugins and themes that rely on its class names keep working.
+- **Everything from Enhanced 1.3.0 that can exist on a TV:**
+  - the plugin and theme system, with the community registry and per-plugin settings;
+  - the Enhanced settings pages;
+  - the `StremioEnhancedAPI` surface for plugins;
+  - volume persistence, the update check, and more.
+- **TV-specific additions:**
+  - spatial navigation for the D-pad and the Magic Remote;
+  - Back-key handling;
+  - a 125% interface scale suited to a TV (adjustable per device);
+  - playback on the native webOS media pipeline (WebOsVideo), with audio and subtitle track switching;
+  - the player's bar and menus (audio, subtitles, speed, options, episodes) work with the D-pad, OK and Back.
+- **The app never leaves itself.** No link, button or source opens the TV browser, another app or a web page. A source that is only a web page shows "This source opens a web page and can't play in the app"; other links show their address and a QR code so you can open them on your phone.
+- **One IPK for webOS 6 and newer** (webOS 6, 22, 23, 24, 25). The Stremio core (Rust → WASM) is rebuilt from source without `externref`, so it runs on webOS 6's Chromium 79. Plugins are transpiled on the fly there.
+
+### What can't exist on a TV
+
+These are desktop-only parts of Enhanced: libmpv, external players, Discord Rich Presence and the tray icon.
+
+**There is no built-in streaming server.** Debrid and HTTP streams play directly. For torrents, run Stremio Service on a PC or NAS on your network and set its URL in Stremio's streaming-server settings.
+
+---
+
+## Install
+
+You need an **LG TV with webOS 6.0 or newer** (2021 models onward) and an LG developer account (free). Older TVs show "Requires webOS TV 6+".
+
+1. **Enable Developer Mode on the TV.**
+   1. Create a free account at [webostv.developer.lge.com](https://webostv.developer.lge.com/).
+   2. Install the **Developer Mode** app from the LG Content Store and sign in.
+   3. Turn on **Dev Mode Status** (the TV restarts).
+   4. Turn on **Key Server**.
+   5. Write down the TV's **IP** and the **passphrase** the app shows.
+2. **Download the IPK** from [Releases](../../releases/latest).
+3. **Install it** with one of these:
+   - **[webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop)** (easiest, a GUI for Windows, macOS and Linux). Add the TV with its IP and passphrase, then drag the IPK in.
+   - **ares CLI** (from the [webOS TV CLI](https://webostv.developer.lge.com/develop/tools/cli-installation)):
+     ```sh
+     ares-setup-device -a lgtv -i "username=prisoner" -i "host=TV_IP" -i "port=9922"
+     ares-novacom --device lgtv --getkey          # asks for the passphrase
+     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.0_all.ipk
+     ```
+   - **Windows, from a clone of this repo:** after `npm install`, run `install-on-tv.cmd` (English) or `instalar-en-tv.cmd` (Spanish). It asks for the IP and the passphrase, then installs and opens the app.
+   - **Rooted TVs** with [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) can install the IPK too.
+
+> **Developer Mode expires.** The Developer Mode app shows the remaining session time. Extend it from that app before it runs out, or the TV removes sideloaded apps. The webOS Dev Manager can also extend it.
+
+### First run
+
+Sign in with your Stremio account (or use it without one). Your addons, library and Continue Watching sync as usual. Enhanced's settings are in **Settings**, in its own sections.
+
+---
+
+## Known issues
+
+- The app version shows as `1.3.0` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.0-beta.2`.
+- A few screens need a streaming server or a special server message (download links, some event popups) and could not be tested end to end.
+- The update check only tells you about a new Enhanced release. The app can't update itself: install a new IPK from this repo.
+
+Found something else? [Open an issue](../../issues) with your TV model, webOS version and steps to reproduce it.
+
+---
+
+## Security notes
+
+- **Plugins are code.** Installing one runs its JavaScript inside the app, just like on desktop Enhanced. Before anything new runs, the port asks for your consent and shows the file's hash; an updated plugin needs consent again. Only install plugins you trust.
+- **Sandboxed navigation:** `window.open`, link clicks, forms and downloads are intercepted, so nothing can take the app to a web page or launch the browser. A plugin you install is trusted code and could still navigate on its own; this is documented as an accepted residual.
+- Themes are sanitized: remote `@import` and `url()` are neutralized, and only Google Fonts and jsDelivr fonts are allowed.
+- A tiny on-TV service fetches plugin and theme files only when CORS blocks a direct download (GitHub release assets). It is HTTPS-only, blocks private, loopback and link-local addresses, and caps size and time.
+- The full review is in [SECURITY_REVIEW.md](SECURITY_REVIEW.md). It found no open high or medium issues. Three low residuals are accepted and documented.
+
+---
+
+## Build from source
+
+Requirements:
+- Node.js 20+;
+- Docker, only the first time, to rebuild the Stremio core WASM (the result is cached, and its sha256 is pinned in `tools/core/expected-wasm.sha256`);
+- Python 3, only for `npm run icons`.
+
+```sh
+npm ci
+npm run build      # stremio-web + enhanced-tv layer, assemble, checks, then dist/ipk/*.ipk
+cd tests && npm ci && node run-all.mjs    # unit, static and e2e on Chromium 108 (ENGINE=79 for Chromium 79)
+```
+
+Repository layout:
+
+| Path | What it holds |
+|---|---|
+| `upstream/` | Unmodified sources: `stremio-web` 6.1.3 and `stremio-enhanced` 1.3.0 |
+| `patches/stremio-web/` | The small build patch set applied to a copy of stremio-web |
+| `src/` | The enhanced-tv layer (TypeScript): mod system, plugin runtime, settings, spatial navigation, player |
+| `webos/` | `appinfo.json`, icons and the fetcher service |
+| `tools/` | Build, assemble, check and package scripts; `tools/core/` holds the WASM rebuild recipe |
+| `tests/` | Unit, static and end-to-end tests |
+
+Design documents:
+- [SPEC.md](SPEC.md): architecture and the feature-by-feature parity matrix with Enhanced;
+- [DEVIATIONS.md](DEVIATIONS.md): every place the port differs from desktop Enhanced, and why;
+- [SPIKE_WEBOS6.md](SPIKE_WEBOS6.md): how webOS 6 support was made possible;
+- [TEST_REPORT.md](TEST_REPORT.md): the full test results.
+
+---
+
+## License
+
+- **The app package (IPK) is GPL-2.0.** It bundles a build of [Stremio Web](https://github.com/Stremio/stremio-web), which is GPL-2.0 (© Smart Code OOD). The complete corresponding source is this repository: `upstream/`, `patches/` and the build tools. `THIRD_PARTY_NOTICES.txt` inside the IPK lists every bundled package and its license.
+- **This port's own code** (`src/`, `tools/`, `webos/`, `tests/`) is released under GPL-2.0 as well. See [LICENSE](LICENSE).
+- **Stremio Enhanced** is MIT © REVENGE977. Its license is in `upstream/stremio-enhanced/LICENSE.md`.
+- **Stremio Core** (`stremio-core-web`) and **Stremio Video** are MIT © Smart Code OOD.
+- **QR Code generator** by Project Nayuki is MIT (vendored in `src/ui/vendor/qrcodegen.ts`).
+- **Fonts** shipped by Stremio Web: Plus Jakarta Sans (SIL OFL 1.1, text in `tools/licenses/`) and Twemoji flag glyphs (CC-BY 4.0, © Twitter, Inc. and contributors).
+- **Open question:** Stremio Web depends on `@stremio/themes`, which is published as GPL-3.0-only, while Stremio Web itself is GPL-2.0. This port inherits that situation from upstream unchanged, and doesn't resolve it.
+
+"Stremio" is a trademark of Smart Code OOD. This project uses the name only to describe what the app works with. LG and webOS are trademarks of LG Electronics.
+
+**No warranty.** This software is provided "as is", without warranty of any kind (see sections 11 and 12 of the GPL-2.0). It does not include, host or link to any content.

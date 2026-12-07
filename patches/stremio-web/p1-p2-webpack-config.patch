@@ -1,0 +1,193 @@
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -1,62 +1,47 @@
+ // Copyright (C) 2017-2023 Smart code 203358507
+ 
+ const path = require('path');
+-const os = require('os');
+-const { execSync } = require('child_process');
+ const webpack = require('webpack');
+-const threadLoader = require('thread-loader');
+ const HtmlWebPackPlugin = require('html-webpack-plugin');
+ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+-const WorkboxPlugin = require('workbox-webpack-plugin');
+ const CopyWebpackPlugin = require('copy-webpack-plugin');
+ const TerserPlugin = require('terser-webpack-plugin');
+ const packageJson = require('./package.json');
+ 
+-const COMMIT_HASH = execSync('git rev-parse HEAD').toString().trim();
++// P1: thread-loader removed (its worker pool hangs the build on Windows paths with spaces).
++// P1: deterministic build id (no git), SW disabled, two-pass build (worker first, then main embeds it).
++const COMMIT_HASH = process.env.COMMIT_HASH || 'stremio-web-6.1.3';
++// P2: PostCSS fallbacks for color-mix()/text-wrap (tools/postcss-tv-fallbacks.js, injected by tools/build-web.mjs)
++const tvFallbacks = process.env.TV_POSTCSS_PLUGIN; // loaded by path (loader options must be plain data)
++const tvFallbacksOptions = { themesCjsPath: require.resolve('@stremio/themes') };
++// Babel runs on src AND node_modules (targets from browserslist), except these:
++const BABEL_EXCLUDE = /node_modules[\\/](core-js|@babel[\\/]runtime|@stremio[\\/]stremio-core-web)[\\/]|[\\/]build-worker[\\/]/;
+ 
+-const THREAD_LOADER = {
+-    loader: 'thread-loader',
+-    options: {
+-        name: 'shared-pool',
+-        workers: os.cpus().length,
+-    },
+-};
+-
+-threadLoader.warmup(
+-    THREAD_LOADER.options,
+-    [
+-        'babel-loader',
+-        'ts-loader',
+-        'css-loader',
+-        'postcss-loader',
+-        'less-loader',
+-    ],
+-);
+-
+-module.exports = (env, argv) => ({
++module.exports = (envArg, argv) => {
++const { pass, ...env } = envArg;
++const isWorkerPass = pass === 'worker';
++if (pass !== 'worker' && pass !== 'main') throw new Error('webpack: --env pass=worker|main is required');
++return {
+     mode: argv.mode,
+-    devtool: argv.mode === 'production' ? 'source-map' : 'eval-source-map',
+-    entry: {
+-        main: './src/index.js',
+-        worker: './node_modules/@stremio/stremio-core-web/worker.js'
+-    },
+-    output: {
+-        path: path.join(__dirname, 'build'),
+-        filename: `${COMMIT_HASH}/scripts/[name].js`,
+-        clean: true,
+-    },
++    devtool: false,
++    entry: isWorkerPass
++        ? { worker: './node_modules/@stremio/stremio-core-web/worker.js' }
++        : { main: './src/index.js' },
++    output: isWorkerPass
++        ? { path: path.join(__dirname, 'build-worker'), filename: '[name].js', clean: true }
++        : { path: path.join(__dirname, 'build'), filename: `${COMMIT_HASH}/scripts/[name].js`, clean: true },
+     module: {
+         rules: [
+             {
+                 test: /\.js$/,
+-                exclude: /node_modules/,
++                exclude: BABEL_EXCLUDE,
+                 use: [
+-                    THREAD_LOADER,
+                     {
+                         loader: 'babel-loader',
+                         options: {
++                            sourceType: 'unambiguous',
+                             presets: [
+-                                '@babel/preset-env',
++                                ['@babel/preset-env', { useBuiltIns: 'usage', corejs: '3.49' }],
+                                 '@babel/preset-react'
+                             ],
+                         }
+@@ -64,10 +49,13 @@
+                 ]
+             },
+             {
++                test: /build-worker[\\/]worker\.js$/,
++                type: 'asset/source'
++            },
++            {
+                 test: /\.(ts|tsx)$/,
+                 exclude: /node_modules/,
+                 use: [
+-                    THREAD_LOADER,
+                     {
+                         loader: 'ts-loader',
+                         options: {
+@@ -86,7 +74,6 @@
+                             esModule: false
+                         }
+                     },
+-                    THREAD_LOADER,
+                     {
+                         loader: 'css-loader',
+                         options: {
+@@ -133,7 +120,8 @@
+                                                 zindex: false
+                                             }
+                                         ]
+-                                    }]
++                                    }],
++                                    [tvFallbacks, tvFallbacksOptions]
+                                 ]
+                             }
+                         }
+@@ -174,10 +162,7 @@
+             },
+             {
+                 test: /\.wasm$/,
+-                type: 'asset/resource',
+-                generator: {
+-                    filename: `${COMMIT_HASH}/binaries/[name][ext][query]`
+-                }
++                type: 'asset/inline'
+             }
+         ]
+     },
+@@ -219,7 +204,7 @@
+         new webpack.EnvironmentPlugin({
+             SENTRY_DSN: null,
+             ...env,
+-            SERVICE_WORKER_DISABLED: false,
++            SERVICE_WORKER_DISABLED: true,
+             DEBUG: argv.mode !== 'production',
+             VERSION: packageJson.version,
+             COMMIT_HASH
+@@ -227,40 +212,16 @@
+         new webpack.ProvidePlugin({
+             Buffer: ['buffer', 'Buffer']
+         }),
+-        argv.mode === 'production' &&
+-            new WorkboxPlugin.GenerateSW({
+-                maximumFileSizeToCacheInBytes: 20000000,
+-                clientsClaim: true,
+-                skipWaiting: false,
+-                runtimeCaching: [{
+-                    urlPattern: /^https:\/\/(?:www\.)?gravatar\.com\/avatar\//,
+-                    handler: 'StaleWhileRevalidate',
+-                    options: {
+-                        cacheName: 'gravatar-images',
+-                        cacheableResponse: {
+-                            statuses: [0, 200],
+-                        },
+-                        expiration: {
+-                            maxEntries: 20,
+-                            maxAgeSeconds: 30 * 24 * 60 * 60,
+-                            purgeOnQuotaError: true,
+-                        },
+-                    },
+-                }],
+-            }),
+-        new CopyWebpackPlugin({
++        !isWorkerPass && new CopyWebpackPlugin({
+             patterns: [
+                 { from: 'assets/favicons', to: 'favicons' },
+                 { from: 'assets/images', to: 'images' },
+-                { from: 'assets/screenshots/*.webp', to: 'screenshots/[name][ext]' },
+-                { from: '.well-known', to: '.well-known' },
+-                { from: 'manifest.json', to: 'manifest.json' },
+             ]
+         }),
+-        new MiniCssExtractPlugin({
++        !isWorkerPass && new MiniCssExtractPlugin({
+             filename: `${COMMIT_HASH}/styles/[name].css`
+         }),
+-        new HtmlWebPackPlugin({
++        !isWorkerPass && new HtmlWebPackPlugin({
+             template: './src/index.html',
+             inject: false,
+             scriptLoading: 'blocking',
+@@ -268,4 +229,5 @@
+             imagesPath: 'images',
+         }),
+     ].filter(Boolean)
+-});
++};
++};

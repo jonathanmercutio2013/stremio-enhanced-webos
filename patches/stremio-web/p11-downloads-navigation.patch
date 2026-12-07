@@ -1,0 +1,22 @@
+--- a/src/routes/Downloads/Item/Item.tsx
++++ b/src/routes/Downloads/Item/Item.tsx
+@@ -42,7 +42,18 @@
+     }, [id, removeDownload]);
+ 
+     const handlePlay = React.useCallback(() => {
+-        window.location.href = deepLinks.player;
++        // P11: never assign window.location to a non-app URL (SPEC 9.3, SEC-B2-1); app routes keep working.
++        const target = String(deepLinks.player || '');
++        if (target.charAt(0) === '#') {
++            window.location.href = target;
++        } else {
++            const enhanced = (window as any).EnhancedTV;
++            if (enhanced && typeof enhanced.openExternal === 'function') {
++                enhanced.openExternal(target);
++            } else {
++                console.warn('External link blocked (Enhanced layer missing): ' + target);
++            }
++        }
+     }, [deepLinks]);
+ 
+     return (

@@ -1,0 +1,8 @@
+{
+  "name": "io.unofficial.stremioenhancedtv.service",
+  "version": "1.3.0",
+  "description": "Fetches plugin and theme files for Stremio Enhanced TV when CORS blocks a direct request",
+  "main": "index.js",
+  "private": true,
+  "license": "MIT"
+}

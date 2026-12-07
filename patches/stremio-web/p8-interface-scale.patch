@@ -1,0 +1,54 @@
+--- a/src/common/interfaceScale.ts
++++ b/src/common/interfaceScale.ts
+@@ -4,6 +4,16 @@
+ 
+ const mediaQueries = new Map<CSSMediaRule, string>();
+ let cssScale = 1;
++// P8: the effective scale is the (account-synced) profile scale x the device-local TV UI scale.
++let profileScale = 1;
++const tvScale = (): number => {
++    try {
++        const value = Number((window as any).EnhancedTV?.uiScale?.());
++        return Number.isFinite(value) && value > 0 ? value : 1;
++    } catch (e) {
++        return 1;
++    }
++};
+ 
+ const normalizeInterfaceScale = (value: number) => (
+     INTERFACE_SCALES.includes(value) ? value : 100
+@@ -22,7 +32,9 @@
+     (_, feature, value) => `${feature}${Number(value) * scale}px`
+ );
+ 
+-const setInterfaceScale = (scale: number) => {
++const setInterfaceScale = (requested: number) => {
++    profileScale = requested;
++    const scale = requested * tvScale();
+     if (scale === cssScale) return;
+ 
+     const collectMediaQueries = (rules: CSSRuleList) => {
+@@ -36,8 +48,13 @@
+ 
+     // The app's extracted styles are same-origin and loaded before React mounts.
+     Array.from(document.styleSheets).forEach((sheet) => {
+-        if (sheet.href && new URL(sheet.href).origin === location.origin) {
+-            collectMediaQueries(sheet.cssRules);
++        // P8: robust for file:// (origin "null" vs "file://") and for sheets whose cssRules throw.
++        try {
++            const sameOrigin = !sheet.href || new URL(sheet.href).origin === location.origin ||
++                (location.protocol === 'file:' && sheet.href.startsWith('file:'));
++            if (sameOrigin) collectMediaQueries(sheet.cssRules);
++        } catch (e) {
++            // ignore unreadable stylesheets
+         }
+     });
+ 
+@@ -51,4 +68,7 @@
+     window.dispatchEvent(new Event('resize'));
+ };
+ 
++(window as any).EnhancedTV = (window as any).EnhancedTV || {};
++(window as any).EnhancedTV.reapplyScale = () => setInterfaceScale(profileScale);
++
+ export { normalizeInterfaceScale, getInterfaceScale, getInterfaceRect, scaleMediaQuery, setInterfaceScale };
