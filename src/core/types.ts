@@ -25,6 +25,13 @@ export class EnhancedError extends Error {
   }
 }
 
+export interface StartupInfo {
+  path: 'early' | 'fallback' | null;
+  reason: 'unavailable' | 'xhr' | 'size' | 'compile' | 'timeout' | null;
+  earlyStartMs: number | null; workerReadyMs: number | null; readMs: number | null; compileMs: number | null;
+  moduleAtMs: number | null; wasmBytes: number | null; initWaitMs: number | null; coreReadyMs: number | null;
+  domContentLoadedMs: number | null;
+}
 export interface Platform {
   readonly isWebOS: boolean; readonly chromiumMajor: number | null;
   deepLink(): string | null;
@@ -38,6 +45,10 @@ export interface Platform {
   /** Build label shown in Diagnostics, e.g. '1.3.0-beta.2' (esbuild define __ETV_BUILD__). */
   readonly buildLabel: string;
   deviceInfo(): Promise<{ modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string }>;
+  /** Calls webOSSystem/PalmSystem.deactivate() if present (must run inside a trusted key/click handler). true = called. Never throws. */
+  minimize(): boolean;
+  /** Frozen, whitelisted snapshot of the early-compile status and startup timings (SPEC 10.2.3). */
+  startupInfo(): Readonly<StartupInfo>;
 }
 export interface Prefs { get(key: string): string | null; set(key: string, v: string): void;
   getBool(key: string, def: boolean): boolean; onChange(cb: (key: string) => void): () => void; }

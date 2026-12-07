@@ -9,8 +9,10 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 import { ROOT, WORK, log, fail, run } from './lib.mjs';
 
+const CORE_WASM = path.join(ROOT, '.work-core', 'core', 'stremio_core_web_bg.wasm');
+
 // Build label shown in TV Diagnostics (appinfo.json version stays 1.3.0, SPEC 9.0).
-const BUILD_LABEL = '1.3.0-beta.2';
+const BUILD_LABEL = '1.3.0-beta.3';
 
 const req = createRequire(import.meta.url);
 const postcss = req('postcss');
@@ -66,7 +68,9 @@ const legacyCssPlugin = {
 
 const REPLACE_CHILDREN = "if(!Element.prototype.replaceChildren){Element.prototype.replaceChildren=function(){while(this.firstChild)this.removeChild(this.firstChild);for(var i=0;i<arguments.length;i++){var a=arguments[i];this.appendChild(typeof a==='string'?document.createTextNode(a):a)}}}";
 
-const outDir = path.join(WORK, 'enhanced-tv');
+// ETV_PERF=1: dev-only perf build (src/perf.ts instrumentation + experiment flags), written to .work/enhanced-tv-perf
+const PERF = process.env.ETV_PERF === '1';
+const outDir = path.join(WORK, PERF ? 'enhanced-tv-perf' : 'enhanced-tv');
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const outfile = path.join(outDir, 'enhanced-tv.js');
@@ -84,10 +88,29 @@ const result = await build({
   logLevel: 'warning',
   metafile: true,
   banner: { js: REPLACE_CHILDREN },
-  define: { __ETV_BUILD__: JSON.stringify(BUILD_LABEL) },
+  define: { __ETV_BUILD__: JSON.stringify(PERF ? BUILD_LABEL + '-perf' : BUILD_LABEL), __ETV_PERF__: PERF ? 'true' : 'false' },
   plugins: [legacyCssPlugin],
 });
 if (result.errors.length) fail('esbuild reported errors');
+
+// B3-1a: early core compile script (SPEC 10.2.2): own ES5 entry, tiny, the core.wasm byte size is a build-time constant.
+if (!fs.existsSync(CORE_WASM)) fail('missing ' + CORE_WASM + ' (build the core first: node tools/build-core.mjs)');
+const earlyOut = path.join(outDir, 'early-core.js');
+const early = await build({
+  entryPoints: [path.join(ROOT, 'src', 'core', 'early-core.ts')],
+  outfile: earlyOut,
+  bundle: true,
+  format: 'iife',
+  target: 'es5',
+  platform: 'browser',
+  minify: true,
+  sourcemap: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+  define: { __ETV_CORE_WASM_BYTES__: String(fs.statSync(CORE_WASM).size), __ETV_PERF__: PERF ? 'true' : 'false' },
+});
+if (early.errors.length) fail('esbuild reported errors (early-core)');
+log('early-core.js ' + fs.statSync(earlyOut).size + ' bytes');
 const size = fs.statSync(outfile).size;
 if (size < 5000) fail('enhanced-tv.js is suspiciously small (' + size + ' bytes)');
 log('build-tv OK (enhanced-tv.js ' + (size / 1024).toFixed(1) + ' KiB, target chrome79)');

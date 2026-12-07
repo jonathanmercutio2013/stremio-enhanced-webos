@@ -1,16 +1,17 @@
 --- a/src/index.html
 +++ b/src/index.html
-@@ -3,6 +3,9 @@
+@@ -3,6 +3,10 @@
  
  <head>
      <meta charset="UTF-8">
 +    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' file: blob:; style-src 'self' file: 'unsafe-inline' blob: https://fonts.googleapis.com; img-src * data: blob:; media-src * data: blob:; connect-src * data: blob:; font-src 'self' file: data: https://fonts.gstatic.com https://cdn.jsdelivr.net; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 +    <script src="enhanced-tv/gate.js"></script>
++    <script src="enhanced-tv/early-core.js"></script>
 +    <script src="enhanced-tv/enhanced-tv.js"></script>
      <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=0, user-scalable=no, viewport-fit=cover">
      <meta name="mobile-web-app-capable" content="yes">
      <meta name="apple-mobile-web-app-capable" content="yes">
-@@ -11,53 +14,6 @@
+@@ -11,53 +15,6 @@
      <meta name="theme-color" content="#2a2843">
      <link rel="icon" type="image/x-icon" href="<%= htmlWebpackPlugin.options.faviconsPath %>/favicon.ico">
      <link rel="apple-touch-icon" href="<%= htmlWebpackPlugin.options.imagesPath %>/icon_196x196.png">

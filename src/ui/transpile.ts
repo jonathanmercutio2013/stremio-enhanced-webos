@@ -3,6 +3,8 @@
 // transpiled at load time with Sucrase (pure JS, no eval). The original is what the consent dialog shows and what the
 // SHA-256 covers; the transpiled text is never stored, only derived (same input and engine give the same output).
 import { transform } from 'sucrase';
+import { flag, mark, span } from '../perf';
+declare const __ETV_PERF__: boolean; // esbuild define: false in the release, so the transpile-cache code is dropped (SEC-B3-3)
 
 /** True when this engine compiles `code` (compile only, nothing runs). */
 function compiles(code: string): boolean {
@@ -17,18 +19,32 @@ export function engineParsesModernSyntax(): boolean {
 export interface Prepared { code: string; transpiled: boolean }
 
 /** Returns the code to run for a plugin source, or throws Error('NEEDS_NEWER_ENGINE') when it cannot be made to run here. */
-export function prepareSource(source: string): Prepared {
+export function prepareSource(source: string, sha256?: string): Prepared {
   // The plugin body is wrapped in try { ... } inside a function, so compile it the same way.
-  if (compiles(source)) return { code: source, transpiled: false };
+  const endProbe = span('transpile:probe');
+  const direct = compiles(source);
+  endProbe();
+  if (direct) return { code: source, transpiled: false };
+  // Perf experiment only (flag transpileCache, perf build only, off by default): derived output keyed by the stored
+  // SHA-256 of the original and the engine. Never present in the normal build.
+  const ck = __ETV_PERF__ && flag('transpileCache') && sha256 ? 'etv.tc.' + sha256 + '.' + engineTag() : '';
+  if (ck) {
+    try { const hit = localStorage.getItem(ck); if (hit) { mark('transpile:cache-hit'); return { code: hit, transpiled: true }; } } catch { /* ignore */ }
+  }
   let out: string;
+  const endSucrase = span('transpile:sucrase');
   try {
     out = transform(source, { transforms: [], disableESTransforms: false }).code;
   } catch {
+    endSucrase();
     throw new Error('NEEDS_NEWER_ENGINE');
   }
+  endSucrase();
   if (!compiles(out)) throw new Error('NEEDS_NEWER_ENGINE');
+  if (ck) { try { localStorage.setItem(ck, out); } catch { /* quota */ } }
   return { code: out, transpiled: true };
 }
+function engineTag(): string { const m = /Chrome\/(\d+)/.exec(navigator.userAgent); return m ? m[1] : '0'; }
 
 /** Transpiled text for the "transpiled for this TV" view; null when the source runs as stored. */
 export function transpiledView(source: string): string | null {

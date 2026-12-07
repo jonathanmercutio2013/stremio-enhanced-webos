@@ -5,7 +5,10 @@ import path from 'node:path';
 import { TESTS, ARTIFACTS } from './lib/paths.mjs';
 
 const only = process.argv.slice(2);
-const SUITES = ['static/build.mjs', 'static/registry-syntax.mjs', 'unit/service.mjs', 'unit/security.mjs', 'e2e/boot.mjs', 'e2e/nav.mjs', 'e2e/mods.mjs', 'e2e/security.mjs', 'e2e/modal-pointer.mjs', 'e2e/player.mjs', 'e2e/gate-old.mjs', 'e2e/netcapture.mjs'];
+const SUITES = ['static/build.mjs', 'static/registry-syntax.mjs', 'unit/service.mjs', 'unit/security.mjs', 'e2e/boot.mjs', 'e2e/nav.mjs', 'e2e/mods.mjs', 'e2e/security.mjs', 'e2e/modal-pointer.mjs', 'e2e/player.mjs', 'e2e/gate-old.mjs', 'e2e/netcapture.mjs',
+  // beta.2 (AC-SB / T3..T6, run on both engines) and beta.3 (SPEC 10). e2e/beta2-real.mjs is opt-in (real account) and is not part of the default run.
+  'static/beta2.mjs', 'e2e/beta2-sandbox.mjs', 'e2e/beta2-player.mjs', 'e2e/beta2-fixes.mjs', 'e2e/beta2-gaps.mjs', 'e2e/beta2-security.mjs', 'e2e/beta2-nav.mjs', 'e2e/beta2-intro-ring.mjs',
+  'static/beta3.mjs', 'unit/beta3.mjs', 'e2e/beta3-early-core.mjs', 'e2e/beta3-lifecycle.mjs', 'e2e/beta3-profiles.mjs'];
 fs.rmSync(path.join(ARTIFACTS, 'results'), { recursive: true, force: true });
 fs.rmSync(path.join(ARTIFACTS, 'net'), { recursive: true, force: true });
 let code = 0;

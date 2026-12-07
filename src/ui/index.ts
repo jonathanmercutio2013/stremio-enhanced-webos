@@ -7,6 +7,7 @@ import { h, setCore } from './dom';
 import { installApi } from './api';
 import { installApiPolyfills } from './transpile';
 import { installKeys } from './keys';
+import { installLifecycle } from './lifecycle';
 import { installPlayer } from './player';
 import { installSettings } from './settings';
 import { applyUserTheme } from './theme';
@@ -14,6 +15,7 @@ import { loadEnabledPlugins } from './plugins';
 import { installSandbox, routeExternal } from './sandbox';
 import { checkForUpdates, installDeepLinks } from './update';
 import { checkModUpdates } from './settings';
+import { flag, mark, span, timed } from '../perf';
 import { NOGAP_CSS, TV_CSS, TV_STYLE_ID } from './styles';
 
 function applyRootClasses(core: EnhancedCore): void {
@@ -57,32 +59,36 @@ export function installEarly(core: EnhancedCore): void {
   installApi();
   overrideOpenExternal();
   installKeys();
+  installLifecycle();
   core.prefs.onChange((key) => { if (key === 'enhancedtv.perfMode') applyRootClasses(core); });
 }
 
 export async function start(core: EnhancedCore): Promise<void> {
   const log = core.logger('ui');
+  mark('ui-start');
+  const endMods = span('mod-store-ready');
   try {
     await core.mods.ready();
   } catch (e) {
     log.error('Mod storage failed to open: ' + e);
   }
+  endMods();
   initializeUserSettings(core);
-  try { applyUserTheme(); } catch (e) { log.error('Theme failed: ' + e); }
-  installSettings();
-  installPlayer();
+  if (!flag('noThemes')) { try { timed('theme-apply', () => applyUserTheme()); } catch (e) { log.error('Theme failed: ' + e); } }
+  timed('install-settings', () => installSettings());
+  timed('install-player', () => installPlayer());
   installDeepLinks();
 
   const onLoad = () => {
-    try { loadEnabledPlugins(); } catch (e) { log.error('Loading plugins failed: ' + e); }
+    if (!flag('noPlugins')) { try { timed('plugins-load', () => loadEnabledPlugins()); } catch (e) { log.error('Loading plugins failed: ' + e); } }
     // F10: reload the streaming server connection 1.5 s after load, as upstream.
     // Not while the player route is open: a reload puts streamingServer.settings in 'Loading', and Stremio's player
     // only starts its video when it is not Loading at the moment its load effect runs.
     setTimeout(() => { if (location.hash.startsWith('#/player')) return; try { core.stremio.reloadStreamingServer(); } catch { /* core not ready */ } }, 1500);
-    if (core.prefs.getBool('checkForUpdatesOnStartup', true)) {
-      setTimeout(() => { if (!location.hash.startsWith('#/player')) void checkForUpdates(false); }, 6000);
+    if (core.prefs.getBool('checkForUpdatesOnStartup', true) && !flag('noStartupUpdateChecks')) {
+      setTimeout(() => { if (!location.hash.startsWith('#/player')) { const end = span('update-check:enhanced'); void checkForUpdates(false).finally(end); } }, 6000);
       // The startup check is the only unprompted fetch of plugin/theme update URLs, and only when the user enabled it.
-      setTimeout(() => { if (!location.hash.startsWith('#/player')) void checkModUpdates(false); }, 12000);
+      setTimeout(() => { if (!location.hash.startsWith('#/player')) { const end = span('update-check:mods'); void checkModUpdates(false).finally(end); } }, 12000);
     }
   };
   if (document.readyState === 'complete') onLoad();

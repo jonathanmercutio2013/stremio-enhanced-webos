@@ -70,9 +70,12 @@ export function isVisible(el: Element): boolean {
   return cs.visibility !== 'hidden' && cs.display !== 'none';
 }
 
-// Plus Stremio buttons that ship with tabindex=-1 but are real D-pad targets: the radios of a roving-tabindex group
+// Plus the picker tiles (TILE_SEL) and Stremio buttons that ship with tabindex=-1 but are real D-pad targets: the radios of a roving-tabindex group
 // (interface zoom), the action buttons of Addons cards, and the header back / fullscreen buttons.
-export const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[role="radio"],[class*="addon-container"] [class*="button-container"][tabindex="-1"],[class*="horizontal-nav-bar-container"] [class*="button-container"][tabindex="-1"],[class*="floating-nav"] [class*="button-container"][tabindex="-1"],[class*="warning-container"] [class*="actions"] > [class*="button-container"][tabindex="-1"]';
+/** Profile picker tiles (Profile.less `profile-…`, SPEC 10.4). The picker container scopes it; the modal and menu classes that also start with profile- are excluded. */
+export const TILE_SEL = '[class*="user-profiles-container-"] [class*="profile-"]:not([class*="profile-modal"]):not([class*="profile-menu"])';
+
+export const FOCUSABLE = TILE_SEL + ',a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[role="radio"],[class*="addon-container"] [class*="button-container"][tabindex="-1"],[class*="horizontal-nav-bar-container"] [class*="button-container"][tabindex="-1"],[class*="floating-nav"] [class*="button-container"][tabindex="-1"],[class*="warning-container"] [class*="actions"] > [class*="button-container"][tabindex="-1"]';
 
 export function focusables(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => isVisible(el) && !el.hasAttribute('data-etv-skip'));

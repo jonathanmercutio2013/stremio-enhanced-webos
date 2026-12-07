@@ -1,0 +1,120 @@
+// Profile picker autofocus, PIN screen focus and the boot focus settle (SPEC 10.4, B3-3).
+// One MutationObserver (plus a short poll while something is waiting for its first frame) drives all three.
+// Rule for all of them: never pull focus back once the user (or the app) has put it somewhere navigable.
+import { TILE_SEL, activeEl, isVisible } from './dom';
+import { modalOpen } from './overlays';
+import { isNavigable } from './spatnav';
+
+const PICKER_SEL = '[class*="user-profiles-container-"]';
+const PIN_SEL = '[class*="code-modal"]';
+const BOOT_CAP_MS = 90000;
+
+function visiblePicker(): HTMLElement | null {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(PICKER_SEL))) if (isVisible(el)) return el;
+  return null;
+}
+
+function visiblePin(): HTMLElement | null {
+  for (const el of Array.from(document.querySelectorAll<HTMLElement>(PIN_SEL))) if (isVisible(el)) return el;
+  return null;
+}
+
+const hasClass = (el: Element, part: string): boolean => (el.getAttribute('class') || '').indexOf(part) >= 0;
+
+/** Tile choice: the selected one (not locked), else the first not locked, else the first. Returns the rule used by index only. */
+function pickTile(tiles: HTMLElement[]): { el: HTMLElement; rule: 'selected' | 'first-unlocked' | 'first' } | null {
+  if (!tiles.length) return null;
+  const sel = tiles.find((t) => hasClass(t, 'selected-') && !hasClass(t, 'locked-'));
+  if (sel) return { el: sel, rule: 'selected' };
+  const free = tiles.find((t) => !hasClass(t, 'locked-'));
+  if (free) return { el: free, rule: 'first-unlocked' };
+  return { el: tiles[0], rule: 'first' };
+}
+
+export function installProfiles(settleFocus: () => void): void {
+  const t0 = Date.now();
+  let wasPicker = false;
+  let pickerEngaged = false;
+  let pinSeenAt = 0;
+  let pinHandled = false;
+  let bootDone = false;
+  let pollTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastRun = 0;
+  let trailing = false;
+
+  const inside = (root: Element, el: Element | null): boolean => !!el && root.contains(el);
+
+  const run = (): void => {
+    lastRun = Date.now();
+    let again = false;
+    let bootAgain = false;
+    const picker = visiblePicker();
+    if (picker) {
+      wasPicker = true;
+      // Tiles are plain divs: give them a tabindex so they can hold focus. React does not own that attribute.
+      const tiles = Array.from(picker.querySelectorAll<HTMLElement>(TILE_SEL)).filter((t) => isVisible(t));
+      for (const t of tiles) if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+
+      const pin = visiblePin();
+      if (pin) {
+        if (!pinSeenAt) pinSeenAt = Date.now();
+        if (!pinHandled) {
+          const a = activeEl();
+          if (a && inside(pin, a) && a.tagName === 'INPUT') pinHandled = true; // Stremio's own autoFocus won
+          else if (Date.now() - pinSeenAt >= 150) {
+            const inputs = Array.from(pin.querySelectorAll<HTMLInputElement>('input')).filter((i) => i.type !== 'hidden' && !i.disabled);
+            const target = inputs.find((i) => !i.value) || inputs[0];
+            if (target) target.focus({ preventScroll: true });
+            pinHandled = true;
+          } else again = true;
+        }
+      } else {
+        pinSeenAt = 0; pinHandled = false;
+        if (!pickerEngaged) {
+          const a = activeEl();
+          if (inside(picker, a)) pickerEngaged = true;
+          else if (!modalOpen()) {
+            const choice = pickTile(tiles);
+            if (choice && isNavigable(choice.el)) {
+              choice.el.focus({ preventScroll: true });
+              if (inside(picker, activeEl())) pickerEngaged = true; else again = true;
+            } else again = true;
+          }
+        }
+      }
+      bootDone = true;
+    } else {
+      pinSeenAt = 0; pinHandled = false;
+      if (wasPicker) {
+        // The picker closed (profile chosen) or was replaced: focus settles on the Board as after a route change.
+        wasPicker = false; pickerEngaged = false;
+        [60, 300, 800].forEach((ms) => setTimeout(() => { if (!visiblePicker()) settleFocus(); }, ms));
+      }
+      if (!bootDone) {
+        if (Date.now() - t0 > BOOT_CAP_MS) bootDone = true;
+        else {
+          settleFocus();
+          const a = activeEl();
+          if (a && a !== document.body && isNavigable(a)) bootDone = true; else bootAgain = true;
+        }
+      }
+    }
+    if (again) schedule(150); else if (bootAgain) schedule(500);
+  };
+
+  const schedule = (ms: number): void => {
+    if (pollTimer) return;
+    pollTimer = setTimeout(() => { pollTimer = null; run(); }, ms);
+  };
+
+  const onMutation = (): void => {
+    // Run now when quiet; otherwise one trailing run. Keeps a busy page (player subtitles) cheap.
+    if (Date.now() - lastRun >= 50) run();
+    else if (!trailing) { trailing = true; setTimeout(() => { trailing = false; run(); }, 60); }
+  };
+
+  try { new MutationObserver(onMutation).observe(document.documentElement, { childList: true, subtree: true }); } catch { /* ignore */ }
+  // Boot: the Board and the picker render asynchronously (up to 25 s on the TV); keep going until something holds focus.
+  setTimeout(run, 800);
+  schedule(500);
+}

@@ -16,7 +16,7 @@ import {
 import { checkForUpdates } from './update';
 import { showExternalNotice } from './external';
 import { ASPECTS, aspectLabel, getAspectRatio, setAspectRatio } from './player';
-import { confirmExit } from './keys';
+import { confirmClose } from './lifecycle';
 import { SETTINGS_CSS, SETTINGS_STYLE_ID } from './styles';
 
 export const ENHANCED_ROUTE = '#/settings/enhanced';
@@ -61,7 +61,7 @@ const DISABLED_ABOUT: DisabledRow[] = [
 const KEY_LEGEND: Array<[string, string]> = [
   ['Arrows', 'Move focus. In the player with controls hidden: Left/Right seek, Up/Down show the controls.'],
   ['OK', 'Activate. In the player with controls hidden: play / pause.'],
-  ['Back', 'Close the open dialog or menu, leave the player, go back, then the exit prompt on the Board.'],
+  ['Back', 'Close the open dialog or menu, leave the player, go back, then the Leave prompt on the Board (the app stays ready in the background).'],
   ['Play / Pause', 'Play / pause (player).'],
   ['Stop', 'Leave the player.'],
   ['Fast-forward / Rewind', 'Seek forward / backward (player).'],
@@ -544,12 +544,25 @@ function buildTv(cat: HTMLElement): void {
   cat.appendChild(subTitle('App'));
   cat.appendChild(h('div', { class: 'enhanced-option' }, h('div', { class: 'enhanced-option-content' },
     buttonEl('etv-reload-btn', 'Reload app', () => location.reload()),
-    buttonEl('etv-exit-btn', 'Exit app', () => confirmExit()))));
+    buttonEl('etv-exit-btn', 'Close app completely', () => confirmClose()))));
 
   cat.appendChild(subTitle('Diagnostics'));
   const diag = h('div', { id: 'etv-diag', class: 'etv-diag', text: 'Loading...' });
   cat.appendChild(diag);
   void collectDiagnostics().then((t) => { diag.textContent = t; });
+}
+
+/** SPEC 10.2.3: one text line from the frozen, whitelisted startupInfo(). Seconds with one decimal, or an em dash when missing. */
+function startupLine(): string {
+  try {
+    const i = core().platform.startupInfo();
+    const sec = (ms: number | null): string => (typeof ms === 'number' && isFinite(ms) ? (ms / 1000).toFixed(1) + ' s' : '—');
+    let head: string;
+    if (i.path === 'early') head = 'early compile (read ' + sec(i.readMs) + ', compile ' + sec(i.compileMs) + ')';
+    else if (i.path === 'fallback') head = 'inline fallback (reason: ' + (i.reason || '—') + ')';
+    else head = '—';
+    return 'Startup: ' + head + ' · core ready ' + sec(i.coreReadyMs) + ' · page ready ' + sec(i.domContentLoadedMs);
+  } catch { return 'Startup: —'; }
 }
 
 async function collectDiagnostics(): Promise<string> {
@@ -565,6 +578,7 @@ async function collectDiagnostics(): Promise<string> {
   lines.push('webOS runtime: ' + (c.platform.isWebOS ? 'yes' : 'no (PC)'));
   lines.push('App version: ' + c.version.port + ' (Enhanced ' + c.version.enhanced + ', Stremio Web ' + c.version.stremioWeb + ')');
   lines.push('Build: ' + (c.platform.buildLabel || 'n/a'));
+  lines.push(startupLine());
   let idb = 'unavailable (localStorage fallback)';
   try {
     if (typeof indexedDB !== 'undefined' && typeof (indexedDB as any).databases === 'function') {

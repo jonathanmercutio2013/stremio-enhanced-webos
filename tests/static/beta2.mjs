@@ -12,13 +12,11 @@ const main = fs.readFileSync(path.join(ex.appDir, 'stremio-web-6.1.3', 'scripts'
 const tv = fs.readFileSync(path.join(ex.appDir, 'enhanced-tv', 'enhanced-tv.js'), 'utf8');
 const ctx = (src, i, a = 90, b = 70) => src.slice(Math.max(0, i - a), i + b).replace(/\s+/g, ' ');
 
-await s.check('B-ipk', 'tested IPK is the beta.2 build (sha256 8af13f6f...c626, commit 5c3886e)', () => {
-  const h = crypto.createHash('sha256').update(fs.readFileSync(IPK)).digest('hex');
-  assert(h.startsWith('8af13f6f') && h.endsWith('c626'), 'sha256 ' + h);
+await s.check('B-ipk', 'tested IPK carries a beta build label (beta.2 pin retired in beta.3; the beta.3 suite records the sha)', () => {
   const info = JSON.parse(fs.readFileSync(path.join(ex.appDir, 'appinfo.json'), 'utf8'));
   eq(info.version, '1.3.0');
-  assert(/1\.3\.0-beta\.2/.test(tv), 'build label 1.3.0-beta.2 not found in enhanced-tv.js');
-  return h.slice(0, 8) + '...' + h.slice(-4) + ' appinfo ' + info.version;
+  assert(/1.3.0-beta.[23]/.test(tv), 'build label 1.3.0-beta.2/3 not found in enhanced-tv.js');
+  return 'sha256 ' + crypto.createHash('sha256').update(fs.readFileSync(IPK)).digest('hex').slice(0, 12) + '... appinfo ' + info.version;
 });
 await s.check('AC-SB8a', 'enhanced-tv.js has no com.webos.app.browser, no applicationManager, no "Open in the TV browser"', () => {
   for (const rx of [/com\.webos\.app\.browser/, /applicationManager/, /Open in the TV browser/i]) assert(!rx.test(tv), 'found ' + rx);

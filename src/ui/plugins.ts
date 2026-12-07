@@ -3,6 +3,7 @@
 import { core, h } from './dom';
 import { chooseOption, createToast, pushOverlay } from './overlays';
 import { prepareSource } from './transpile';
+import { span } from '../perf';
 
 const PLUGIN_EXT = '.plugin.js';
 const baseName = (fileName: string): string => fileName.split(PLUGIN_EXT)[0];
@@ -110,7 +111,9 @@ export function loadPlugin(fileName: string): void {
   // REG-79: the stored ORIGINAL is what consent showed and what the hash covers; on engines that cannot parse it,
   // the code to run is derived from it here (never stored).
   let code: string;
-  try { code = prepareSource(mod.source).code; } catch {
+  const endTranspile = span('plugin:' + fileName + ':prepare');
+  try { code = prepareSource(mod.source, mod.sha256).code; endTranspile(); } catch {
+    endTranspile();
     c.logger('ModController').error('Plugin ' + fileName + ' needs a newer TV engine (its syntax cannot run here)');
     createToast('pluginEngine-' + fileName, 'This plugin needs a newer TV engine', fileName + ' was not loaded.', 'fail', 6000);
     return;
@@ -118,7 +121,9 @@ export function loadPlugin(fileName: string): void {
   const script = document.createElement('script');
   script.id = fileName;
   script.textContent = buildScopedScript(fileName, code);
+  const endRun = span('plugin:' + fileName + ':run');
   document.body.appendChild(script);
+  endRun();
   if (!c.mods.enabledPlugins().includes(fileName)) c.mods.setPluginEnabled(fileName, true);
   c.logger('ModController').info('Plugin ' + fileName + ' loaded!');
 }

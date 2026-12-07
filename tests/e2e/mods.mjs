@@ -106,19 +106,23 @@ await s.check('AC-M1', 'Marketplace loads the 33 plugins and 3 themes from the r
   await shot(page, 'M1-marketplace');
   return `33 plugins + 3 themes; ${withPrev} with preview`;
 });
-await s.check('AC-M1b', 'Marketplace "Open repository" asks for confirmation then opens via the platform (window.open on PC); Cancel opens nothing', async () => {
+await s.check('AC-M1b', 'Marketplace "Open repository" (beta.2 sandbox): shows the in-app external notice with the repository URL; never window.open, never a confirm; Back closes it', async () => {
   await page.evaluate(() => { window.__opened.length = 0; });
   await press(page, '#mods-list .marketplace-repo-btn');
-  eq(await overlayId(page), 'external-link');
-  const txt = await page.evaluate(() => document.getElementById('etv-external-link').textContent);
-  assert(/github\.com/.test(txt), 'url not shown: ' + txt);
-  await back(page); await page.waitForTimeout(200);
-  eq(await page.evaluate(() => window.__opened.length), 0, 'Cancel must open nothing');
+  await page.waitForFunction(() => !!document.getElementById('etv-notice-ok'), null, { timeout: 4000 });
+  eq(await overlayId(page), 'external-notice');
+  assert(!(await page.evaluate(() => !!document.getElementById('etv-external-link'))), 'the old "Open in the browser" confirm appeared');
+  const txt = await page.evaluate(() => (document.getElementById('etv-notice-url') || {}).textContent || '');
+  assert(/github.com/.test(txt), 'url not shown: ' + txt);
+  await back(page); await page.waitForTimeout(300);
+  assert(!(await page.evaluate(() => !!document.getElementById('etv-notice-ok'))), 'Back did not close the notice');
   await press(page, '#mods-list .marketplace-repo-btn');
-  await ok(page); await page.waitForTimeout(400); // default focus = Open
+  await page.waitForFunction(() => !!document.getElementById('etv-notice-ok'), null, { timeout: 4000 });
+  await ok(page); await page.waitForTimeout(400); // OK closes the notice
+  assert(!(await page.evaluate(() => !!document.getElementById('etv-notice-ok'))), 'OK did not close the notice');
   const op = await page.evaluate(() => window.__opened.slice());
-  assert(op.length === 1 && /^https:\/\/github\.com\//.test(op[0]), 'opened: ' + JSON.stringify(op));
-  return 'opened ' + op[0];
+  eq(op.length, 0, 'window.open must never be called: ' + JSON.stringify(op));
+  return 'notice shown for ' + txt.slice(0, 60) + '; window.open calls 0';
 });
 
 // ---- AC-M2: theme ---------------------------------------------------------------------------------------------

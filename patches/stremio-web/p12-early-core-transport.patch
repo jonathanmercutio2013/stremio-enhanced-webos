@@ -1,0 +1,55 @@
+--- a/src/core/createTransport.ts
++++ b/src/core/createTransport.ts
+@@ -8,8 +8,51 @@ const worker = new Worker(URL.createObjectURL(new Blob([workerSource as string],
+ const bridge = new Bridge(window, worker);
+ 
+ const createTransport = (): CoreTransport => {
++    // P12: early core compile (SPEC 10.2.1). enhanced-tv/early-core.js compiles core.wasm in a worker that starts before
++    // main.js parses; wait for that Module (at most 45 s from this call) and hand it to the core worker (P13). Any
++    // problem means the normal path with the inline WASM. Decided once. Nothing in here throws.
+     const init = (args: object): Promise<void> => {
+-        return bridge.call(['init'], [args]);
++        const win = window as any;
++        const t0 = performance.now();
++        let info: any = {};
++        let early: any = null;
++        try {
++            info = win.__etvEarly && typeof win.__etvEarly === 'object' ? win.__etvEarly : (win.__etvEarly = {});
++            early = win.__etvCoreModule;
++        } catch (e) { /* fallback */ }
++        const CODES = ['xhr', 'size', 'compile', 'timeout'];
++        const waitEarly = (): Promise<any> => new Promise((resolve) => {
++            let done = false;
++            let timer: any = 0;
++            const finish = (module: any, reason: string | null) => {
++                if (done) return;
++                done = true;
++                clearTimeout(timer);
++                try {
++                    info.initWaitMs = Math.round(performance.now() - t0);
++                    info.path = module ? 'early' : 'fallback';
++                    info.reason = module ? null : reason;
++                } catch (e) { /* ignore */ }
++                resolve(module);
++            };
++            try {
++                if (!early || typeof early.then !== 'function') return finish(null, 'unavailable');
++                timer = setTimeout(() => {
++                    try { win.__etvCoreAbort(); } catch (e) { /* ignore */ }
++                    finish(null, 'timeout');
++                }, 45000);
++                early.then(
++                    (module: any) => finish(typeof WebAssembly === 'object' && module instanceof WebAssembly.Module ? module : null, 'compile'),
++                    (error: any) => finish(null, error && CODES.indexOf(error.message) >= 0 ? error.message : 'compile')
++                );
++            } catch (e) { finish(null, 'compile'); }
++        });
++        return waitEarly().then((module: any) => {
++            const request: Promise<void> = bridge.call(['init'], [module ? Object.assign({}, args, { wasmModule: module }) : args]);
++            const ready = () => { try { info.coreReadyMs = Math.round(performance.now()); } catch (e) { /* ignore */ } };
++            request.then(ready, () => { /* the caller handles the failure */ });
++            return request;
++        });
+     };
+ 
+     const pendingStates = new Map<string, Promise<object>>();

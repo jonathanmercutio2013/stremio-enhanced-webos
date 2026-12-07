@@ -86,6 +86,12 @@ export function generateNotices() {
   out.push('');
   out.push('(' + rows.length + ' packages)');
   out.push('');
+  out.push('8. Rust crates compiled into the Stremio core (core.wasm)');
+  out.push('-----------------------------------------------------');
+  const rustFile = path.join(ROOT, 'tools', 'licenses', 'rust-crates.txt');
+  if (!fs.existsSync(rustFile)) fail('missing tools/licenses/rust-crates.txt (node tools/licenses/gen-rust-notices.mjs)');
+  out.push(fs.readFileSync(rustFile, 'utf8').replace(/\r\n/g, '\n').trim());
+  out.push('');
   return out.join('\n');
 }
 

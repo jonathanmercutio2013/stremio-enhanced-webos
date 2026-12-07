@@ -119,7 +119,9 @@ Playback: <video> → TV hardware pipeline. HTTP/debrid direct; torrents via opt
 | P6 | `@stremio/stremio-core-web/stremio_core_web.js` (loader string-replace) | Wrap `new URL('/stremio_core_web.js', document.baseURI).href` in try/catch. **Assert exactly one match or fail the build.** |
 | P7 | `src/common/Platform/Platform.tsx` | `openExternal` keeps Stremio's whitelist and warning-URL logic, then calls `window.EnhancedTV.openExternal(finalUrl)` if present, otherwise `window.open`. |
 | P8 | `src/common/interfaceScale.ts` | Robust same-origin test plus try/catch around `cssRules`. The effective scale is `profileScale × window.EnhancedTV.uiScale()`. Expose `window.EnhancedTV.reapplyScale` so the TV scale setting re-applies without touching the account-synced profile setting. |
-| P9 | `src/index.html` | Remove the remote `cast_sender.js` (no Cast sender on TV; Chromecast service stays inert) and `appleid.auth.js`. Insert the CSP meta, `enhanced-tv/gate.js` and `enhanced-tv/enhanced-tv.js` right after `<meta charset>`, before any Stremio tag. Remove `<link rel="manifest">`. |
+| P9 | `src/index.html` | Remove the remote `cast_sender.js` (no Cast sender on TV; Chromecast service stays inert) and `appleid.auth.js`. Insert the CSP meta, `enhanced-tv/gate.js` and `enhanced-tv/enhanced-tv.js` right after `<meta charset>`, before any Stremio tag. Remove `<link rel="manifest">`. **Beta.3 (§10.2):** also insert `enhanced-tv/early-core.js` between `gate.js` and `enhanced-tv.js`. |
+| P12 | `src/core/createTransport.ts` (applied after P5) | Beta.3 (§10.2): `init` awaits the early-compiled core module (`window.__etvCoreModule`, 45 s timeout) and passes it as `wasmModule`. Any error or timeout falls back to today's inline WASM. |
+| P13 | `@stremio/stremio-core-web/worker.js` (JSON search/replace like P6) | Beta.3 (§10.2): `initialize_api` receives `{module_or_path: args.wasmModule}` when it is a `WebAssembly.Module`, otherwise today's inline WASM. **Assert exactly one match or fail the build.** |
 
 Any extra patch must be added to this table by the PM first.
 
@@ -246,7 +248,7 @@ IMPOSSIBLE: F06, F07, F08, F09, F11, F12, F13, F14, F15, F23, P04, P06, P07, P08
 4. Focus is in a text input → blur it and focus its nearest focusable container.
 5. On `#/player` → synthetic Escape. This is Stremio's `exit` shortcut, which goes back.
 6. Any route other than home (`#/` board) → `history.back()`. If there's no in-app history (deep-link launch), go to `#/`.
-7. Home with nothing open → "Exit Stremio Enhanced TV?" (Exit / Cancel; Back = Cancel). Exit → `window.close()`.
+7. Home with nothing open → "Exit Stremio Enhanced TV?" (Exit / Cancel; Back = Cancel). Exit → `window.close()`. **Superseded in beta.3 by §10.3** (Leave minimizes the app).
 
 `appinfo.disableBackHistoryAPI: true` makes WAM deliver 461 to the page.
 
@@ -289,7 +291,7 @@ All key handling is one capture-phase `keydown` listener on `window`, registered
 
 - Cold start shows the gate splash (black, icon, "Loading…") until Stremio renders.
 - Launch params are handled on start and on `webOSRelaunch` (F04).
-- Exit only through the §3.1 confirm (or system Home/Exit). Home suspends the app, which is webOS default.
+- Exit only through the §3.1 confirm (or system Home/Exit). Home suspends the app, which is webOS default. (Beta.3: see §10.3.)
 
 ### 3.6 TV settings page (`#/settings/enhanced/tv`)
 
@@ -1135,3 +1137,472 @@ It runs on both engines, Chromium 108 (Playwright 1.28.1) and Chromium 79 (puppe
 4. T7 runs once F2 and F3 are in.
 5. F6 loops until done.
 6. The security lead re-checks §6.9 (now "openExternal never opens anything") and records R-SB7.
+
+---
+
+## 10. Release 1.3.0-beta.3 addendum: faster startup
+
+Owner: PM. Date: 2026-12-07.
+
+**Product goal (the user's words):** a very fast app, "you log in and start watching", like Netflix on a TV. Configuration happens on the web, not on the TV.
+
+**Scope:** exactly three items, all approved by the user:
+- **B3-1** compile the core early, in parallel with `main.js` (§10.2);
+- **B3-2** Exit minimizes the app instead of closing it (§10.3);
+- **B3-3** autofocus on the profile picker (§10.4).
+
+**Out of scope:**
+- No other features.
+- **No settings are hidden, trimmed or reordered.** "Lean settings" is on hold, by the user's decision.
+- No new settings.
+
+Everything in §0–§9 still holds unless a line below says **Supersedes**.
+
+### 10.0 Decisions at a glance
+
+| Topic | Decision |
+|---|---|
+| Early compile | A tiny ES5 script, `enhanced-tv/early-core.js`, runs right after `gate.js`, before any heavy script. It starts a Blob worker that reads `enhanced-tv/core.wasm` by XHR, compiles it, and posts the `WebAssembly.Module` back. The core transport (P12) hands that module to the core worker (P13), so the core is **instantiated, not compiled**, in the normal path. Prototype on the TV: profile picker at 21.0 s instead of 25.1 s, core ready at 19.9 s instead of 23.8 s. |
+| Inline base64 WASM | **Kept, as the fallback**, for three reasons. (1) The PC suites load the app from `file://` with no flags (§5), and a worker there may be refused XHR access to `file:` URLs, so the inline copy is what keeps both engines booting. (2) Robustness on TVs we cannot test (webOS 22–25): an early-path failure always has a path that works today. (3) The −4 s was measured *with* the inline copy in `main.js`. Dropping it (−6.4 MB of `main.js`, maybe less contention) is **deferred**: it is not assumed to help, and beta.3 does not measure it. Cost: the IPK grows by the 4.8 MB `core.wasm` file. |
+| Exit | **Supersedes §3.1 step 7 and AC-N3's "Exit calls `window.close`".** On the Board, Back → "Leave Stremio Enhanced TV?" → **Leave** calls `webOSSystem.deactivate()` synchronously inside the key or click event. If the page is still visible about 1 s later, it falls back to today's `window.close()`. With no `deactivate` function (PC), Leave closes as today. |
+| Close completely | No new setting. The existing Settings → Enhanced → TV **"Exit app"** button becomes **"Close app completely"**: same place, same function as today (a full close), with its own confirm. This is a label change, not a hidden or trimmed setting. |
+| Resume | Relaunching the app (`webOSRelaunch` with no deep link) keeps the route and the focus. After at least 30 s in the background, it refreshes account data with the **same five core actions** stremio-web already sends on window focus (`App.js`). At most once per 60 s, and skipped if Stremio's own focus handler already ran. |
+| Profile picker | On boot and whenever the picker appears, focus goes to the current profile's tile (Stremio marks it `selected`), or else the first unlocked tile. The PIN screen gets focus on its first empty digit. The boot focus watcher is no longer limited to 20 s. |
+| Version | `appinfo.json` `version` stays **`1.3.0`**, for the same reasons as §9.0. The build label is **`1.3.0-beta.3`**. |
+| CSP | **Unchanged.** `worker-src blob:` covers the early worker. `connect-src *` (CSP3: `*` also matches the page's own scheme, `file:`) and `default-src 'self' file:` cover the XHR of the local file. `'unsafe-eval'` already allows `WebAssembly.compile` on Chromium 79. The prototype ran on the TV under the exact §6.7 CSP. |
+
+### 10.1 Measured facts this section is based on
+
+Real TV: LG 65NANO85SPA, webOS 6, Chromium 79, 4 cores.
+
+- **Cold start today** (median of 3, the account has profiles, so stremio-web 6.1.3 shows `user-profiles-container` on launch):
+  - DOMContentLoaded at about 4.1–4.5 s. `main.js` is 17.6 MB, of which 6.4 MB is the core WASM inlined as base64.
+  - Core ready at 23.8 s.
+  - Profile picker shown at 25.1 s.
+- **The bottleneck:** `WebAssembly.compile` of the 4.8 MB core takes about 14.5 s on every boot, because nothing is cached.
+- **Tested and rejected:**
+  - An HTTP code cache through `compileStreaming`: the TV never reuses compiled code, and doesn't keep the HTTP cache across relaunches either.
+  - `wasm-opt -Oz`: −1.8 % size, about −0.1 s.
+  - Cargo already uses opt-level `s` with LTO.
+- **Not the bottleneck** (cost nothing measurable): plugins, themes, update checks and the player-nav poll.
+- **Early-compile prototype** (`dist-exp/app`, git-untracked; read it, don't ship it):
+  - Profile picker at 21.0 s and core ready at 19.9 s (−4 s).
+  - Under contention the compile takes about 18.7 s and DCL moves to about 8.7 s. The net is still −4 s.
+  - The fallback was never needed (3 of 3 runs). The worker's XHR of the app file took 29–190 ms.
+  - **Key finding:** the overlap only works if the compile worker starts **before `main.js` parsing begins**. A worker created right before heavy main-thread work starts late, and then compile and parse run one after the other.
+- **Exit → minimize, on the TV:**
+  - `webOSSystem.deactivate()` called synchronously inside a `keydown` handler sends the app to the background, and `visibilityState` becomes `hidden`.
+  - Called from CDP without a key event, it does nothing. `webOSSystem.hide()` does nothing. Launching `com.webos.app.home` does not hide the app.
+  - Relaunching from the launcher resumes the same page instance in about 1.5 s (mostly ares CLI overhead). The instance survived another app (YouTube) running in between.
+- **Profile picker:** at launch nothing is focused (`document.activeElement` = BODY), so the first D-pad press does nothing. Cause (from the code): `keys.ts` `bootSettle` retries every 500 ms for 40 tries, starting at 800 ms, so it gives up at about 20.8 s. The picker appears at 21–25 s, after it has stopped. The tiles are plain `<div class="profile-… [selected-…] [locked-…]">` with an `onClick` (`upstream/stremio-web/src/routes/UserProfiles/Profile/Profile.tsx`). A tile with a PIN opens `PinCodeModal` (`code-modal-…`, `PinCode` digit inputs).
+
+### 10.2 B3-1: early core compile
+
+#### 10.2.1 Runtime behaviour
+
+**`early-core.js`** (new, built from `src/core/early-core.ts`, ES5 output):
+1. It does nothing, and leaves `window.__etvCoreModule` undefined, when any of these is true:
+   - `window.__ETV_UNSUPPORTED__` is set;
+   - `WebAssembly`, `Worker`, `Blob` or `URL.createObjectURL` is missing;
+   - (perf build only) `etv.perf.flags` has `noEarlyCore: true` (§10.5).
+2. It computes one URL: the document URL with the query and hash stripped, the file name replaced by `enhanced-tv/core.wasm`. Nothing from launch params, the hash or storage can change it.
+3. It starts **one** Blob worker. The worker source is a fixed string. The only value it embeds is that URL, written with `JSON.stringify`. The worker:
+   - reads the URL with XHR (`responseType = 'arraybuffer'`);
+   - checks `byteLength` against the build-time constant `__ETV_CORE_WASM_BYTES__`. A mismatch is the error `size`, and nothing is compiled;
+   - calls `WebAssembly.compile(bytes)`;
+   - posts `{module, readMs, compileMs}`, or `{error: <code>}` with a code from the fixed set `xhr | size | compile`;
+   - never calls `importScripts`, `fetch`, `eval`, or any network URL.
+4. It exposes:
+   - `window.__etvCoreModule`: a Promise that resolves to the `WebAssembly.Module` or rejects. A `.catch(() => {})` is attached, so a rejection is never unhandled.
+   - `window.__etvCoreAbort()`: terminates the worker and rejects the promise with `timeout`. It is idempotent.
+   - `window.__etvEarly`: a plain object of timings and status (§10.2.3).
+5. The worker is terminated as soon as it has answered.
+6. Every step is inside `try/catch`. `early-core.js` never throws, never blocks, and never touches the DOM.
+
+**P12, transport** (`src/core/createTransport.ts`, applied after P5). `init(args)`:
+1. If `window.__etvCoreModule` is not a thenable: reason `unavailable`, and use the fallback.
+2. Otherwise it waits for the promise, for **at most 45 000 ms counted from the `init` call**:
+   - Resolved with a `WebAssembly.Module`: call `bridge.call(['init'], [{...args, wasmModule: module}])`. Path `early`.
+   - Rejected, or resolved with something else: reason = the early error code (or `compile`). Fallback.
+   - Timeout: call `window.__etvCoreAbort()` **first**, so the early compile stops competing for the CPU, then fall back. Reason `timeout`. A module that arrives after the timeout is ignored.
+3. Fallback = `bridge.call(['init'], [args])`, exactly as today.
+4. It records `path`, `reason`, `initWaitMs` and `coreReadyMs` (when `init` resolves) on `window.__etvEarly`.
+5. The decision is made once. Nothing in P12 throws: a thrown error in the wait logic means fallback.
+
+**P13, core worker** (`node_modules/@stremio/stremio-core-web/worker.js`, JSON search/replace, `expectMatches: 1`, same "already applied" detection and unlink-first rule as P6):
+- search: `return initialize_api(require('./stremio_core_web_bg.wasm'));`
+- replace: `return initialize_api(_ref.wasmModule instanceof WebAssembly.Module ? { module_or_path: _ref.wasmModule } : require('./stremio_core_web_bg.wasm'));`
+- `_ref` is `init`'s parameter in the compiled `worker.js`. The object form avoids wasm-bindgen's "deprecated parameters" warning. With a `Module`, wasm-bindgen calls `WebAssembly.instantiate(module, imports)`, which does **not** compile.
+
+**Never compile twice:**
+- Normal path: one compile (early worker), then one instantiate from the Module (core worker).
+- Fallback after an early error: the early worker has already stopped, and the core worker compiles once from the inline copy.
+- Timeout: the early worker is terminated before the fallback compile starts.
+
+#### 10.2.2 Build and assemble
+
+- **`tools/build-tv.mjs`:**
+  - A second esbuild entry, `src/core/early-core.ts` → `.work/enhanced-tv[-perf]/early-core.js`: `format: 'iife'`, **`target: 'es5'`** (so the wrapper is not an arrow function), minified, no source map.
+  - The define `__ETV_CORE_WASM_BYTES__` is the byte size of `.work-core/core/stremio_core_web_bg.wasm`. The build fails if that file is missing.
+  - `__ETV_PERF__` gates the `noEarlyCore` flag read, so the release build never reads `etv.perf.flags`.
+  - The source is written in ES5 style (`var`, `function`), so es5 output needs no lowering.
+  - `BUILD_LABEL = '1.3.0-beta.3'`.
+- **`tools/build-web.mjs`:**
+  - `.patch` files are applied in **numeric P order** (parse `/^p(\d+)/`; a plain string sort puts `p12` before `p5`). The expected count becomes **8**.
+  - JSON patches (`p6-…json`, `p13-…json`) go through one generic routine in numeric order. Each asserts `expectMatches` and unlinks before writing (pnpm hardlinks).
+  - The post-build assertion also requires `__etvCoreModule` in `main.js`.
+- **`patches/stremio-web/p9-index-html.patch`** (amended): `<script src="enhanced-tv/early-core.js"></script>` goes right after the `gate.js` tag and before `enhanced-tv.js`. Nothing else in `<head>` changes, and the CSP meta stays byte-identical.
+- **`patches/stremio-web/p12-early-core-transport.patch`** (new) and **`patches/stremio-web/p13-core-worker-module.json`** (new), as in §10.2.1.
+- **`tools/assemble.mjs`:**
+  - Copies `.work-core/core/stremio_core_web_bg.wasm` to `dist[-perf]/app/enhanced-tv/core.wasm` and fails unless its sha256 equals the one in `tools/core/expected-wasm.sha256`.
+  - Copies `early-core.js` next to `gate.js`.
+- **§4.2 head order, superseded:**
+  1. `<meta charset>`
+  2. CSP meta
+  3. `gate.js`
+  4. `early-core.js`
+  5. `enhanced-tv.js`
+  6. Stremio's CSS and scripts
+- **`tools/check-build.mjs`** fails the build unless:
+  1. `enhanced-tv/core.wasm` exists. Its sha256 equals both `tools/core/expected-wasm.sha256` and the sha256 of the single WASM inlined in `main.js` (byte-identical on both paths). It passes `assertChromium79Wasm`.
+  2. `enhanced-tv/early-core.js` exists:
+     - it passes `es-check es5` and is under 8 KiB;
+     - it contains `enhanced-tv/core.wasm` and the exact byte size of `core.wasm`;
+     - it contains none of `http:`, `https:`, `fetch(`, `importScripts`, `eval(`, `new Function`.
+  3. `index.html`: the order is meta charset, CSP, `gate.js`, `early-core.js`, `enhanced-tv.js`, `main.css`. There is exactly one `early-core.js` tag, and the CSP is identical to §6.7 (the existing check).
+  4. `main.js`:
+     - P12 is present (`__etvCoreModule`, `__etvCoreAbort` and `45e3` or `45000`);
+     - the embedded worker source contains the P13 replacement (`module_or_path` together with `wasmModule`) exactly once;
+     - the inline WASM is still present exactly once (the existing B-WASM check).
+  5. The facade check below (static part): `src/core/facade.ts` does not mention `minimize` or `startupInfo`.
+
+#### 10.2.3 Diagnostics
+
+`Platform.startupInfo()` (§10.6, B3-0) returns a **frozen, whitelisted copy** of `window.__etvEarly`:
+- numbers are coerced to finite integers or `null`;
+- `path` is one of `'early' | 'fallback' | null`;
+- `reason` is one of `'unavailable' | 'xhr' | 'size' | 'compile' | 'timeout' | null`;
+- any other field or value is dropped, so a plugin that writes junk cannot inject text.
+
+Fields:
+
+| Field | Meaning (all times are `performance.now()` ms) |
+|---|---|
+| `earlyStartMs` | `early-core.js` started |
+| `workerReadyMs` | the early worker's first message (proves it started before `main.js` parsing) |
+| `readMs`, `compileMs` | XHR duration, compile duration (worker clock) |
+| `moduleAtMs` | the Module reached the page |
+| `wasmBytes` | bytes read |
+| `initWaitMs` | how long P12 waited |
+| `coreReadyMs` | the transport `init` resolved |
+| `domContentLoadedMs` | from the Navigation Timing entry |
+| `path`, `reason` | as above |
+
+**TV page → Diagnostics** gets one new line, text only:
+- `Startup: early compile (read 0.1 s, compile 18.7 s) · core ready 19.9 s · page ready 8.7 s`, or
+- `Startup: inline fallback (reason: xhr) · core ready 23.8 s · page ready 4.4 s`.
+
+Values are shown in seconds with one decimal, or `—` when missing.
+
+#### 10.2.4 Acceptance B3-1
+
+- **AC-EC1 (both engines, default §5 flags):**
+  - The app boots to the Board (guest) with no uncaught errors and no CSP violations.
+  - `startupInfo().path` is `'early'` or `'fallback'`. The tester records which one (PC Chromium may refuse the worker XHR of `file:`; both outcomes are valid here).
+  - If it is `fallback`, `reason` is set.
+  - The whole existing suite (`tests/run-all.mjs`, and `ENGINE=79`) stays green.
+- **AC-EC2 (early path on PC):** a dedicated suite launches with `--allow-file-access-from-files`. This flag is **only** for this suite and is recorded in `TEST_REPORT.md` as a scoped exception to §5. It asserts:
+  - `path === 'early'`, `reason === null`, and `workerReadyMs < domContentLoadedMs`;
+  - **exactly one compile:** the early worker calls `WebAssembly.compile` once; the core worker calls no compile and one `WebAssembly.instantiate` whose first argument is a `WebAssembly.Module`. Method: CDP `Target.setAutoAttach {autoAttach:true, waitForDebuggerOnStart:true, flatten:true}`, inject counters into each worker, then `Runtime.runIfWaitingForDebugger`. An equivalent CDP method is fine. This is a test-side hook only: no test hooks in product code.
+  - Chromium 108 is required. Chromium 79 (puppeteer 2.0) only if its CDP allows it; otherwise record `BLOCKED (tooling)` for 79.
+- **AC-EC3 (fallback robustness, with the AC-EC2 flag, Chromium 108):** each case boots to the Board with no uncaught error, and `startupInfo()` shows `path:'fallback'` with the right reason:
+  - (a) `enhanced-tv/core.wasm` deleted from a **copy** of the extracted app: `xhr`;
+  - (b) `core.wasm` truncated by 1 byte: `size`;
+  - (c) `core.wasm` replaced by the same number of random bytes: `compile`;
+  - (d) an init script makes the first `Worker` created (the early one) a stub that never posts: `timeout`. The core still initializes once, about 45 s after the transport `init` call, and the app does not hang.
+- **AC-EC4 (network):** the network capture shows the early worker made exactly one request, a `file:` URL ending in `/enhanced-tv/core.wasm`. No new hosts compared with beta.2. AC-R3 still holds.
+- **AC-EC5 (static):** every `check-build` assertion in §10.2.2 passes, and `tests/static` re-checks items 1–4 on the **extracted IPK**. AC-B2 is extended: the IPK contains `enhanced-tv/early-core.js` and `enhanced-tv/core.wasm`.
+- **AC-EC6 (diagnostics, both engines):** the TV page shows the Startup line. Its values match `startupInfo()`. Writing junk into `window.__etvEarly` (for example `path:'<img>'`, `compileMs:'x'`) shows `—`, never the junk.
+- **AC-EC7 (real TV, §10.5):** in the final source perf build, the median `profiles-shown` with early compile is **at least 3.0 s earlier** than `noEarlyCore` (prototype: −4.1 s), and at most 22.0 s. The median `core-ready` is also at least 3.0 s earlier. `path === 'early'` in every early run (fallback 0 of 5).
+  - If the gain is under 3.0 s, check first that `workerReadyMs` comes before the `main.js` parse, which is the key finding in §10.1.
+  - If it still fails, the developer and tester report to the PM with numbers. Nothing ships on assumptions.
+
+### 10.3 B3-2: Exit minimizes instead of closing
+
+**Behaviour (supersedes §3.1 step 7).** Back on the Board with nothing open opens this dialog:
+- Title: **"Leave Stremio Enhanced TV?"**
+- Body: **"The app stays ready in the background, so next time it opens right where you left off."**
+- Buttons: **Leave** | **Cancel**. Cancel is primary and has default focus (unchanged safety default). Back = Cancel.
+
+**Leave** (`src/ui/lifecycle.ts`, `leaveApp()`):
+1. `core.platform.minimize()` is called **synchronously in the same call stack as the trusted `keydown` or `click` that chose Leave**.
+   - Do not call it from the dialog's promise `.then`.
+   - `dialog()` gets an optional `onChoose(value)` callback, which `finish()` calls synchronously before it resolves.
+   - The developer also measures on the TV whether a call from the `.then` (a few microtasks later) would have worked, and records the answer in `DEVIATIONS.md` as information. The synchronous call is required either way.
+2. If `minimize()` returns `false` (no `deactivate` function, for example on PC): close as today. That is `window.close()`, then `platform.exit()` after 500 ms.
+3. If it returns `true`: set a 1000 ms timer. When it fires, fall back to step 2 only if **both** are true:
+   - `document.visibilityState === 'visible'`;
+   - no `visibilitychange` to `hidden` was seen since Leave.
+
+   If it falls back, log `lifecycle: minimize did not hide the app; closing` (no data).
+
+**`platform.minimize()`** (backend):
+- Calls `(webOSSystem || PalmSystem).deactivate()` if it is a function, and returns `true`. Otherwise it returns `false`.
+- It never throws.
+- It is **not** on the read-only facade (`window.EnhancedTV.core.platform` stays `{isWebOS, chromiumMajor}`).
+
+**Close completely:**
+- §3.6 "Exit app" is renamed **"Close app completely"** and stays where it is.
+- It shows a confirm:
+  - Title: **"Close Stremio Enhanced TV completely?"**
+  - Body: **"The next start takes longer. To leave and come back instantly, press Back on the Board instead."**
+  - Buttons: **Close** | **Cancel** (Cancel is the default; Back = Cancel).
+- Close does today's full close: `window.close()`, then `platform.exit()`. It never calls `minimize()`.
+- No setting is added, hidden or moved.
+
+**Relaunch (`webOSRelaunch`):**
+- **With a deep link:** unchanged (`handleDeepLink`, T11).
+- **Without one:**
+  - The route is not changed.
+  - If focus is on `body` or on something not navigable, focus returns to the element that had it before the app was hidden, if it is still connected and navigable. Otherwise the existing `settleFocus()` runs.
+  - The gate splash is not shown again.
+- The developer checks on the TV that relaunch brings the app to the foreground without `webOSSystem.activate()`, as measured in §10.1. Add `activate()` to the relaunch handler only if a TV run shows the page still hidden after relaunch. Record either way.
+
+**Resume refresh** (`src/ui/lifecycle.ts`):
+- **Trigger:** `visibilitychange` from `hidden` to `visible`, after the page was hidden for **at least 30 s**.
+- **Wait:** 1500 ms. If a `window` `focus` event fired in that time, stremio-web's own handler (`App.js` `onWindowFocus`) already refreshed, so do nothing.
+- **Otherwise:** dispatch, through `core.stremio.dispatch`, exactly the five actions `App.js` sends on focus, copied verbatim:
+  - `{action:'Ctx', args:{action:'PullAddonsFromAPI'}}`
+  - `{action:'Ctx', args:{action:'PullUserFromAPI', args:{}}}`
+  - `{action:'Ctx', args:{action:'SyncLibraryWithAPI'}}`
+  - `{action:'Ctx', args:{action:'PullNotifications'}}`
+  - `{action:'Ctx', args:{action:'RemoteConfig', args:{action:'Pull'}}}`
+- **Rate limit:** at most once per 60 s.
+- **What it does not do:** no catalog reload, no route change, no new setting.
+- **Why:** configuration happens on the web. Addons, settings and library changes made there show up when the user comes back to the TV.
+- Profile lock after a long background (`useProfileLock`, the user's synced lock timeout) stays Stremio's behaviour. If the picker comes back, B3-3 applies.
+- The tester records on the TV whether WAM fires `window` `focus` on resume. Both outcomes are covered by the rule above.
+
+**Acceptance B3-2.**
+- **AC-EX1 (both engines, PC, no `webOSSystem`):**
+  - Back on the Board shows the new title, body and buttons, with Cancel focused.
+  - Cancel and Back keep the app.
+  - Leave calls `window.close` (recorded by an init-script stub).
+  - AC-N3 is updated to these words.
+- **AC-EX2 (both engines, webOS emulation):** UA `Web0S`, plus an init-script `webOSSystem` whose `deactivate` stub records its calls and `window.event?.type`.
+  - (a) The stub sets `visibilityState` to `hidden` (getter override) and dispatches `visibilitychange`. Leave with OK: `deactivate` is called once, with event type `keydown`; `window.close` is not called within 3 s. The same holds with the Magic Remote path (click): event type `click`.
+  - (b) The stub does nothing. `window.close` is called 900–1500 ms after Leave.
+  - (c) There is no `deactivate` function. `window.close` is called at once.
+- **AC-EX3:** Settings → TV → "Close app completely" → the confirm → Close calls `window.close`, and `deactivate` is never called. Cancel keeps the app. All other TV page controls are still present and unchanged (no setting hidden).
+- **AC-EX4 (relaunch, emulation):**
+  - Note the route and the focused element, then fire `webOSRelaunch` with no detail: both are unchanged.
+  - With `{url:'stremio:///detail/movie/tt1254207'}` it goes to that route (unchanged behaviour).
+- **AC-EX5 (resume refresh, emulation):**
+  - Wrap `window.core.transport.dispatch` and shift `Date.now` in the page (test-side only).
+  - Hidden 31 s, then visible: the five actions are dispatched exactly once, after about 1.5 s.
+  - Again within 60 s: nothing is dispatched.
+  - Hidden 10 s: nothing is dispatched.
+  - Visible, followed by a synthetic `window` `focus` within 1.5 s: nothing from us. Stremio's own five dispatches are allowed.
+- **AC-EX6 (static/unit):** the facade exposes no `minimize`, `startupInfo` or `deactivate` (unit test on `makeReadOnlyFacade` keys). `enhanced-tv.js` contains `deactivate` only inside the platform module (static grep with context).
+- **AC-EX7 (real TV, §10.5 TV-2):**
+  - Back → Leave hides the app (`visibilityState` `hidden`, the app is still listed by `ares-launch --running`).
+  - `ares-launch` brings back **the same page instance**: a random marker set before Leave is still there, and `performance.timeOrigin` is unchanged.
+  - The route and focused element are the same, and the page is visible at most 3.0 s after the `ares-launch` command starts.
+  - The fallback close did not happen.
+
+### 10.4 B3-3: autofocus on the profile picker
+
+**Selectors.** The backend reads the hashed class names from the built `main.css` and adds them to the AC-B4 list in `check-build` (so a change fails the build):
+- `user-profiles-container-…`
+- the `Profile.less` classes `profile-…`, `selected-…`, `locked-…`
+- `code-modal-…`
+
+The frontend matches with `[class*="…"]` prefixes scoped inside the picker container, as elsewhere in `src/ui`. Note that `Profile.less`'s `selected-…` hash differs from the `selected-S7SeK` in §1.1.
+
+**Behaviour (frontend):**
+1. **Tiles are focus stops:**
+   - The tile selector is added to `FOCUSABLE` in `src/ui/dom.ts`. It is selector-based, like the other `tabindex=-1` Stremio controls, and React-owned attributes are not rewritten.
+   - OK activates a tile through the existing late `click()`, exactly once.
+   - Arrows move between tiles and to the Log out and Downloads buttons.
+2. **Picker focus:** when `[class*="user-profiles-container"]` becomes present and visible (on boot, and again any time it reappears, for example after a profile lock on resume), focus moves within **300 ms of its first visible frame**, but only if focus is not already inside it and no modal is open. The target is:
+   - the tile with a `selected-…` class and no `locked-…` class;
+   - else the first tile without `locked-…`;
+   - else the first tile.
+3. **No fighting the user:** once focus is inside the picker, the watcher never moves it again.
+4. **PIN screen:**
+   - When `PinCodeModal` (`[class*="code-modal"]`) opens and focus is not in one of its inputs within 300 ms (Stremio's own `autoFocus` may already have done it), focus goes to its first empty digit input.
+   - The remote's digit keys type into it (`keys.ts` already suppresses the 0–9 shortcuts while typing).
+   - Back closes the PIN screen (§3.1 step 3), and focus returns to the tile that opened it.
+5. **Picker closes** (unlocked, profile chosen): focus settles on the Board as after a route change (`settleFocus`, Board → first nav item). Focus is never left on `body`.
+6. **Boot settle without the 20 s limit:**
+   - `bootSettle` keeps trying until something navigable holds focus, with a 90 s cap.
+   - It is driven by the same observer as the picker watcher, not by a fixed 40 tries.
+   - This also covers the Board appearing after 20.8 s.
+7. The ring shows on the focused tile in D-pad mode. Magic Remote behaviour is unchanged.
+
+**Acceptance B3-3.**
+- **AC-PF1 (both engines, synthetic picker):** inject, outside `#app`, a picker DOM that uses the real hashed class names: a container, 3 tiles (the second has `selected-…`), Log out, plus a click recorder.
+  - Focus is on the second tile within 300 ms, with the ring.
+  - Without `selected-…` and with the first tile `locked-…`: focus is on the second tile.
+  - ←/→ move between tiles, ↓ reaches Log out, and OK on a tile fires its click exactly once.
+  - Moving focus, then letting 2 s pass: the watcher does not move it back.
+- **AC-PF2:** inject a `code-modal` with 4 inputs: the first input is focused within 300 ms. Typing digits fills it, and Back closes it with focus back on the opener tile.
+- **AC-PF3:** remove the picker: focus lands on a visible Board nav item, never on `body`.
+- **AC-PF4 (boot):** with the boot delayed (for example, the core init held back by the AC-EC3(d) stub for 45 s), the Board still gets focus when it appears, after more than 20.8 s.
+- **AC-PF5 (real account on PC, opt-in, both engines, SR rules):** after login, if the picker appears, the expected tile is focused without any key press (record which rule picked it, by index only). Then continue under SR-3 / SR-11.
+- **AC-PF6 (real TV, §10.5):**
+  - At `profiles-shown`, `document.activeElement` is a profile tile within 300 ms, and the first → press moves focus.
+  - With the configured profile (SR-11): the PIN screen has a focused digit input before any digit is sent. If it doesn't, that is an AC failure for B3-3 rule 4, and the PIN is **not** typed (SR-11).
+
+### 10.5 Performance and real-TV verification
+
+**Perf tooling (backend, `tools/perf/**`, `src/perf.ts`):**
+- **New marks:**
+  - `profiles-shown` (first visible frame of the picker);
+  - `profile-autofocus` (the first time focus is inside the picker);
+  - `pin-shown`;
+  - `early-core:worker-ready` and `early-core:module` (copied from `startupInfo()`);
+  - `resume:visible` and `resume:refresh`.
+  - `metricsOf` reports `profiles-shown`, `core-ready`, `board-interactive`, and, when a PIN was entered, `board-after-unlock` (`board-interactive` minus the moment the PIN was accepted), so automation time is not counted as startup.
+- **New variant:** `noEarlyCore: { noEarlyCore: true }`. It is read only by the perf build of `early-core.js`.
+- **`run-tv.mjs --scenario`:**
+  - `startup`: no keys at all. Waits for `profiles-shown` or `board-interactive` (180 s). Reads `perf()` and `startupInfo()`.
+  - `full`: `startup`, then, if the picker is shown and the configured profile is available, the SR-11 PIN flow, then Board → Details → streams with the existing read-only `boardToDetails`. Without the configured profile it stops at the picker with a clear "skipped: no configured profile" note. It never fails because of that.
+  - `resume`: TV-2 below.
+- **Logging:** the runner never logs CDP payloads. Results contain no URLs, titles, profile names or account data.
+- **Build:** the perf build goes to `dist-perf/` only (`node tools/perf/build.mjs`). **`dist/ipk` is never overwritten** by perf work.
+
+**Real-TV runs (tester; device `lgtv` via `node_modules/.bin/ares-*` or the `@webos-tools/cli` bins as `run-tv.mjs` does):**
+- **TV-1, startup A/B (AC-EC7):** final source perf build. `--scenario startup --variants baseline,noEarlyCore --runs 5 --warmup 1`. Report the medians and p90 of `profiles-shown`, `core-ready` and `domContentLoaded`, plus `path` per run. Then `--scenario full --variants baseline --runs 3` (configured profile, if present) for `board-after-unlock` and Details → streams.
+- **TV-2, exit → relaunch (AC-EX7):**
+  - Release-equivalent behaviour in the perf build.
+  - Keys are trusted CDP `Input.dispatchKeyEvent`: Back (461), then arrows to Leave, then Enter.
+  - Check hidden, wait 35 s, then `ares-launch` the app.
+  - Measure, check the same instance, route and focus, and that `resume:refresh` happened once.
+  - Repeat with Cancel (the app stays).
+  - **If CDP key events do not trigger `deactivate()`** (it may require a physical key): record it, then ask the user for the manual check T18. Do not work around it in product code.
+- **TV-3, picker autofocus (AC-PF6):** taken from the TV-1 runs (no extra keys), plus one `full` run with the configured profile.
+- **TV-4, release:**
+  - Build the release IPK (`npm run build`), install `dist/ipk/*.ipk`, and launch.
+  - Diagnostics shows `1.3.0-beta.3` and "Startup: early compile". Read this through CDP from the TV page text, or ask the user.
+  - **The TV ends on the release `dist/ipk` build in every case**, also after a failure.
+- **TV rules:**
+  - **If the app hangs** (no progress for 60 s, or the inspector stops answering), close it with `ares-launch --close` and report.
+  - **Never open, launch or close any other app on the TV**, including Home or YouTube.
+  - The TV's own Stremio session is the user's: **never log in or out on the TV** (SR-8 applies to PC browser runs only).
+
+**Manual checks (user, webOS 6 TV)**, added to §9.6:
+
+| ID | Check |
+|---|---|
+| T17 | Cold start: the profile picker appears noticeably sooner than with beta.2 (target about 21 s), and a profile is already highlighted. One OK enters it, and with a PIN the digit field is ready. |
+| T18 | On the Board, Back → "Leave Stremio Enhanced TV?" → Leave goes to the TV Home. Opening the app from the launcher shows the same screen within about 2 s. Do the same after opening another app and coming back. |
+| T19 | Settings → Enhanced → TV → "Close app completely" → Close. The next open is a full start. |
+| T20 | Diagnostics shows build `1.3.0-beta.3` and a "Startup: early compile" line. |
+
+### 10.6 Contract changes (B3-0, backend, committed first with stubs)
+
+In `src/core/types.ts`:
+
+```ts
+export interface StartupInfo {
+  path: 'early' | 'fallback' | null;
+  reason: 'unavailable' | 'xhr' | 'size' | 'compile' | 'timeout' | null;
+  earlyStartMs: number | null; workerReadyMs: number | null; readMs: number | null; compileMs: number | null;
+  moduleAtMs: number | null; wasmBytes: number | null; initWaitMs: number | null; coreReadyMs: number | null;
+  domContentLoadedMs: number | null;
+}
+// added to Platform:
+/** Calls webOSSystem/PalmSystem.deactivate() if present (must run inside a trusted key/click handler). true = called. Never throws. */
+minimize(): boolean;
+/** Frozen, whitelisted snapshot of the early-compile status and startup timings (SPEC 10.2.3). */
+startupInfo(): Readonly<StartupInfo>;
+```
+
+`exit()` keeps its meaning (full close). The facade does not change (SEC-3).
+
+### 10.7 Security points (security lead → `SECURITY_REVIEW.md` "Beta.3 review")
+
+1. **The early worker reads only a local app file.**
+   - The URL is derived from the document URL, with the query and hash stripped. Launch params, storage and plugins cannot steer it.
+   - The worker source is a fixed string with the URL embedded through `JSON.stringify`.
+   - No `importScripts`, `fetch`, `eval` or network.
+   - The `check-build` assertions back this up.
+2. **Integrity:** `core.wasm` is byte-identical to the inline copy and pinned by sha256 at build time. At runtime only its size is checked, because it lives in the app's own install directory with the same trust as `main.js`. Confirm that this is acceptable.
+3. **Module transfer:** the `WebAssembly.Module` goes worker → page → core worker by structured clone, and only P12 consumes it.
+   - A plugin cannot run before `early-core.js`; plugins load on `window load`.
+   - A plugin that replaces `window.__etvCoreModule` later cannot affect a decision already made.
+   - Confirm that nothing else reads `__etvCoreModule`, and that a non-Module value falls back (P13 checks `instanceof WebAssembly.Module`).
+4. **No new network.** AC-EC4 shows it. The CSP is unchanged (§10.0, with the justification there). Confirm that `blob:` workers inherit the page CSP on Chromium 79 and 108.
+5. **`deactivate()` cannot be abused:**
+   - `minimize` is not on the facade.
+   - It is only called from the Leave choice.
+   - Its worst case is that the app goes to the background, with no data exposure.
+   - Plugins could already call `webOSSystem.deactivate()` directly (full page access, §6.1). This is not a new capability.
+6. **Diagnostics:**
+   - `startupInfo()` whitelists and coerces values, and the TV page renders them as text.
+   - No URLs or account data are shown.
+7. **Resume refresh:** it sends only the five upstream actions that stremio-web already sends on every window focus. It reads and syncs; it does not create new writes. Confirm that it adds no new endpoint.
+8. **Test secrets:** SR-11 handling of the profile name and PIN (no logging, no artifacts, one attempt).
+
+### 10.8 Real-account rules for beta.3 (amend §9.5)
+
+- **SR-3, amended:** if the configured profile (SR-11) is available, the tester may select it. Otherwise SR-3 applies unchanged (the main profile only).
+- **SR-8, clarified:** applies to PC browser runs. On the TV, never log in or out (§10.5).
+- **SR-11 Configured profile (opt-in):**
+  - **Where the values come from:** `STREMIO_PROFILE_NAME` and `STREMIO_PROFILE_PIN`, read **only** through the existing opt-in `ETV_SECRETS_FILE` mechanism (the user keeps them in the same local secrets file as the account). They are held in memory only.
+  - **Never** print, log, commit or store them: not in argv, environment dumps, reports, results JSON, screenshots, traces or CDP logs. Reports call it **"the configured profile"**.
+  - **Missing values:** if either value is missing, skip the real-profile part with the clear message `skipped: no configured profile (ETV_SECRETS_FILE)`. That is not a failure.
+  - **Selecting the profile:**
+    - Read the tile texts into Node memory through CDP. Find the configured profile's index by exact match, then move to it with D-pad arrows only.
+    - Before pressing OK, confirm in memory that the focused tile's text matches.
+    - If no tile matches, stop the real-profile part and report "configured profile not found". No name goes in the report.
+  - **Entering the PIN:**
+    - Only after a PIN digit input is confirmed focused (B3-3 rule 4) within 2 s of `pin-shown`. Otherwise stop: never type digits while focus is on the picker, because digits there are Stremio shortcuts.
+    - Send the digits as trusted CDP key events (`Input.dispatchKeyEvent`, keyCode 48–57 with the matching `text`).
+  - **Wrong-PIN safety:**
+    - **At most one PIN attempt per run.**
+    - Accepted = the picker is gone and the Board renders within 15 s. Rejected = the PIN screen or picker is still there after 5 s, or an error shows.
+    - On a rejection, **stop the real-profile part for the rest of the invocation** (no further runs enter a PIN) and report "PIN rejected once; stopped". The profile must never be locked out.
+  - **Still read-only:**
+    - SR-2, SR-5 and SR-6 apply: no addon, settings or library changes, and no playback. Details → streams is focus-only, as in `boardToDetails`.
+    - Before and after each TV session, take a **digest snapshot computed in the page**: sha256 plus counts over the addon transport URLs in order, library ids with `_mtime`, and synced settings excluding Stremio's own bookkeeping field `profileLockLastActivity`, all read through `window.core.transport.getState('ctx')`. Only the digest and the counts leave the page. A difference is reported by field name and counts only.
+
+### 10.9 Work items and ownership
+
+Ownership follows §4.1. Backend and frontend never share a file. `DEVIATIONS.md` keeps its per-role sections.
+
+| ID | Role | What | Files owned |
+|---|---|---|---|
+| **B3-0** | Backend | §10.6 contract plus stubs, committed first | `src/core/types.ts`, `src/core/platform.ts` (stubs) |
+| **B3-1a** | Backend | `early-core.ts`, its build entry, the size define, label `1.3.0-beta.3` | `src/core/early-core.ts` (new), `tools/build-tv.mjs` |
+| **B3-1b** | Backend | P9 amendment, P12, P13, numeric patch order, generic JSON patches, count 8 | `patches/stremio-web/p9-index-html.patch`, `patches/stremio-web/p12-early-core-transport.patch` (new), `patches/stremio-web/p13-core-worker-module.json` (new), `tools/build-web.mjs` |
+| **B3-1c** | Backend | Ship `core.wasm` with its sha asserted, copy `early-core.js`, all §10.2.2 `check-build` assertions, the B3-3 class names in the AC-B4 list | `tools/assemble.mjs`, `tools/check-build.mjs`, `tools/core-check.mjs` (only if a helper is needed) |
+| **B3-1d** | Backend | `platform.startupInfo()` (whitelist/coerce) and `platform.minimize()` | `src/core/platform.ts` |
+| **B3-1e** | Frontend | Diagnostics "Startup" line | `src/ui/settings.ts` |
+| **B3-2** | Frontend | Leave dialog, synchronous minimize with the 1 s fallback, `onChoose` in `dialog()`, "Close app completely" with its confirm, relaunch focus restore, resume refresh | `src/ui/lifecycle.ts` (new), `src/ui/keys.ts` (`confirmExit`/`exitApp` move to lifecycle), `src/ui/overlays.ts` (`onChoose`), `src/ui/settings.ts` (button label and confirm), `src/ui/index.ts` (install lifecycle) |
+| **B3-3** | Frontend | Tile focus stops, picker and PIN watcher, picker-close settle, boot settle without the 20 s limit | `src/ui/dom.ts` (`FOCUSABLE`), `src/ui/keys.ts` (`bootSettle`/`settleFocus`), `src/ui/profiles.ts` (new, the watcher) |
+| **B3-4** | Backend | Perf marks, `noEarlyCore`, `run-tv --scenario startup/full/resume`, the SR-11 flow inside the runner, digest snapshot | `src/perf.ts`, `tools/perf/lib.mjs`, `tools/perf/run-tv.mjs`, `tools/perf/run-local.mjs` (only the new marks in its summary) |
+| **B3-5** | Backend + Frontend | `DEVIATIONS.md` entries, each in its own section. Backend: IPK +4.8 MB `core.wasm` (inline fallback kept), the AC-EC2 test flag, the microtask finding. Frontend: Leave = minimize, the "Close app completely" label, the boot settle cap | `DEVIATIONS.md` (own section only) |
+| **B3-6** | Tester | AC-EC1–EC6, AC-EX1–EX6, AC-PF1–PF5 on both engines (`node tests/run-all.mjs`, then `ENGINE=79`), new suites added to `SUITES` | `tests/e2e/beta3-early-core.mjs`, `tests/e2e/beta3-lifecycle.mjs`, `tests/e2e/beta3-profiles.mjs`, `tests/static/beta3.mjs`, `tests/unit/` (facade keys), `tests/run-all.mjs`, `TEST_REPORT.md` section "1.3.0-beta.3" |
+| **B3-7** | Tester | Real TV TV-1–TV-4, AC-EC7, AC-EX7, AC-PF6, SR-11. Restore `dist/ipk` at the end | results in `tools/perf/results/` (no account data), `TEST_REPORT.md` |
+| **B3-8** | Security lead | §10.7 | `SECURITY_REVIEW.md` "Beta.3 review" |
+
+**Order.**
+1. B3-0.
+2. B3-1a–d and B3-4 (backend) in parallel with B3-1e, B3-2 and B3-3 (frontend).
+3. First release build plus perf build. B3-6 starts.
+4. B3-7 once B3-6 is green on both engines.
+5. Loop until every AC passes or the PM accepts a documented exception.
+6. B3-8 reviews the final diff.
+7. The tester's final action on the TV is installing the release `dist/ipk`.
+
+### 10.10 Standing constraints (binding on everyone)
+
+- **Low-RAM machine: one heavy process at a time.** That means one of: webpack build, browser test, `wasm-opt`, Docker core build. If a process is killed for memory, **stop and report; don't restart it.**
+- **Never print secret values.** The real-account test is opt-in through `ETV_SECRETS_FILE`, read-only, under SR-1..SR-11.
+- **Never touch `Documents/stremio-enhanced-webos-public`, and never publish anything** (no push, no release, no upload).
+- **Commits go to this private repo only.** End every commit message with:
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- **The TV** (`lgtv`): if the app hangs, close it. Never open other apps. Always leave the release `dist/ipk` installed.
+- `dist-exp/` is the prototype, for reference only. Never ship from it, and never commit it.

@@ -6,7 +6,9 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.0-beta.2).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.0-beta.3).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+
+> **¿Vienes de la 1.3.0-beta.2?** En la beta.2, si salías con el botón Home del control y volvías a abrir la app desde la barra de apps, no pasaba nada (la app se quedaba escondida en segundo plano). La beta.3 lo corrige. Instala el nuevo IPK encima del anterior; tu sesión y tus ajustes se conservan.
 
 > **Cada quien pone lo suyo.** Esta app **no trae addons, ni fuentes, ni contenido, ni cuentas, ni claves de API**. Inicias sesión con tu propia cuenta de Stremio y usas tus propios addons y servicios. Lo que veas, y si es legal donde vives, es tu responsabilidad.
 
@@ -28,6 +30,10 @@
   - interfaz al 125%, pensada para TV (se puede ajustar en cada equipo);
   - reproducción con el reproductor nativo de webOS (WebOsVideo), con cambio de pista de audio y de subtítulos;
   - la barra y los menús del reproductor (audio, subtítulos, velocidad, opciones, episodios) funcionan con flechas, OK y Atrás.
+- **Arranque más rápido y regreso instantáneo:**
+  - el motor de Stremio se empieza a preparar desde el primer momento, en paralelo con el resto de la app: unos 4 s menos en un arranque en frío en webOS 6 (pantalla de perfiles a los ~21 s en vez de ~25 s, medido en un LG NANO85 de 2021);
+  - **"Leave" deja la app lista.** Atrás en la pantalla de inicio → *Leave* manda la app a segundo plano en vez de cerrarla. Al volver a abrirla aparece al instante, justo donde estabas. Lo que cambies en la web (addons, biblioteca) aparece al volver. *Settings → TV → Close app completely* sigue cerrándola del todo;
+  - la pantalla de perfiles y la del PIN quedan listas para el control de una vez.
 - **La app nunca se sale.** Ningún enlace, botón ni fuente abre el navegador del TV, otra app o una página web. Una fuente que solo es una página web muestra "This source opens a web page and can't play in the app"; los demás enlaces muestran su dirección y un código QR para abrirlos en el teléfono.
 - **Un solo IPK para webOS 6 en adelante** (webOS 6, 22, 23, 24, 25). El núcleo de Stremio (Rust → WASM) se recompila desde el código fuente sin `externref`, para que funcione en el Chromium 79 de webOS 6. En esos televisores los plugins se transpilan al cargarlos.
 
@@ -67,11 +73,14 @@ Necesitas un **TV LG con webOS 6.0 o superior** (modelos de 2021 en adelante) y 
 
 Inicia sesión con tu cuenta de Stremio (o úsala sin cuenta). Tus addons, tu biblioteca y "Continuar viendo" se sincronizan como siempre. Los ajustes de Enhanced están en **Settings**, en sus propias secciones.
 
+Para salir, presiona Atrás en la pantalla de inicio y elige **Leave**, o usa el botón Home del control: la app espera en segundo plano y vuelve al instante. El TV igual puede cerrarla si necesita memoria o tras apagarse del todo; en ese caso el siguiente arranque es en frío.
+
 ---
 
 ## Problemas conocidos
 
-- En la lista de apps del TV la versión aparece como `1.3.0` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.0-beta.2`.
+- En la lista de apps del TV la versión aparece como `1.3.0` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.0-beta.3`, y una línea *Startup* con los tiempos de arranque.
+- Un arranque en frío en webOS 6 sigue tardando unos 20 segundos. La mayor parte (~14,5 s) es el TV preparando el motor de Stremio, cosa que hace en cada arranque en frío: webOS 6 no guarda WebAssembly ya compilado. Salir con *Leave* o Home lo evita en la siguiente apertura.
 - Algunas pantallas necesitan un servidor de streaming o un mensaje especial del servidor (enlaces de descarga, algunos avisos) y no se pudieron probar de punta a punta.
 - El aviso de actualizaciones solo avisa que salió una versión nueva de Enhanced. La app no se actualiza sola: instala el nuevo IPK de este repo.
 

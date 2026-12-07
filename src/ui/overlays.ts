@@ -194,6 +194,11 @@ export interface DialogOptions<T> {
   /** element inside the body that gets initial focus instead of a button */
   focusEl?: () => HTMLElement | null;
   wide?: boolean;
+  /**
+   * Called synchronously, in the same call stack as the click / keydown / Back that chose the value, BEFORE the promise
+   * resolves. For actions that only work inside a trusted input event (webOS deactivate, SPEC 10.3).
+   */
+  onChoose?: (value: T) => void;
 }
 
 export function dialog<T>(o: DialogOptions<T>): Promise<T> {
@@ -205,6 +210,7 @@ export function dialog<T>(o: DialogOptions<T>): Promise<T> {
       if (done) return;
       done = true;
       remove();
+      if (o.onChoose) { try { o.onChoose(v); } catch { /* a callback must never break the dialog */ } }
       resolve(v);
     };
     const btns = o.buttons.map((b) => h('div', {

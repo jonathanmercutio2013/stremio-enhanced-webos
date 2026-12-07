@@ -922,3 +922,62 @@ Open items:
 - SR-9: addons, synced settings and getUser identical before and after in both runs. Library: 0 added, 0 removed, 1 item changed that the run never opened, in both runs (real playback on another device, as the coordinator confirmed via the API).
 
 Final verdict: no open bug on the final build. Open observations only: the event modal, player-error download link, subtitle/Options-menu downloads and a real QR scan could not be exercised without a streaming server or Stremio API payload; real TV checks (T13 to T16) remain manual.
+
+## 9. beta.3 (B3-6 / B3-7)
+
+Scope: backend 4a3b8de..664c2a7 and bd892b4, frontend 4e4e1ea and 970aec4. Final-build suites ran on the IPK with sha256 004c9741ad4d56af... (commit bd892b4). Backend later rebuilt dist/ipk (sha 3cec967e554c26f7..., SEC-B3 fixes); that build was NOT re-run by the Tester.
+
+Two process notes. (1) The first full run-all was killed by the host for low memory; from then on suites ran one at a time with a 1.5 GB RAM guard. (2) Another agent ran test suites on the same machine at the same time for part of the session; that produced two spurious Chromium 79 results (EBUSY on the shared tests/artifacts79 extract directory, and a 10/3 security-ui) that both pass cleanly in isolation. Lesson: run Chromium 79 suites only when no other test process is active.
+
+### 9.1 Suites on the final build (PASS / FAIL / BLOCKED)
+| Suite | Chromium 108 | Chromium 79 |
+|---|---|---|
+| static/beta3 (13 checks, incl. new AC-B3-BUG1, AC-B3-BUG5-src) | 13/0/0 | n/a (static) |
+| unit/beta3 | 5/0/0 | n/a |
+| beta3-lifecycle (30, incl. AC-EX4e, AC-EX7a/b) | 30/0/0 | 30/0/0 |
+| beta3-early-core (12, incl. AC-EC-perf-inert) | 12/0/0 | 12/0/0 (isolated rerun) |
+| beta3-profiles | 13/0/1 (PF5 opt-in) | 13/0/1 |
+| boot | 17/0/0 | 17/0/0 |
+| security-ui (e2e/security.mjs) | 13/0/0 | 13/0/0 (isolated rerun) |
+| player | 15/0/0 | 15/0/0 (see 9.4 for 11 repeats) |
+| modal-pointer | 4/0/0 | 4/0/0 |
+| beta2-sandbox | 29/0/0 | 29/0/0 |
+| beta2-player | 27/0/0 | 27/0/0 |
+| beta2-fixes | 5/0/0 | 5/0/0 |
+| beta2-gaps | 10/0/0 | 10/0/0 |
+| beta2-security | 7/0/0 | 7/0/0 |
+| beta2-nav | 20/5/0 | 20/5/0 |
+
+Earlier, on the pre-bd892b4 build: nav 26/26 and mods 27/27 on both engines; beta3-lifecycle then showed AC-EX4e failing on both engines (27 PASS / 1 FAIL), fixed by bd892b4 (30/30 now). The one beta2-sandbox failure seen once on Chromium 79 on the pre-bd892b4 build (AC-SB3b, IMDb button) is the network-metadata flake already recorded in section 8; it passed 29/29 on the final build.
+
+### 9.2 beta2-nav triage: not a regression
+beta2-nav gives 20 PASS / 5 FAIL on both engines, identical to the recorded beta.2 final baseline (section 8, 20/5 on both engines). The five failing records are always the same: AC-NAV-board (the Install DIV, whose parent link is the stop, BETA2-8), AC-NAV-discover (30-item list cap), AC-NAV-settings-interface and AC-NAV-enhanced-marketplace (disabled preview cards), AC-NAV-enhanced-about (hidden toggles). These are the audit-tool limits documented in 8.3. No new unreached stop appeared, so no bug is filed. The "3 FAIL" seen in the killed run was only its partial output.
+
+### 9.3 Product bugs
+| ID | Severity | Summary | Evidence | Status |
+|---|---|---|---|---|
+| B3-BUG-1 | low | perf code shipped (inert) in the release enhanced-tv.js | static note, then hard check AC-B3-BUG1 | fixed in bd892b4; AC-B3-BUG1 passes |
+| B3-BUG-2 | low (tooling) | window.core.transport undefined; runner digest read it | tests/tv/digest.mjs | fixed in bd892b4 |
+| B3-BUG-3 | low (tooling) | runner profile matcher compared the whole tile text; a labelled profile never matched | tests/tv/sr11.mjs matches the name element | fixed in bd892b4 |
+| B3-BUG-4 | low, defensive | a bare relaunch re-navigated to the stale launchParams link (platform.ts fell back to launchParams) | AC-EX4e failed on both engines (27/1). Real TV (webOS 6, from the coordinator): a bare ares-launch refreshes both detail and launchParams to {"displayAffinity":0}, so it does not reproduce on the device; the test stub is stricter | fixed in bd892b4 (link only from e.detail); AC-EX4e passes on both engines |
+| B3-BUG-5 | CRITICAL | with appinfo handlesRelaunch:true, a launcher reopen (Home or Leave, then the launcher) did nothing: nothing called webOSSystem.activate() on webOSRelaunch (detail {"storeCaller":"home"}) | found by the user by hand on the TV; ares-launch masks it because it foregrounds the window itself | fixed in bd892b4; AC-EX7a/b and AC-B3-BUG5-src added; the user then confirmed by hand on the TV: Home then launcher reopen and Leave then launcher reopen both return instantly to the same screen (Details kept) |
+
+Why the automation missed B3-BUG-5: every real-TV relaunch check (TV-2) used ares-launch, which itself brings the window forward, and the Chromium relaunch tests only checked route and focus after a synthetic webOSRelaunch event, with no assertion on foregrounding. Lesson: a relaunch on the TV must be tested from the real launcher (Home, then the app tile), not with ares-launch; and the emulation must assert that webOSSystem.activate() is called synchronously on every webOSRelaunch, which AC-EX7a/b now do.
+
+### 9.4 AC-N5b (player, Green key menu) on Chromium 79: intermittent flake, not a regression
+11 runs of the player suite on Chromium 79 on builds containing beta.3: 10 runs 15/15, 1 run 14/15 (AC-N5b: "Green key did not open any menu layer", an empty menu list). The failing run was on the final build while another agent was running tests on the same machine, so load is the likely cause. A regression would fail every run; 10 of 11 pass, and AC-N5b also passed on Chromium 108 on the final build. A beta.2 baseline build was not rebuilt (heavy, memory risk), so the baseline flake rate could not be measured directly. Conclusion: flaky (about 1 in 11), timing related, not caused by beta.3.
+
+### 9.5 Real TV (ares device lgtv, webOS 6)
+- TV-1, 5 runs per variant, medians (p90) in ms: coreReady early-core 19655 (20087) vs noEarlyCore 23803 (24268); profilesShown 20841 (21294) vs 24859 (25240). Early compile saves about 4.1 s to the picker.
+- TV-2 (automated, ares-launch): Leave then relaunch keeps the same instance, route and focus, at the picker and at the Board. Manual launcher check by the user (the one that matters, see B3-BUG-5): PASS after bd892b4.
+- TV-3 (real configured profile, SR-11, perf build of bd892b4, 3 runs, one PIN attempt each, nothing printed): all accepted; Board, Details and streams reached; state digest unchanged in every run. Medians: boardInteractive 29360 ms (24751 / 29360 / 29516), detailsReady 1190 ms, detailsStreams 2625 ms. Board after the last PIN digit: 6572, 1344, 6303 ms, median 6303 (bimodal: the Board waits on network data). An earlier run on the previous perf build gave board 24354, details 2728, streams 3969. The old boardAfterUnlock figure (about -50 ms) is a tooling artefact (the unlock is detected after the Board mark); boardAfterLastDigit replaces it.
+- SR-11: read-only, no addon, setting or library change, no playback, no login or logout; no profile name or PIN was printed or stored.
+- TV-4: a perf build was installed only for TV-3 (dist-perf/, dist/ipk untouched); afterwards the release IPK (sha 004c9741ad4d56af...) was reinstalled and launched, and verified: appinfo version 1.3.0, no perf API on the running page. The Diagnostics text line was not read. Installing the newest dist/ipk is left to the coordinator.
+
+### 9.6 Test notes
+- The early-core suite uses a scoped `--allow-file-access-from-files` (the worker reads core.wasm by XHR from file://).
+- Worker probe: the page wraps window.Worker, reads the blob source by sync XHR and prepends a prelude that records WebAssembly.compile, instantiate, new Module, XHR, fetch and importScripts (the test-side equivalent of CDP Target.setAutoAttach).
+- tests/tv/sr11.mjs enforces one PIN attempt per process (module flag; a second call returns skipped) (SEC-B3-5); tests/tv/diag-tiles.mjs no longer prints name lengths (SEC-B3-6).
+
+### 9.7 Verdict
+No open product bug on the tested build: B3-BUG-1..5 are fixed and verified, and B3-BUG-5 was also verified by the user on the real TV. Every suite is green on both engines except beta2-nav at its known 20/5 baseline and the opt-in PF5 (blocked). Caveat: the tested sha (004c9741...) is not the newest dist/ipk (3cec967e..., SEC-B3 fixes); a quick re-run of static/beta3, lifecycle and early-core on the newest build is advisable. Verdict: ready for security review.

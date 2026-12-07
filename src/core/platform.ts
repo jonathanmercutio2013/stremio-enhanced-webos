@@ -1,6 +1,6 @@
 // Platform shim (SPEC 1.7, 3, 4.6): webOS detection, launch params, luna bridge (window.webOS.service shim
 // compatible with LG's webOSTV.js request()), keyboard/pointer visibility, external browser, exit, device info.
-import type { Platform } from './types';
+import type { Platform, StartupInfo } from './types';
 import { EnhancedError } from './types';
 import { createLogger } from './log';
 
@@ -140,6 +140,33 @@ function linkFromParams(p: any): string | null {
   return null;
 }
 
+const NUM_FIELDS = ['earlyStartMs', 'workerReadyMs', 'readMs', 'compileMs', 'moduleAtMs', 'wasmBytes', 'initWaitMs', 'coreReadyMs'] as const;
+const PATHS = ['early', 'fallback'];
+const REASONS = ['unavailable', 'xhr', 'size', 'compile', 'timeout'];
+/** Finite, non-negative number -> integer; anything else (strings, NaN, objects) -> null. */
+function intOrNull(v: unknown): number | null {
+  return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.round(v) : null;
+}
+
+/** SPEC 10.2.3: frozen, whitelisted copy of window.__etvEarly (plugins can write to it; nothing but these fields and values gets out). */
+export function readStartupInfo(): Readonly<StartupInfo> {
+  const out: StartupInfo = { path: null, reason: null, earlyStartMs: null, workerReadyMs: null, readMs: null, compileMs: null,
+    moduleAtMs: null, wasmBytes: null, initWaitMs: null, coreReadyMs: null, domContentLoadedMs: null };
+  try {
+    const raw = w().__etvEarly;
+    if (raw && typeof raw === 'object') {
+      for (const k of NUM_FIELDS) out[k] = intOrNull(raw[k]);
+      if (PATHS.indexOf(raw.path) >= 0) out.path = raw.path;
+      if (REASONS.indexOf(raw.reason) >= 0) out.reason = raw.reason;
+    }
+  } catch { /* leave the nulls */ }
+  try {
+    const nav = (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])[0];
+    if (nav) out.domContentLoadedMs = nav.domContentLoadedEventStart > 0 ? intOrNull(nav.domContentLoadedEventStart) : null;
+  } catch { /* ignore */ }
+  return Object.freeze(out);
+}
+
 export function createPlatform(): Platform {
   const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
   const win = w();
@@ -165,8 +192,13 @@ export function createPlatform(): Platform {
     fire(ptrCbs, !!(d && d.visibility));
   });
   document.addEventListener('webOSRelaunch', (e: Event) => {
+    // B3-BUG-5: appinfo has handlesRelaunch:true, so webOS only fires this event on a launcher press and expects the app to
+    // bring itself forward. Nothing else does: activate() first, synchronously, before any link handling or callbacks.
+    try { const sys = w().webOSSystem || w().PalmSystem; if (sys && typeof sys.activate === 'function') sys.activate(); } catch { /* ignore */ }
     const d = (e as CustomEvent).detail;
-    const link = linkFromParams(d) || linkFromParams(launchParamsRaw());
+    // B3-BUG-4: a relaunch link comes only from the event detail. launchParams keeps the previous launch link, so using it as a
+    // fallback re-opened a stale deep link on a bare relaunch (the TV sends {displayAffinity:0} there, a link launch sends the link).
+    const link = d && typeof d === 'object' ? linkFromParams(d) : null;
     fire(relaunchCbs, link);
   });
 
@@ -187,6 +219,15 @@ export function createPlatform(): Platform {
     exit(): void {
       try { window.close(); } catch { /* ignore */ }
     },
+    minimize(): boolean {
+      // SPEC 10.3: only meaningful inside a trusted key/click handler (webOS ignores it otherwise). Never throws.
+      try {
+        const sys = w().webOSSystem || w().PalmSystem;
+        if (sys && typeof sys.deactivate === 'function') { sys.deactivate(); return true; }
+      } catch { /* treated as not minimized */ }
+      return false;
+    },
+    startupInfo: readStartupInfo,
     async deviceInfo() {
       const info: { modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string } = {};
       if (chromiumMajor !== null) info.chromium = String(chromiumMajor);

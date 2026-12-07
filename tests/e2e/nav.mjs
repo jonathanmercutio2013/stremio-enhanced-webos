@@ -271,7 +271,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
   await page.evaluate(() => localStorage.setItem('enhancedtv.aspectRatio', 'default'));
   return JSON.stringify(v);
 });
-await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), exit button -> exit prompt', async () => {
+await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
   assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.0/.test(diag), 'diag: ' + diag);
@@ -282,18 +282,22 @@ await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no
   await ok(page);
   const p2 = await page.evaluate(() => localStorage.getItem('enhancedtv.perfMode'));
   assert(p1 === 'false' && p2 === 'true', `perf toggle by OK: ${p1} -> ${p2}`);
+  eq(await page.evaluate(() => (document.getElementById('etv-exit-btn').textContent || '').trim()), 'Close app completely');
   await page.evaluate(() => document.getElementById('etv-exit-btn').focus());
   await ok(page);
-  assert(await modalOpen(page, 'etv-exit-confirm'), 'exit prompt not shown from Exit app button');
+  assert(await modalOpen(page, 'etv-close-confirm'), 'close confirm (etv-close-confirm) not shown from the Close app completely button');
+  assert(!(await modalOpen(page, 'etv-exit-confirm')), 'the Leave dialog must not open from Settings');
+  eq(await page.evaluate(() => document.querySelector('#etv-close-confirm .etv-modal-title').textContent), 'Close Stremio Enhanced TV completely?');
+  eq(await page.evaluate(() => (__etv.active().textContent || '').trim()), 'Cancel', 'default focus');
   await back(page); await page.waitForTimeout(250);
-  assert(!(await modalOpen(page, 'etv-exit-confirm')), 'Back should cancel exit prompt');
+  assert(!(await modalOpen(page, 'etv-close-confirm')), 'Back should cancel the close confirm');
   eq(await page.evaluate(() => window.__closeCalls), 0, 'window.close called by Cancel');
   await page.evaluate(() => document.getElementById('etv-open-streaming').focus());
   await ok(page);
   await page.waitForFunction(() => location.hash === '#/settings/streaming', null, { timeout: 5000 });
   return 'diag ok: ' + diag.replace(/\n/g, ' | ');
 });
-await s.check('AC-N2-act-about', 'About page: check-for-updates toggle + button work; external link asks for confirmation before leaving', async () => {
+await s.check('AC-N2-act-about', 'About page: check-for-updates toggle + button work; external link shows the in-app notice (beta.2 sandbox: no confirm, no window.open) and closes with Back', async () => {
   await openEnhancedPage('about');
   await page.evaluate(() => document.getElementById('checkforupdatesBtn').focus());
   await ok(page);
@@ -303,9 +307,12 @@ await s.check('AC-N2-act-about', 'About page: check-for-updates toggle + button 
   assert(!(await page.evaluate(() => !!document.querySelector('[data-etv-overlay="alert"]'))), 'Back did not close alert');
   await page.evaluate(() => document.querySelector('#enhanced [data-category="about"] a.etv-link').focus());
   await ok(page);
-  const ext = await page.evaluate(() => ({ open: !!document.getElementById('etv-external-link'), text: (document.getElementById('etv-external-link') || {}).textContent }));
-  assert(ext.open && /REVENGE977/.test(ext.text), 'external-link confirm not shown: ' + JSON.stringify(ext));
-  await back(page); await page.waitForTimeout(250);
+  await page.waitForFunction(() => !!document.getElementById('etv-notice-url') || !!document.getElementById('etv-notice-text'), null, { timeout: 4000 }).catch(() => {});
+  const ext = await page.evaluate(() => ({ notice: !!document.getElementById('etv-notice-ok'), confirm: !!document.getElementById('etv-external-link'), url: (document.getElementById('etv-notice-url') || {}).textContent || '', opens: (window.__nativeOpen || 0) }));
+  assert(ext.notice && !ext.confirm && /REVENGE977/.test(ext.url), 'in-app notice not shown (or an old confirm appeared): ' + JSON.stringify(ext));
+  eq(ext.opens, 0, 'native window.open reached');
+  await back(page); await page.waitForTimeout(300);
+  assert(!(await page.evaluate(() => !!document.getElementById('etv-notice-ok'))), 'Back did not close the notice');
   assert(page.url().startsWith('file:'), 'page navigated away');
   return 'update alert: ' + alertText.replace(/\s+/g, ' ').slice(0, 120);
 });
@@ -314,6 +321,9 @@ await s.check('AC-N2-act-about', 'About page: check-for-updates toggle + button 
 // Back key: 7-step order on real routes
 // ============================================================================================================
 await s.check('AC-N3-step2-3', 'Back order: Enhanced modal closes BEFORE a Stremio popup; then the popup; route unchanged', async () => {
+  // beta.3 diagnosis: a leftover Enhanced overlay (an earlier stale check left the external notice open) traps the D-pad. Fail loudly if one is open.
+  const left = await page.evaluate(() => Array.from(document.querySelectorAll('[data-etv-overlay]')).map((e) => e.getAttribute('data-etv-overlay') + '#' + e.id));
+  assert(left.length === 0, 'precondition: an Enhanced overlay is still open from an earlier check: ' + left.join(','));
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForTimeout(1500);
   // open Stremio profile menu popup by D-pad
@@ -405,14 +415,16 @@ await s.check('AC-N3-step6', 'Back on a non-home route goes back in history and 
   assert(presses === 1 && presses2 === 1, `Back needed ${presses} press(es) from Library (history.length ${hl1}, trail ${JSON.stringify(trail)}) and ${presses2} from a deep-linked Library (history.length ${hl}, trail ${JSON.stringify(trail2)}); the first Back(s) land on the redirect entries "#/library" / "#/library?sort=lastwatched" (Stremio Library re-redirects), so Back appears dead`);
   return `nav link: ${lib} -> ${presses} Back; deep link ${presses2} Back`;
 });
-await s.check('AC-N3-step7', 'Back on the Board opens the exit prompt: default focus Cancel; Back=Cancel keeps the app; OK on Cancel keeps it; Exit calls window.close', async () => {
+await s.check('AC-N3-step7', 'Back on the Board opens "Leave Stremio Enhanced TV?" (Leave | Cancel): default focus Cancel; Back=Cancel keeps the app; OK on Cancel keeps it; Leave without deactivate (PC) calls window.close', async () => {
   await page.evaluate(() => { location.hash = '#/'; });
   await page.waitForTimeout(1500);
   await page.evaluate(() => { if (__etv.active() && __etv.active() !== document.body) __etv.active().blur(); });
   await back(page); await page.waitForTimeout(400);
   assert(await modalOpen(page, 'etv-exit-confirm'), 'exit prompt not shown; state ' + JSON.stringify(await page.evaluate(() => ({ hash: location.hash, active: __etv.active().tagName + '.' + String(__etv.active().className).slice(0, 30), overlays: Array.from(document.querySelectorAll('.modals-container > *,[class*="portal-layer"],[class*="context-menu-container"],[class*="menu-layer"],[class*="side-drawer-layer"],[class*="label-container-"].active')).map((e) => e.className.slice(0, 40)) }))));
   const title = await page.evaluate(() => document.querySelector('#etv-exit-confirm .etv-modal-title').textContent);
-  eq(title, 'Exit Stremio Enhanced TV?');
+  eq(title, 'Leave Stremio Enhanced TV?');
+  eq(await page.evaluate(() => document.querySelector('#etv-exit-confirm .etv-modal-text, #etv-exit-confirm p').textContent.trim()), 'The app stays ready in the background, so next time it opens right where you left off.');
+  eq(await page.evaluate(() => Array.from(document.querySelectorAll('#etv-exit-confirm .etv-btn')).map((b) => b.textContent.trim())), ['Leave', 'Cancel']);
   const f = await page.evaluate(() => (__etv.active().textContent || '').trim());
   eq(f, 'Cancel', 'default focus');
   await shot(page, 'N3-exit-prompt');
@@ -422,14 +434,14 @@ await s.check('AC-N3-step7', 'Back on the Board opens the exit prompt: default f
   await back(page); await page.waitForTimeout(300);
   await ok(page); await page.waitForTimeout(300);
   assert(!(await modalOpen(page, 'etv-exit-confirm')) && (await page.evaluate(() => window.__closeCalls)) === 0, 'OK on Cancel exited');
-  // Exit
+  // Leave (no webOSSystem on PC: platform.minimize() is false, so it closes as before)
   await back(page); await page.waitForTimeout(300);
   await dpad(page, 'ArrowLeft', 1);
   const f2 = await page.evaluate(() => (__etv.active().textContent || '').trim());
-  eq(f2, 'Exit', 'ArrowLeft should focus Exit');
+  eq(f2, 'Leave', 'ArrowLeft should focus Leave');
   await ok(page); await page.waitForTimeout(800);
   const calls = await page.evaluate(() => window.__closeCalls);
-  assert(calls >= 1, 'window.close not called on Exit');
+  assert(calls >= 1, 'window.close not called on Leave');
   return `title ok, default focus Cancel, window.close calls=${calls}`;
 });
 await s.check('AC-N3-hardware-keys', 'Back also works as key "GoBack"/"BrowserBack" (no keyCode 461)', async () => {

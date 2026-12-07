@@ -1,10 +1,12 @@
 // Remote keys, the Back-key state machine (SPEC 3.1), D-pad / Magic Remote modes, focus management.
 // All key handling is ONE capture-phase keydown listener on window, installed before Stremio's scripts.
 import { activeEl, core, focusables, isEditable, isVisible, realTarget } from './dom';
-import { cancelTopOverlay, dialog, modalOpen, moveFocusIn, overlayOpen, topOverlay } from './overlays';
+import { cancelTopOverlay, modalOpen, moveFocusIn, overlayOpen, topOverlay } from './overlays';
 import { toggleEnhancedPanel, toggleStats } from './player';
 import { handlePlayerKey, installPlayerNav, playerBack, playerState, toggleMenuKey } from './playernav';
 import { isNavigable, moveFocus } from './spatnav';
+import { confirmExit } from './lifecycle';
+import { installProfiles } from './profiles';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
 const KEY = { ENTER: 13, BACK: 461, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, RW: 412, RED: 403, GREEN: 404, BLUE: 406, YELLOW: 405, CH_UP: 33, CH_DOWN: 34 };
@@ -60,28 +62,6 @@ function focusFirstInRoute(): void {
   }
   const first = focusables(root).filter(isNavigable)[0] || focusables(document).filter(isNavigable)[0];
   first?.focus({ preventScroll: true });
-}
-
-function exitApp(): void {
-  try { window.close(); } catch { /* ignore */ }
-  setTimeout(() => { try { core().platform.exit(); } catch { /* ignore */ } }, 500);
-}
-
-let exitDialogOpen = false;
-export function confirmExit(): void {
-  if (exitDialogOpen) return;
-  exitDialogOpen = true;
-  void dialog<'exit' | 'cancel'>({
-    id: 'exit-confirm',
-    title: 'Exit Stremio Enhanced TV?',
-    body: ['Press Exit to close the app, or Cancel to stay.'],
-    buttons: [{ label: 'Exit', value: 'exit' }, { label: 'Cancel', value: 'cancel', primary: true }],
-    cancelValue: 'cancel',
-    focusButton: 1,
-  }).then((v) => {
-    exitDialogOpen = false;
-    if (v === 'exit') exitApp();
-  });
 }
 
 /**
@@ -293,6 +273,13 @@ function onKeyDownLate(e: KeyboardEvent): void {
   }
 }
 
+/** If nothing useful is focused, focus the first focusable of the route (Board: its first nav item). Stremio's invisible file input does not count. */
+export function settleFocus(): void {
+  if (modalOpen() || (window as any).__ETV_UNSUPPORTED__ || inPlayer()) return;
+  const a = activeEl() as HTMLElement | null;
+  if (!a || a === document.body || !isNavigable(a)) focusFirstInRoute();
+}
+
 export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
@@ -326,22 +313,10 @@ export function installKeys(): void {
     }
   }, true);
 
-  // After a route change (and at boot), if nothing useful is focused, focus the first focusable of the route.
-  // Stremio focuses its invisible full-screen file input on the Board: that does not count.
-  const settleFocus = () => {
-    if (modalOpen() || (window as any).__ETV_UNSUPPORTED__ || inPlayer()) return;
-    const a = activeEl() as HTMLElement | null;
-    if (!a || a === document.body || !isNavigable(a)) focusFirstInRoute();
-  };
+  // After a route change: if nothing useful is focused, focus the first focusable of the route.
   window.addEventListener('hashchange', () => {
     [120, 450, 1000].forEach((ms) => setTimeout(settleFocus, ms));
   });
-  // Boot: the Board renders asynchronously; keep trying for a while, stop once something real has focus.
-  let tries = 0;
-  const bootSettle = () => {
-    settleFocus();
-    const a = activeEl() as HTMLElement | null;
-    if (++tries < 40 && (!a || a === document.body || !isNavigable(a))) setTimeout(bootSettle, 500);
-  };
-  setTimeout(bootSettle, 800);
+  // Boot, the profile picker and the PIN screen: profiles.ts (one observer, 90 s cap, never pulls focus back).
+  installProfiles(settleFocus);
 }

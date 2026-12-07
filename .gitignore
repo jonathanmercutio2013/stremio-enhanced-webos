@@ -24,3 +24,7 @@ Thumbs.db
 .work-core*/
 .work79/
 artifacts108-run.*
+dist-perf/
+
+# prototype (reference only, never committed)
+dist-exp/

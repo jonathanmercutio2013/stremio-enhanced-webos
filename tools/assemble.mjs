@@ -2,17 +2,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, WORK, WEB, DIST, APP_ID, log, fail, rmrf, copyDir } from './lib.mjs';
+import { ROOT, WORK, WEB, DIST, PERF_BUILD, APP_ID, log, fail, rmrf, copyDir } from './lib.mjs';
 import { generateNotices } from './notices.mjs';
+import { sha256 } from './core-check.mjs';
 
 const req = createRequire(import.meta.url);
 const LF = (text) => text.split('\r\n').join('\n');
 
 const webBuild = path.join(WEB, 'build');
-const tvJs = path.join(WORK, 'enhanced-tv', 'enhanced-tv.js');
+const tvJs = path.join(WORK, PERF_BUILD ? 'enhanced-tv-perf' : 'enhanced-tv', 'enhanced-tv.js');
+const earlyJs = path.join(WORK, PERF_BUILD ? 'enhanced-tv-perf' : 'enhanced-tv', 'early-core.js');
+const coreWasm = path.join(ROOT, '.work-core', 'core', 'stremio_core_web_bg.wasm');
 const gate = path.join(ROOT, 'src', 'boot', 'gate.js');
 const gateCaps = path.join(ROOT, 'tools', 'legacy', 'gate-capabilities.js');
-for (const f of [path.join(webBuild, 'index.html'), tvJs, gate, gateCaps]) {
+for (const f of [path.join(webBuild, 'index.html'), tvJs, earlyJs, coreWasm, gate, gateCaps]) {
   if (!fs.existsSync(f)) fail('missing input: ' + f + ' (run build:web and build:tv first)');
 }
 
@@ -35,6 +38,14 @@ fs.mkdirSync(path.join(app, 'enhanced-tv'), { recursive: true });
   fs.writeFileSync(path.join(app, 'enhanced-tv', 'gate.js'), g);
 }
 fs.copyFileSync(tvJs, path.join(app, 'enhanced-tv', 'enhanced-tv.js'));
+fs.copyFileSync(earlyJs, path.join(app, 'enhanced-tv', 'early-core.js'));
+// B3-1c: the core WASM as an app file for the early compile worker (SPEC 10.2.2); must be the pinned build
+{
+  const pinned = fs.readFileSync(path.join(ROOT, 'tools', 'core', 'expected-wasm.sha256'), 'utf8').trim().split(/\s+/)[0];
+  const wasmBuf = fs.readFileSync(coreWasm);
+  if (sha256(wasmBuf) !== pinned) fail('core.wasm sha256 ' + sha256(wasmBuf) + ' differs from tools/core/expected-wasm.sha256 (' + pinned + ')');
+  fs.writeFileSync(path.join(app, 'enhanced-tv', 'core.wasm'), wasmBuf);
+}
 
 // Legacy CSS transforms over the FINAL main.css (css-modules hash the class names, so this cannot run inside webpack):
 // flex gap, :focus-visible, scale, aspect-ratio, inset, dvh ... fallbacks gated by the html.etv-* classes set by gate.js.

@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { ROOT, WORK, WEB, COREJS, log, fail, run, pnpm, rmrf, copyDir, walk } from './lib.mjs';
 import { buildCore } from './build-core.mjs';
 import { diffAgainstNpm } from './core-check.mjs';
@@ -25,14 +26,18 @@ for (const f of walk(WEB, [], (n) => n === 'node_modules')) {
   }
 }
 
-// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11 (fail loudly)
-const patches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.patch')).sort();
-if (patches.length !== 7) fail('expected 7 patch files, found ' + patches.length);
+// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11,P12 in NUMERIC order (P12 sits on top of P5; a string sort puts p12 before p5)
+const pNum = (f) => { const m = /^p(\d+)/.exec(f); if (!m) fail('patch file without a P number: ' + f); return parseInt(m[1], 10); };
+const patches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.patch')).sort((x, y) => pNum(x) - pNum(y));
+if (patches.length !== 8) fail('expected 8 patch files, found ' + patches.length);
 for (const p of patches) {
   // normalize the patch's line endings into a temp copy (autocrlf checkouts)
   const tmp = path.join(WORK, p);
   fs.writeFileSync(tmp, LF(fs.readFileSync(path.join(PATCHES, p), 'utf8')));
-  run('git', ['-c', 'core.autocrlf=false', 'apply', '--whitespace=nowarn', '--unsafe-paths', '--directory=.', tmp], { cwd: WEB });
+  // -v lists every file it patched; a "Skipped patch" line means git applied nothing (e.g. a `diff --git` header): fail loudly
+  const g = spawnSync('git', ['-c', 'core.autocrlf=false', 'apply', '-v', '--whitespace=nowarn', '--unsafe-paths', '--directory=.', tmp], { cwd: WEB, encoding: 'utf8' });
+  if (g.status !== 0) fail('git apply ' + p + ' failed: ' + String(g.stderr || g.stdout).slice(0, 500));
+  if (/Skipped patch/.test(String(g.stdout) + String(g.stderr)) || !/Applied patch/.test(String(g.stdout) + String(g.stderr))) fail(p + ': git skipped the patch (nothing applied)');
   log('applied ' + p);
 }
 
@@ -61,6 +66,19 @@ log('P3 applied: browserslist chrome >= 79, core-js ' + COREJS);
 {
   const coreSrc = await buildCore();
   const coreDst = fs.realpathSync(path.join(WEB, 'node_modules', '@stremio', 'stremio-core-web'));
+  // A node_modules cache from a previous build already carries P13 in worker.js: undo exactly that change (and nothing
+  // else) so the byte-identical check below still compares the pristine file. P13 is applied again in step 4.
+  {
+    const p13 = JSON.parse(fs.readFileSync(path.join(PATCHES, 'p13-core-worker-module.json'), 'utf8'));
+    const wf = path.join(coreDst, 'worker.js');
+    const cur = LF(fs.readFileSync(wf, 'utf8'));
+    const pristine = LF(fs.readFileSync(path.join(coreSrc, 'worker.js'), 'utf8'));
+    if (cur !== pristine && cur === pristine.replace(p13.search, () => p13.replace)) {
+      fs.rmSync(wf);
+      fs.writeFileSync(wf, fs.readFileSync(path.join(coreSrc, 'worker.js')));
+      log('P13 undone in the cached worker.js before the core check');
+    }
+  }
   diffAgainstNpm(coreDst, coreSrc);
   for (const f of ['stremio_core_web.js', 'stremio_core_web_bg.wasm']) {
     fs.rmSync(path.join(coreDst, f), { force: true }); // unlink first: pnpm hardlinks its store
@@ -69,18 +87,24 @@ log('P3 applied: browserslist chrome >= 79, core-js ' + COREJS);
   log('rebuilt core copied over the npm core');
 }
 
-// 4. P6: loader string replace in node_modules (asserts exactly one match; unlink first because pnpm hardlinks the store)
-const p6 = JSON.parse(fs.readFileSync(path.join(PATCHES, 'p6-core-web-loader.json'), 'utf8'));
-const target = fs.realpathSync(path.join(WEB, p6.file));
-const src = LF(fs.readFileSync(target, 'utf8'));
-const matches = src.split(p6.search).length - 1;
-if (matches === 0 && src.split(p6.replace).length - 1 === 1) {
-  log('P6 already applied (node_modules cache from a previous build)');
-} else {
-  if (matches !== p6.expectMatches) fail('P6: expected ' + p6.expectMatches + ' match, found ' + matches);
-  fs.rmSync(target);
-  fs.writeFileSync(target, src.replace(p6.search, () => p6.replace));
-  log('P6 applied');
+// 4. JSON patches (P6, P13) in numeric order: string replace in node_modules, asserts expectMatches; unlinks first because
+// pnpm hardlinks its store; detects "already applied" (node_modules cache from a previous build)
+const jsonPatches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.json')).sort((x, y) => pNum(x) - pNum(y));
+if (jsonPatches.length !== 2) fail('expected 2 JSON patch files, found ' + jsonPatches.length);
+for (const f of jsonPatches) {
+  const label = f.split('-')[0].toUpperCase();
+  const jp = JSON.parse(fs.readFileSync(path.join(PATCHES, f), 'utf8'));
+  const target = fs.realpathSync(path.join(WEB, jp.file));
+  const src = LF(fs.readFileSync(target, 'utf8'));
+  const matches = src.split(jp.search).length - 1;
+  if (matches === 0 && src.split(jp.replace).length - 1 === 1) {
+    log(label + ' already applied (node_modules cache from a previous build)');
+  } else {
+    if (matches !== jp.expectMatches) fail(label + ': expected ' + jp.expectMatches + ' match, found ' + matches);
+    fs.rmSync(target);
+    fs.writeFileSync(target, src.replace(jp.search, () => jp.replace));
+    log(label + ' applied');
+  }
 }
 
 // 5. two-pass webpack
@@ -103,10 +127,11 @@ if (!fs.existsSync(html)) fail('no build/index.html');
 const h = fs.readFileSync(html, 'utf8');
 for (const bad of ['cast_sender', 'appleid', 'manifest.json']) if (h.includes(bad)) fail('index.html still references ' + bad);
 if (/<script[^>]+src="https?:/.test(h)) fail('index.html has a remote script');
-if (!h.includes('Content-Security-Policy') || !h.includes('enhanced-tv/gate.js') || !h.includes('enhanced-tv/enhanced-tv.js')) fail('index.html lacks CSP/gate/enhanced-tv');
+if (!h.includes('Content-Security-Policy') || !h.includes('enhanced-tv/gate.js') || !h.includes('enhanced-tv/early-core.js') || !h.includes('enhanced-tv/enhanced-tv.js')) fail('index.html lacks CSP/gate/enhanced-tv');
 const mainJs = path.join(build, 'stremio-web-6.1.3', 'scripts', 'main.js');
 if (!fs.existsSync(mainJs)) fail('missing main.js');
 const mj = fs.readFileSync(mainJs, 'utf8');
 if (!mj.includes('createObjectURL')) fail('main.js does not start the core worker from a Blob');
+if (!mj.includes('__etvCoreModule')) fail('main.js lacks the P12 early-core transport (__etvCoreModule)');
 const sha = crypto.createHash('sha256').update(mj).digest('hex').slice(0, 12);
 log('build-web OK (main.js ' + (mj.length / 1048576).toFixed(1) + ' MiB, sha ' + sha + ')');

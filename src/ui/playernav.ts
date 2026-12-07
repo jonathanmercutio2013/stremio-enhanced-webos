@@ -3,6 +3,7 @@
 //   S0 controls hidden, no menu    S1 controls visible, focus not on a player stop
 //   S2 focus on a player stop      S3 a player menu or popup is open (focus stays inside it)
 // Stops are found by selector; React-owned attributes are never rewritten (only a missing tabindex is added).
+import { flag } from '../perf';
 import { activeEl } from './dom';
 import { pickTarget } from './spatnav';
 import { synthEscape, synthKey } from './synth';
@@ -313,6 +314,6 @@ function tick(): void {
 }
 
 export function installPlayerNav(): void {
-  setInterval(tick, 120);
+  if (!flag('noSpatnavPoll')) setInterval(tick, 120);
   window.addEventListener('hashchange', () => { lastMenus = []; openers = []; });
 }

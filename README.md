@@ -6,7 +6,9 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.0-beta.2).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.0-beta.3).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+
+> **Upgrading from 1.3.0-beta.2?** In beta.2, leaving the app with the remote's Home button and then opening it again from the launcher did nothing (the app stayed hidden in the background). beta.3 fixes it. Install the new IPK over the old one; your login and settings stay.
 
 > **Bring your own everything.** This app contains **no addons, no streams, no content, no accounts and no API keys**. You sign in with your own Stremio account and use your own addons and services. What you watch, and whether it is legal where you live, is your responsibility.
 
@@ -28,6 +30,10 @@
   - a 125% interface scale suited to a TV (adjustable per device);
   - playback on the native webOS media pipeline (WebOsVideo), with audio and subtitle track switching;
   - the player's bar and menus (audio, subtitles, speed, options, episodes) work with the D-pad, OK and Back.
+- **Faster start, instant return:**
+  - the Stremio core starts compiling in the very first moment, in parallel with the rest of the app: about 4 s faster from a cold start on webOS 6 (profile screen at ~21 s instead of ~25 s, measured on a 2021 LG NANO85);
+  - **Leave keeps the app ready.** Back on the home screen → *Leave* sends the app to the background instead of closing it. Opening it again is instant and you land exactly where you were. Changes you make on the web (addons, library) show up when you come back. *Settings → TV → Close app completely* still does a full close;
+  - the profile picker and the PIN screen get remote focus right away.
 - **The app never leaves itself.** No link, button or source opens the TV browser, another app or a web page. A source that is only a web page shows "This source opens a web page and can't play in the app"; other links show their address and a QR code so you can open them on your phone.
 - **One IPK for webOS 6 and newer** (webOS 6, 22, 23, 24, 25). The Stremio core (Rust → WASM) is rebuilt from source without `externref`, so it runs on webOS 6's Chromium 79. Plugins are transpiled on the fly there.
 
@@ -67,11 +73,14 @@ You need an **LG TV with webOS 6.0 or newer** (2021 models onward) and an LG dev
 
 Sign in with your Stremio account (or use it without one). Your addons, library and Continue Watching sync as usual. Enhanced's settings are in **Settings**, in its own sections.
 
+To leave, press Back on the home screen and choose **Leave**, or press the remote's Home button: the app waits in the background and reopens instantly. The TV may still close it when it needs memory or after a full power-off; the next start is then a cold start.
+
 ---
 
 ## Known issues
 
-- The app version shows as `1.3.0` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.0-beta.2`.
+- The app version shows as `1.3.0` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.0-beta.3`, and a *Startup* line with the start-up timings.
+- A cold start on webOS 6 still takes about 20 seconds. Most of it (~14.5 s) is the TV compiling the Stremio core, which it does on every cold start: webOS 6 doesn't cache compiled WebAssembly. Leaving with *Leave* or Home avoids it on the next open.
 - A few screens need a streaming server or a special server message (download links, some event popups) and could not be tested end to end.
 - The update check only tells you about a new Enhanced release. The app can't update itself: install a new IPK from this repo.
 

@@ -1,0 +1,7 @@
+{
+  "description": "P13: the core worker initializes the WASM from the WebAssembly.Module compiled early by enhanced-tv/early-core.js (passed by P12 as init's wasmModule), instead of compiling the inline copy. A non-Module value falls back to the inline WASM. Object form of module_or_path avoids wasm-bindgen's deprecated-parameters warning. The build asserts exactly one match.",
+  "file": "node_modules/@stremio/stremio-core-web/worker.js",
+  "search": "return initialize_api(require('./stremio_core_web_bg.wasm'));",
+  "replace": "return initialize_api(_ref.wasmModule instanceof WebAssembly.Module ? { module_or_path: _ref.wasmModule } : require('./stremio_core_web_bg.wasm'));",
+  "expectMatches": 1
+}
