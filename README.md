@@ -6,8 +6,10 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.1-beta.5).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.2-beta.6).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.6:** a TV-style profile picker: big round avatars, a gold ring around the profile you are on, and a hint for the remote and the Magic Remote at the bottom. Install it over your current version: your login and settings stay. Homebrew Channel offers it as an update.
+>
 > **beta.5:** PIN screens show an on-screen number pad (0-9, Delete, Clear) instead of the TV's full keyboard; the remote's number keys work too. Install it over your current version: your login and settings stay.
 >
 > **Installed beta.4?** beta.4 (online for a few hours) used a different app ID, so it was installed as a second app next to the original one. beta.5 goes back to the original ID: uninstall the beta.4 app and install beta.5, which updates your original app.
@@ -36,6 +38,7 @@
   - the Stremio core starts compiling in the very first moment, in parallel with the rest of the app: about 4 s faster from a cold start on webOS 6 (profile screen at ~21 s instead of ~25 s, measured on a 2021 LG NANO85);
   - **Leave keeps the app ready.** Back on the home screen → *Leave* sends the app to the background instead of closing it. Opening it again is instant and you land exactly where you were. Changes you make on the web (addons, library) show up when you come back. *Settings → TV → Close app completely* still does a full close;
   - the profile picker and the PIN screen get remote focus right away;
+  - **TV-style profile picker:** big round avatars; the profile you are on gets a gold ring (arrows move it, the Magic Remote shows it on the profile you point at), and a line at the bottom explains the arrows, OK and the Magic Remote, in Spanish or English following Stremio's language;
   - **PIN number pad:** profile PINs (the PIN screen and Settings → profile security) are typed on an on-screen 0-9 pad, never with the full keyboard. The remote's number keys and Backspace work as well.
 - **The app never leaves itself.** No link, button or source opens the TV browser, another app or a web page. A source that is only a web page shows "This source opens a web page and can't play in the app"; other links show their address and a QR code so you can open them on your phone.
 - **One IPK for webOS 6 and newer** (webOS 6, 22, 23, 24, 25). The Stremio core (Rust → WASM) is rebuilt from source without `externref`, so it runs on webOS 6's Chromium 79. Plugins are transpiled on the fly there.
@@ -65,7 +68,7 @@ You need an **LG TV with webOS 6.0 or newer** (2021 models onward) and an LG dev
      ```sh
      ares-setup-device -a lgtv -i "username=prisoner" -i "host=TV_IP" -i "port=9922"
      ares-novacom --device lgtv --getkey          # asks for the passphrase
-     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.1_all.ipk
+     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.2_all.ipk
      ```
    - **Windows, from a clone of this repo:** after `npm install`, run `install-on-tv.cmd` (English) or `instalar-en-tv.cmd` (Spanish). It asks for the IP and the passphrase, then installs and opens the app.
    - **[Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)** (no PC needed after setup, and it installs updates): in Homebrew Channel open **Settings**, go to *Repositories* → **Add repository** and enter
@@ -84,7 +87,7 @@ To leave, press Back on the home screen and choose **Leave**, or press the remot
 
 ## Known issues
 
-- The app version shows as `1.3.1` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.1-beta.5`, and a *Startup* line with the start-up timings.
+- The app version shows as `1.3.2` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.2-beta.6`, and a *Startup* line with the start-up timings.
 - A cold start on webOS 6 still takes about 20 seconds. Most of it (~14.5 s) is the TV compiling the Stremio core, which it does on every cold start: webOS 6 doesn't cache compiled WebAssembly. Leaving with *Leave* or Home avoids it on the next open.
 - A few screens need a streaming server or a special server message (download links, some event popups) and could not be tested end to end.
 - The update check only tells you about a new Enhanced release. The app can't update itself: install a new IPK from this repo.

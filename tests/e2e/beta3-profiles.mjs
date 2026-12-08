@@ -26,7 +26,11 @@ async function waitFocus(max = 1500) {
 const ring = (pg) => pg.evaluate(() => {
   const a = window.__etv.active(); if (!a || a === document.body) return null;
   const cs = getComputedStyle(a);
-  return { outline: cs.outlineStyle + ' ' + cs.outlineWidth, dpad: document.documentElement.classList.contains('etv-dpad') };
+  // beta.6: a profile tile shows its ring as a circle around the avatar (avatar-wrapper::before), not as an outline
+  const aw = a.querySelector('[class*="avatar-wrapper-"]');
+  const be = aw ? getComputedStyle(aw, '::before') : null;
+  const circle = be && be.borderTopStyle === 'solid' && parseFloat(be.borderTopWidth) >= 3 ? 'circle ' + be.borderTopWidth + ' ' + be.borderTopColor : null;
+  return { outline: circle || (cs.outlineStyle + ' ' + cs.outlineWidth), dpad: document.documentElement.classList.contains('etv-dpad') };
 });
 async function fresh(tiles) {
   await removePicker(page); await removePin(page);
@@ -44,7 +48,7 @@ await s.check('AC-PF1a', `(${ENGINE}) picker appears (second tile selected): foc
   await page.keyboard.press('Shift'); // a key switches the app to D-pad mode (class etv-dpad) for the ring check
   await sleep(page, 150);
   const rg = await ring(page);
-  assert(rg && /solid [2-9]px|solid \d\dpx|double/.test(rg.outline) && rg.dpad, 'no ring: ' + JSON.stringify(rg));
+  assert(rg && /solid [2-9]px|solid \d\dpx|double|^circle/.test(rg.outline) && rg.dpad, 'no ring: ' + JSON.stringify(rg));
   await shot(page, `PF1-${ENGINE}`);
   return `tile 1 in ${r.ms} ms, ring ${rg.outline}`;
 });
@@ -151,9 +155,9 @@ await s.check('AC-PF2c', `(${ENGINE}) Back closes the PIN screen and focus retur
   await dpad(page, 'ArrowRight'); eq(await tileIndexFocused(page), 2);
   await page.evaluate(({ cls }) => {
     // tile click opens the PIN screen; Escape closes it (ModalDialog onCloseRequest)
-    const tile = Array.from(document.querySelectorAll('#test-picker-host div div div'))[2];
+    const tile = document.querySelectorAll('#test-picker-host .' + cls.tile)[2]; // by class: the synthetic picker has the real nesting since beta.6
     tile.addEventListener('click', () => {
-      const mc = document.getElementById('test-modals') || (() => { const m = document.createElement('div'); m.id = 'test-modals'; m.className = 'modals-container'; m.style.cssText = 'position:fixed;inset:0;z-index:10'; document.body.appendChild(m); return m; })();
+      const mc = document.getElementById('test-modals') || (() => { const m = document.createElement('div'); m.id = 'test-modals'; m.className = 'modals-container'; m.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:10'; document.body.appendChild(m); return m; })();
       const m = document.createElement('div'); m.id = 'test-pin'; m.className = cls.code; m.style.cssText = 'position:absolute;left:600px;top:300px;width:700px;height:400px;background:#222';
       const i = document.createElement('input'); i.type = 'text'; i.id = 'test-pin-0'; i.style.cssText = 'font-size:40px'; m.appendChild(i); mc.appendChild(m);
       m.addEventListener('keydown', (e) => { if (e.key === 'Escape') m.remove(); });

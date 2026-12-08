@@ -173,7 +173,15 @@ export function pickerClasses(appDir) {
   const selected = one(/\.profile-[\w-]{5}\.(selected-[\w-]+)/, 'selected');
   const locked = one(/\.profile-[\w-]{5}\.(locked-[\w-]+)/, 'locked');
   const code = one(/\.(code-modal-[\w-]+)/, 'code-modal');
-  return { container, tile, selected, locked, code };
+  // beta.6: the tile's inner markup (Profile.tsx) and the picker's content column (UserProfiles.tsx), for the styled picker
+  const avatarWrapper = one(/\.profile-[\w-]{5} \.(avatar-wrapper-[\w-]+)\{/, 'avatar-wrapper');
+  const avatar = one(/\.profile-[\w-]{5} \.(avatar-[\w-]{5})\{/, 'avatar');
+  const tileContent = one(/\.profile-[\w-]{5} \.(content-[\w-]+) \.header-/, 'tile content');
+  const header = one(/\.profile-[\w-]{5} \.content-[\w-]+ \.(header-[\w-]+)/, 'header');
+  const label = one(/\.profile-[\w-]{5} \.content-[\w-]+ \.(label-[\w-]+)/, 'label');
+  const content = one(/\.user-profiles-container-[\w-]+ \.(content-[\w-]+)\{/, 'picker content');
+  const wrapper = one(/\.user-profiles-container-[\w-]+ \.content-[\w-]+ \.(profiles-wrapper-[\w-]+)/, 'profiles-wrapper');
+  return { container, tile, selected, locked, code, avatarWrapper, avatar, tileContent, header, label, content, wrapper };
 }
 
 /** Injects a picker OUTSIDE #app. tiles: [{selected, locked, name}] . Returns nothing; clicks are recorded in window.__tileClicks. */
@@ -181,21 +189,29 @@ export const injectPicker = (page, { cls, tiles }) => page.evaluate(({ cls, tile
   window.__tileClicks = window.__tileClicks || [];
   const host = document.createElement('div');
   host.id = 'test-picker-host';
-  host.style.cssText = 'position:fixed;inset:0;z-index:5;background:#101010;';
+  host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:5;background:#101010;'; // no inset: Chromium 79
   const c = document.createElement('div'); c.className = cls.container;
-  c.style.cssText = 'display:flex;flex-direction:column;align-items:center;padding-top:200px;width:100%;height:100%';
-  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:40px;';
+  c.style.cssText = 'width:100%;height:100%';
+  // UserProfiles.tsx: container > content (title, profiles-wrapper, actions); Profile.tsx: tile > avatar-wrapper > avatar, content > header [+ label]
+  const content = document.createElement('div'); content.className = cls.content;
+  const title = document.createElement('div'); title.textContent = 'Switch profile'; title.style.cssText = 'font-size:2.5rem;margin-bottom:4rem;'; content.appendChild(title);
+  const row = document.createElement('div'); row.className = cls.wrapper; row.style.cssText = 'display:flex;';
+  const hue = ['#e8508a', '#3cc6d0', '#7b5bf5', '#f59e3c'];
   tiles.forEach((t, i) => {
     const d = document.createElement('div');
     d.className = cls.tile + (t.selected ? ' ' + cls.selected : '') + (t.locked ? ' ' + cls.locked : '');
-    d.style.cssText = 'width:220px;height:260px;background:#333;color:#fff;font-size:30px;';
-    d.textContent = 'T' + i;
+    const aw = document.createElement('div'); aw.className = cls.avatarWrapper;
+    const av = document.createElement('div'); av.className = cls.avatar; av.style.background = hue[i % hue.length]; aw.appendChild(av);
+    const tc = document.createElement('div'); tc.className = cls.tileContent;
+    const hd = document.createElement('div'); hd.className = cls.header; hd.textContent = 'T' + i; tc.appendChild(hd);
+    if (t.label) { const lb = document.createElement('div'); lb.className = cls.label; lb.setAttribute('data-test-label', ''); lb.style.display = 'none'; tc.appendChild(lb); }
+    d.appendChild(aw); d.appendChild(tc);
     d.addEventListener('click', () => window.__tileClicks.push(i));
     row.appendChild(d);
   });
-  const lo = document.createElement('button'); lo.id = 'test-logout'; lo.textContent = 'Log out'; lo.style.cssText = 'margin-top:60px;font-size:30px;';
+  const lo = document.createElement('button'); lo.id = 'test-logout'; lo.textContent = 'Log out'; lo.style.cssText = 'font-size:1.2rem;padding:1rem 2.5rem;border-radius:4rem;';
   lo.addEventListener('click', () => window.__tileClicks.push('logout'));
-  c.appendChild(row); c.appendChild(lo); host.appendChild(c); document.body.appendChild(host);
+  content.appendChild(row); content.appendChild(lo); c.appendChild(content); host.appendChild(c); document.body.appendChild(host);
   const app = document.getElementById('app'); if (app) app.style.display = 'none'; // the real picker replaces the Board, it does not sit on top of it
 }, { cls, tiles });
 

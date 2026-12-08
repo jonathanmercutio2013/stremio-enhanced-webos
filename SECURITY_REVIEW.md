@@ -563,3 +563,14 @@ Scope: the app ID change (beta.4) and its revert (beta.5), the on-screen PIN pad
 - **Secrets.** The secret scan finds no values from the local secrets file in the repo or the IPK. The only hits are the public GitHub username (repository URLs) and the common 4-letter word noted before, found in upstream code.
 
 **PASS.** No new finding.
+
+## Beta.6 review
+
+Scope: the profile picker styling (`TV_CSS` in `src/ui/styles.ts`), the picker's remote hint (`src/ui/profiles.ts`), the version bump to 1.3.2 and the regenerated Homebrew files.
+
+- **Picker styling.** CSS only: sizes, a `::before` ring around the avatar and `overflow: visible` on the tile and its avatar wrapper. No selector depends on profile data; the hashed class names are guarded by `tools/check-build.mjs`. Locked profiles never get the highlight.
+- **Remote hint.** One `<div>` with fixed text (Spanish or English), set through `textContent`, never `innerHTML`. To choose the language it reads only `settings.interfaceLanguage` from Stremio's `profile` entry in localStorage, then `navigator.language`. It reads no names, PINs or tokens, and stores, logs or sends nothing.
+- **Focus behaviour.** Unchanged: the same autofocus rules as beta.3 (the selected profile if not locked, else the first unlocked). The click on a tile is still Stremio's own handler.
+- **Secrets.** The secret scan finds no values from the local secrets file in the repo or the IPK (see TEST_REPORT §12).
+
+**PASS.** No new finding.

@@ -169,6 +169,24 @@ html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
 .etv-pinpad.etv-pinpad-small { grid-template-columns: repeat(3, 3.4rem); grid-gap: 0.6rem; gap: 0.6rem; margin-top: 1rem; }
 .etv-pinpad.etv-pinpad-small .etv-pinkey { width: 3.4rem; height: 3.4rem; font-size: 1.3rem; }
 .etv-pinpad.etv-pinpad-small .etv-pinkey-fn { font-size: 0.85rem; }
+/* ---- profile picker (beta.6): big round avatars, a ring around the focused one (gap, then a gold ring), a remote hint ----
+   Hashed Profile.less / UserProfiles.less names, guarded by tools/check-build.mjs. The ring is a ::before circle, not an outline:
+   Chromium 79 draws outlines as rectangles. Stremio sets overflow:hidden on every element, so the tile and the avatar wrapper
+   get overflow:visible or the ring is clipped to a square. Hover shows it in pointer (Magic Remote) mode. */
+.user-profiles-container-llpXq .profile-CVQEQ { width: 19rem; padding: 1.5rem 1rem; opacity: 0.8; overflow: visible; outline: none !important; box-shadow: none !important; }
+.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz { margin-bottom: 1.8rem; overflow: visible; transition: transform 0.15s ease-out; }
+.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz::before { content: ""; position: absolute; top: -0.7rem; left: -0.7rem; right: -0.7rem; bottom: -0.7rem; border-radius: 50%; border: 0.15rem solid rgba(255, 255, 255, 0.22); pointer-events: none; }
+.user-profiles-container-llpXq .profile-CVQEQ .avatar-o1eb2 { width: 14rem; height: 14rem; border-radius: 50%; border: 0; overflow: hidden; font-size: 5rem; }
+.user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .header-RQ7al { font-size: 1.8rem; font-weight: 600; }
+.user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .label-xRSMw { color: #f5b43c; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.user-profiles-container-llpXq .profile-CVQEQ.locked-bfLPw { opacity: 0.3; }
+html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus,
+html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover { opacity: 1; outline: none !important; box-shadow: none !important; }
+html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avatar-wrapper-RF9tz,
+html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz { transform: scale(1.06); }
+html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avatar-wrapper-RF9tz::before,
+html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz::before { border: 0.35rem solid #f5b43c; box-shadow: 0 0 1.6rem rgba(245, 180, 60, 0.5); }
+.etv-picker-hint { margin-top: 3rem; font-size: 1.15rem; line-height: 1.5; text-align: center; color: var(--foreground-color-primary, #fff); opacity: 0.8; }
 `;
 
 /** Enhanced settings pages. Ported from upstream settingsStyles.ts and resized for the TV. */

@@ -25,7 +25,7 @@ await s.check('AC-B1', 'npm run build produced the IPK (existing artifact inspec
 
 await s.check('AC-B2a', 'IPK contains appinfo.json with the SPEC 3.7 fields', () => {
   const got = JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8'));
-  const want = { id: APP_ID, version: '1.3.1', vendor: 'Unofficial community build', type: 'web', main: 'index.html', title: 'Stremio Enhanced TV (unofficial)', icon: 'icon.png', largeIcon: 'largeIcon.png', iconColor: '#14202e', resolution: '1920x1080', disableBackHistoryAPI: true, handlesRelaunch: true, transparent: false };
+  const want = { id: APP_ID, version: '1.3.2', vendor: 'Unofficial community build', type: 'web', main: 'index.html', title: 'Stremio Enhanced TV (unofficial)', icon: 'icon.png', largeIcon: 'largeIcon.png', iconColor: '#14202e', resolution: '1920x1080', disableBackHistoryAPI: true, handlesRelaunch: true, transparent: false };
   eq(got, want);
   return 'appinfo.json equals SPEC 3.7';
 });

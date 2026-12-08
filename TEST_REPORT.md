@@ -1018,3 +1018,44 @@ Real TV (webOS 6), installed over the existing app:
   - The 5 FAILs are the unchanged beta2-nav audit-tool baseline (20/5, see 8.3 and 9).
   - The 2 BLOCKED are the opt-in AC-PF5 and AC-R3b, as before.
 - Verdict: no open product bug. Ready to publish.
+
+## 12. beta.6 (TV-style profile picker)
+
+Changes:
+- **Picker styling** (`TV_CSS` in `src/ui/styles.ts`):
+  - avatars 14rem round, about 10% of the screen width at the TV's 125% scale;
+  - the focused profile gets a gold ring (`::before` circle, 0.35rem, soft glow) and a 6% scale; the others keep a thin neutral ring;
+  - Magic Remote: hover shows the ring; locked profiles never get it;
+  - the tile and the avatar wrapper get `overflow: visible`, because Stremio's global `overflow: hidden` clipped the ring to a square on the first try;
+  - the new hashed class names are guarded in `tools/check-build.mjs` (20 names).
+- **Remote hint** (`src/ui/profiles.ts`): one line under the picker explains the arrows, OK and the Magic Remote. It follows Stremio's interface language (`profile.settings.interfaceLanguage`), then the TV's (`navigator.language`): Spanish or English.
+  - The first build showed English on the TV: a stray control character in the language regex. Fixed, and covered by PK6.
+- **Version.** The appinfo version becomes 1.3.2, with build label `1.3.2-beta.6`, so Homebrew Channel sees an update.
+
+New suite `e2e/beta6-picker.mjs`, PK1..PK6 plus no-errors. It uses a synthetic picker with Profile.tsx / UserProfiles.tsx markup and the real class names from main.css:
+- **PK1.** Avatars are 14rem round.
+- **PK2.** D-pad: gold ring of at least 4 px on the focused tile, no rectangular outline, no clipping; the other tiles keep a thin neutral ring.
+- **PK3.** The arrows move the ring.
+- **PK4.** Magic Remote: hover shows the ring; a locked tile never gets it.
+- **PK5.** The hint appears once, at the end of the content column, below Log out.
+- **PK6.** Language order: es-ES UI on an English TV gives Spanish; no UI language with es-CO gives Spanish; eng UI with es-CO gives English; en-US gives English.
+
+Result: 7/7 on both Chromium 79 and 108.
+
+The synthetic picker in `tests/lib/beta3.mjs` now has the real nesting. AC-PF1a accepts the circle ring, and AC-PF2c finds the tile by class; its first Chromium 79 run failed on the old DOM-path selector, a test issue. After the fix, beta3-profiles gives 13/13 plus 1 opt-in BLOCKED on Chromium 79.
+
+Real TV (webOS 6, 4K panel, innerWidth 1920, dpr 2), installed over the existing app; the login and profiles were kept:
+- Avatars are 196 px (208 px on the focused one, scaled).
+- The focused profile shows a 4.9 px gold ring and is not clipped.
+- The hint shows in Spanish (Stremio UI es-ES, TV es-CO).
+- The owner checked the screen on the TV and approved it.
+
+Full run (`node run-all.mjs`, 27 suites) on the final IPK `io.unofficial.stremioenhancedtv_1.3.2_all.ipk`, sha256 `21106a93c3eb93aadf1de0360627ae61146593fe430aca51e31b2aa39cef066a`:
+- Chromium 79: PASS 403, FAIL 6, BLOCKED 2. The sixth failure was AC-PF2c, the selector issue above; it passes on the rerun.
+- Chromium 108: PASS 404, FAIL 5, BLOCKED 2.
+- The 5 FAILs are the unchanged beta2-nav audit-tool baseline (20/5, see 8.3 and 9).
+- The 2 BLOCKED are the opt-in AC-PF5 and AC-R3b.
+
+Secret scan (repo, dist, IPK): no value from the local secrets file. The only hits are the public GitHub username (20 occurrences, all inside repository URLs) and the common 4-letter word found in code.
+
+Verdict: no open product bug. Ready to publish.

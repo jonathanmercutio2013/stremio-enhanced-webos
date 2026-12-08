@@ -1,4 +1,4 @@
-// Profile picker autofocus, PIN screen focus and the boot focus settle (SPEC 10.4, B3-3).
+// Profile picker autofocus, PIN screen focus and the boot focus settle (SPEC 10.4, B3-3), plus the picker's remote hint (beta.6).
 // One MutationObserver (plus a short poll while something is waiting for its first frame) drives all three.
 // Rule for all of them: never pull focus back once the user (or the app) has put it somewhere navigable.
 import { TILE_SEL, activeEl, isVisible } from './dom';
@@ -18,6 +18,33 @@ function visiblePicker(): HTMLElement | null {
 function visiblePin(): HTMLElement | null {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(PIN_SEL))) if (isVisible(el)) return el;
   return null;
+}
+
+const HINT_CLASS = 'etv-picker-hint';
+const HINT_ES = 'Usa las flechas del control para elegir un perfil y OK para entrar. Con el Magic Remote, apunta y haz clic.';
+const HINT_EN = 'Use the arrow keys to choose a profile and OK to enter. With the Magic Remote, point and click.';
+
+/** Spanish when Stremio's interface language is Spanish (profile.settings.interfaceLanguage, e.g. es-ES), else when the TV's is. */
+function hintSpanish(): boolean {
+  const es = (l: unknown): boolean => typeof l === 'string' && /^(es|spa)([-_]|$)/i.test(l);
+  try {
+    const p = JSON.parse(localStorage.getItem('profile') || 'null');
+    const ui = p && p.settings && p.settings.interfaceLanguage;
+    if (typeof ui === 'string' && ui) return es(ui);
+  } catch { /* ignore */ }
+  return es(navigator.language || '');
+}
+
+/** Remote hint under the picker (beta.6). Appended after React's own children of the content column, which React leaves alone. */
+function ensureHint(picker: HTMLElement): void {
+  if (picker.querySelector('.' + HINT_CLASS)) return;
+  const content = Array.from(picker.children).find((c) => /(^|\s)content-/.test(c.getAttribute('class') || '')) as HTMLElement | undefined;
+  if (!content) return;
+  const d = document.createElement('div');
+  d.className = HINT_CLASS;
+  d.setAttribute('aria-hidden', 'true');
+  d.textContent = hintSpanish() ? HINT_ES : HINT_EN;
+  content.appendChild(d);
 }
 
 const hasClass = (el: Element, part: string): boolean => (el.getAttribute('class') || '').indexOf(part) >= 0;
@@ -52,6 +79,7 @@ export function installProfiles(settleFocus: () => void): void {
     const picker = visiblePicker();
     if (picker) {
       wasPicker = true;
+      ensureHint(picker);
       // Tiles are plain divs: give them a tabindex so they can hold focus. React does not own that attribute.
       const tiles = Array.from(picker.querySelectorAll<HTMLElement>(TILE_SEL)).filter((t) => isVisible(t));
       for (const t of tiles) if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
