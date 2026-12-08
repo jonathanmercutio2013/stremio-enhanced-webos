@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const APP_ID = 'io.unofficial.stremioenhancedtv';
+export const APP_ID = 'io.github.jonathanmercutio2013.stremioenhancedtv';
 export const PERF_DIST = path.join(ROOT, 'dist-perf');
 export const PERF_IPK = path.join(PERF_DIST, 'ipk', APP_ID + '_1.3.0_all.ipk');
 export const FLAGS_KEY = 'etv.perf.flags';

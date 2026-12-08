@@ -316,7 +316,7 @@ function errorResponse(e) {
 }
 
 /** Handlers: (payload) -> Promise<response>. Never rejects. */
-var APP_ID = 'io.unofficial.stremioenhancedtv';
+var APP_ID = 'io.github.jonathanmercutio2013.stremioenhancedtv';
 
 /**
  * Caller check (SEC-7). The service methods are public (the web app reaches them over the public bus), so any app on the
@@ -336,7 +336,7 @@ function createHandlers(deps) {
   var fetcher = createFetcher(deps);
   return {
     ping: function () {
-      return Promise.resolve({ returnValue: true, service: 'io.unofficial.stremioenhancedtv.service', version: '1.3.0' });
+      return Promise.resolve({ returnValue: true, service: 'io.github.jonathanmercutio2013.stremioenhancedtv.service', version: '1.3.0' });
     },
     fetchText: function (payload) {
       var url = payload && payload.url;

@@ -6,9 +6,11 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.0-beta.3).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.0-beta.4).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
-> **Upgrading from 1.3.0-beta.2?** In beta.2, leaving the app with the remote's Home button and then opening it again from the launcher did nothing (the app stayed hidden in the background). beta.3 fixes it. Install the new IPK over the old one; your login and settings stay.
+> **Upgrading from beta.3 or earlier? Read this first.** From beta.4 the app has a new ID, `io.github.jonathanmercutio2013.stremioenhancedtv` (the webOS Homebrew repository requires an ID tied to the publisher's GitHub account). Your TV sees it as a different app, so the old *Stremio Enhanced TV (unofficial)* stays installed next to it and gets no more updates. Install beta.4, sign in once with your Stremio account, check it works, then uninstall the old one. Your addons and library come back from your account; Enhanced settings, themes and plugins must be set up again.
+>
+> beta.4 has the same features as beta.3 (faster start, Leave instead of Exit, instant return from the launcher).
 
 > **Bring your own everything.** This app contains **no addons, no streams, no content, no accounts and no API keys**. You sign in with your own Stremio account and use your own addons and services. What you watch, and whether it is legal where you live, is your responsibility.
 
@@ -62,10 +64,10 @@ You need an **LG TV with webOS 6.0 or newer** (2021 models onward) and an LG dev
      ```sh
      ares-setup-device -a lgtv -i "username=prisoner" -i "host=TV_IP" -i "port=9922"
      ares-novacom --device lgtv --getkey          # asks for the passphrase
-     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.0_all.ipk
+     ares-install --device lgtv io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk
      ```
    - **Windows, from a clone of this repo:** after `npm install`, run `install-on-tv.cmd` (English) or `instalar-en-tv.cmd` (Spanish). It asks for the IP and the passphrase, then installs and opens the app.
-   - **Rooted TVs** with [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) can install the IPK too.
+   - **[Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel):** the app has been submitted to the webOS Homebrew repository and is waiting for review. Once it is accepted it will show up in Homebrew Channel, which can also install updates. Until then, any of the options above works, and Homebrew Channel can install the IPK file directly.
 
 > **Developer Mode expires.** The Developer Mode app shows the remaining session time. Extend it from that app before it runs out, or the TV removes sideloaded apps. The webOS Dev Manager can also extend it.
 
@@ -79,7 +81,7 @@ To leave, press Back on the home screen and choose **Leave**, or press the remot
 
 ## Known issues
 
-- The app version shows as `1.3.0` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.0-beta.3`, and a *Startup* line with the start-up timings.
+- The app version shows as `1.3.0` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.0-beta.4`, and a *Startup* line with the start-up timings.
 - A cold start on webOS 6 still takes about 20 seconds. Most of it (~14.5 s) is the TV compiling the Stremio core, which it does on every cold start: webOS 6 doesn't cache compiled WebAssembly. Leaving with *Leave* or Home avoids it on the next open.
 - A few screens need a streaming server or a special server message (download links, some event popups) and could not be tested end to end.
 - The update check only tells you about a new Enhanced release. The app can't update itself: install a new IPK from this repo.

@@ -199,8 +199,8 @@ await s.check('SEC-6', 'service: IPv6 is an allow-list (2000::/3) and the missin
 });
 
 await s.check('SEC-7', 'service: only our own app id may call it when webOS reports the caller', () => {
-  const ok = [{}, { applicationID: '' }, { applicationID: 'io.unofficial.stremioenhancedtv' }, { applicationID: 'io.unofficial.stremioenhancedtv 123' }, { applicationID: 'io.unofficial.stremioenhancedtv-4242' }, { sender: 'com.webos.service.webappmanager' }];
-  const no = [{ applicationID: 'com.other.app' }, { applicationID: 'io.unofficial.stremioenhancedtv.evil' }, { applicationID: 'evil.io.unofficial.stremioenhancedtv' }];
+  const ok = [{}, { applicationID: '' }, { applicationID: 'io.github.jonathanmercutio2013.stremioenhancedtv' }, { applicationID: 'io.github.jonathanmercutio2013.stremioenhancedtv 123' }, { applicationID: 'io.github.jonathanmercutio2013.stremioenhancedtv-4242' }, { sender: 'com.webos.service.webappmanager' }];
+  const no = [{ applicationID: 'com.other.app' }, { applicationID: 'io.github.jonathanmercutio2013.stremioenhancedtv.evil' }, { applicationID: 'evil.io.github.jonathanmercutio2013.stremioenhancedtv' }];
   assert(ok.every((m) => fetcher.isCallerAllowed(m)), 'own app refused');
   assert(no.every((m) => !fetcher.isCallerAllowed(m)), 'foreign app accepted');
   return 'own id/absent field allowed; other app ids refused';

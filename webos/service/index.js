@@ -3,7 +3,7 @@
 var Service = require('webos-service');
 var fetcher = require('./fetcher');
 
-var SERVICE_ID = 'io.unofficial.stremioenhancedtv.service';
+var SERVICE_ID = 'io.github.jonathanmercutio2013.stremioenhancedtv.service';
 var service = new Service(SERVICE_ID);
 var handlers = fetcher.createHandlers();
 

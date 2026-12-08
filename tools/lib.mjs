@@ -10,7 +10,7 @@ export const WEB = path.join(WORK, 'stremio-web');
 // ETV_PERF=1 builds into dist-perf/ (never touches dist/)
 export const PERF_BUILD = process.env.ETV_PERF === '1';
 export const DIST = path.join(ROOT, PERF_BUILD ? 'dist-perf' : 'dist');
-export const APP_ID = 'io.unofficial.stremioenhancedtv';
+export const APP_ID = 'io.github.jonathanmercutio2013.stremioenhancedtv';
 export const PNPM = 'pnpm@11.8.0';
 export const COREJS = '3.49.0';
 

@@ -6,9 +6,11 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.0-beta.3).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.0-beta.4).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
-> **¿Vienes de la 1.3.0-beta.2?** En la beta.2, si salías con el botón Home del control y volvías a abrir la app desde la barra de apps, no pasaba nada (la app se quedaba escondida en segundo plano). La beta.3 lo corrige. Instala el nuevo IPK encima del anterior; tu sesión y tus ajustes se conservan.
+> **¿Vienes de la beta.3 o anterior? Lee esto primero.** Desde la beta.4 la app tiene un identificador nuevo, `io.github.jonathanmercutio2013.stremioenhancedtv` (el repositorio de webOS Homebrew exige un identificador ligado a la cuenta de GitHub de quien la publica). Tu TV la ve como una app distinta: la vieja *Stremio Enhanced TV (unofficial)* sigue instalada al lado y ya no recibe actualizaciones. Instala la beta.4, inicia sesión una vez con tu cuenta de Stremio, comprueba que funciona y luego desinstala la vieja. Tus addons y tu biblioteca vuelven desde tu cuenta; los ajustes de Enhanced, los temas y los plugins hay que configurarlos otra vez.
+>
+> La beta.4 trae lo mismo que la beta.3 (arranque más rápido, Leave en vez de Exit, regreso instantáneo desde la barra de apps).
 
 > **Cada quien pone lo suyo.** Esta app **no trae addons, ni fuentes, ni contenido, ni cuentas, ni claves de API**. Inicias sesión con tu propia cuenta de Stremio y usas tus propios addons y servicios. Lo que veas, y si es legal donde vives, es tu responsabilidad.
 
@@ -62,10 +64,10 @@ Necesitas un **TV LG con webOS 6.0 o superior** (modelos de 2021 en adelante) y 
      ```sh
      ares-setup-device -a lgtv -i "username=prisoner" -i "host=IP_DEL_TV" -i "port=9922"
      ares-novacom --device lgtv --getkey          # pide la passphrase
-     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.0_all.ipk
+     ares-install --device lgtv io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk
      ```
    - **Windows, desde un clon de este repo:** después de `npm install`, ejecuta `instalar-en-tv.cmd`. Pide la IP y la passphrase, instala la app y la abre.
-   - **Televisores con root** y [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel) también pueden instalar el IPK.
+   - **[Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel):** la app fue enviada al repositorio de webOS Homebrew y está en revisión. Cuando la acepten aparecerá en Homebrew Channel, que además puede instalar las actualizaciones. Mientras tanto sirve cualquiera de las opciones de arriba, y Homebrew Channel también puede instalar el archivo IPK directamente.
 
 > **El Modo Desarrollador vence.** La app Developer Mode muestra el tiempo que le queda a la sesión. Extiéndelo desde esa app antes de que se acabe; si no, el TV borra las apps instaladas así. El webOS Dev Manager también puede extenderlo.
 
@@ -79,7 +81,7 @@ Para salir, presiona Atrás en la pantalla de inicio y elige **Leave**, o usa el
 
 ## Problemas conocidos
 
-- En la lista de apps del TV la versión aparece como `1.3.0` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.0-beta.3`, y una línea *Startup* con los tiempos de arranque.
+- En la lista de apps del TV la versión aparece como `1.3.0` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.0-beta.4`, y una línea *Startup* con los tiempos de arranque.
 - Un arranque en frío en webOS 6 sigue tardando unos 20 segundos. La mayor parte (~14,5 s) es el TV preparando el motor de Stremio, cosa que hace en cada arranque en frío: webOS 6 no guarda WebAssembly ya compilado. Salir con *Leave* o Home lo evita en la siguiente apertura.
 - Algunas pantallas necesitan un servidor de streaming o un mensaje especial del servidor (enlaces de descarga, algunos avisos) y no se pudieron probar de punta a punta.
 - El aviso de actualizaciones solo avisa que salió una versión nueva de Enhanced. La app no se actualiza sola: instala el nuevo IPK de este repo.

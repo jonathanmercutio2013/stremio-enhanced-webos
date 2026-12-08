@@ -270,7 +270,7 @@ const FAKE_BRIDGE = `
   window.PalmServiceBridge = function () { var self = this; this.onservicecallback = null;
     this.call = function (uri, payload) { window.__lunaCalls.push({ uri: String(uri), payload: String(payload) }); };
     this.cancel = function () {}; };
-  window.PalmSystem = window.PalmSystem || { identifier: 'io.unofficial.stremioenhancedtv', launchParams: '{}', platformBack: function () { window.__platformBack = (window.__platformBack || 0) + 1; }, activate: function () {}, deactivate: function () {}, setWindowProperty: function () {}, addBannerMessage: function () {}, show: function () {}, hide: function () {}, keyboardShow: function () {}, keyboardHide: function () {} };
+  window.PalmSystem = window.PalmSystem || { identifier: 'io.github.jonathanmercutio2013.stremioenhancedtv', launchParams: '{}', platformBack: function () { window.__platformBack = (window.__platformBack || 0) + 1; }, activate: function () {}, deactivate: function () {}, setWindowProperty: function () {}, addBannerMessage: function () {}, show: function () {}, hide: function () {}, keyboardShow: function () {}, keyboardHide: function () {} };
   ${SCALE1}
 `;
 await suiteFor('webos', { userAgent: WEBOS_UA, initScript: FAKE_BRIDGE }, async ({ page, col }) => {

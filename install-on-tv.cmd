@@ -6,7 +6,7 @@ setlocal
 cd /d "%~dp0"
 set "BIN=%~dp0node_modules\.bin"
 if not exist "%BIN%\ares-install.cmd" (echo The ares CLI is missing: run "npm install" in this folder first. & pause & exit /b 1)
-set "IPK=%~dp0dist\ipk\io.unofficial.stremioenhancedtv_1.3.0_all.ipk"
+set "IPK=%~dp0dist\ipk\io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk"
 if not "%~1"=="" set "IPK=%~f1"
 if not exist "%IPK%" (echo Package not found: %IPK% & echo Put the IPK from Releases in dist\ipk, or pass its path: install-on-tv.cmd path\to\file.ipk & pause & exit /b 1)
 
@@ -26,7 +26,7 @@ echo Installing...
 call "%BIN%\ares-install.cmd" --device lgtv "%IPK%"
 if errorlevel 1 (echo The install failed. & pause & exit /b 1)
 
-call "%BIN%\ares-launch.cmd" --device lgtv io.unofficial.stremioenhancedtv
+call "%BIN%\ares-launch.cmd" --device lgtv io.github.jonathanmercutio2013.stremioenhancedtv
 echo.
 echo Done: Stremio Enhanced TV is installed and open on the TV.
 pause

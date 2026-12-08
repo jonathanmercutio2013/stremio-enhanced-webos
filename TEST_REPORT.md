@@ -981,3 +981,11 @@ Why the automation missed B3-BUG-5: every real-TV relaunch check (TV-2) used are
 
 ### 9.7 Verdict
 No open product bug on the tested build: B3-BUG-1..5 are fixed and verified, and B3-BUG-5 was also verified by the user on the real TV. Every suite is green on both engines except beta2-nav at its known 20/5 baseline and the opt-in PF5 (blocked). Caveat: the tested sha (004c9741...) is not the newest dist/ipk (3cec967e..., SEC-B3 fixes); a quick re-run of static/beta3, lifecycle and early-core on the newest build is advisable. Verdict: ready for security review.
+
+## 10. beta.4 (new app ID for the webOS Homebrew repository)
+
+Change: the app ID moved from `io.unofficial.stremioenhancedtv` to `io.github.jonathanmercutio2013.stremioenhancedtv` (service: same ID + `.service`), because the webOS Homebrew repository only accepts reverse-DNS IDs under a domain or GitHub account the publisher owns. Build label `1.3.0-beta.4`; appinfo version stays `1.3.0`. No functional change. `tools/homebrew-manifest.mjs` writes `homebrew/manifest.json` (the package manifest Homebrew Channel reads) with the release IPK's sha256.
+
+- Tested IPK: `dist/ipk/io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk`, sha256 `afcae88c1a12005ec15e748cd5022c3ccbfc981e0f754c1fa317b0bd55fc787a`.
+- Chromium 108: static 19/19, service 75/75, security 9/9, boot 17/17, security-ui 13/13, player 15/15, beta3-static 13/13 (B3-ipk now reads the label from tools/build-tv.mjs), beta3-unit 5/5, beta3-early-core 12/12, beta3-lifecycle 30/30, beta3-profiles 13 + 1 blocked (the opt-in PF5).
+- Real TV (webOS 6): installed next to the old-ID app (both listed). Launched: boots to the Board as a guest (a different app ID has its own storage, so the user signs in again once), the early core compile ran, no perf API in the release, and the app's luna service answers `ping` under the new service ID.

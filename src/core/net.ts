@@ -8,7 +8,7 @@ import { sha256Hex, utf8 } from './sha256';
 
 const log = createLogger('net');
 
-export const SERVICE_URI = 'luna://io.unofficial.stremioenhancedtv.service';
+export const SERVICE_URI = 'luna://io.github.jonathanmercutio2013.stremioenhancedtv.service';
 export const DEFAULT_TIMEOUT_MS = 15000;
 export const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
 

@@ -1,9 +1,9 @@
 {
-  "id": "io.unofficial.stremioenhancedtv.service",
+  "id": "io.github.jonathanmercutio2013.stremioenhancedtv.service",
   "description": "Stremio Enhanced TV mod fetcher",
   "services": [
     {
-      "name": "io.unofficial.stremioenhancedtv.service",
+      "name": "io.github.jonathanmercutio2013.stremioenhancedtv.service",
       "commands": [
         { "name": "ping", "public": true },
         { "name": "fetchText", "public": true }
