@@ -11,8 +11,8 @@ import { ROOT, WORK, log, fail, run } from './lib.mjs';
 
 const CORE_WASM = path.join(ROOT, '.work-core', 'core', 'stremio_core_web_bg.wasm');
 
-// Build label shown in TV Diagnostics (appinfo.json version stays 1.3.0, SPEC 9.0).
-const BUILD_LABEL = '1.3.0-beta.4';
+// Build label shown in TV Diagnostics (appinfo.json version 1.3.1 from beta.5, so Homebrew Channel sees an update).
+const BUILD_LABEL = '1.3.1-beta.5';
 
 const req = createRequire(import.meta.url);
 const postcss = req('postcss');

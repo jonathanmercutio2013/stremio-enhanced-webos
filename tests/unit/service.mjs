@@ -63,7 +63,7 @@ await s.check('AC-S1a', 'real network: fetchText downloads the Dual Subtitles re
 });
 await s.check('AC-S1b', 'ping returns service id', async () => {
   const r = await fetcher.createHandlers().ping();
-  assert(r.returnValue === true && r.service === 'io.github.jonathanmercutio2013.stremioenhancedtv.service', JSON.stringify(r));
+  assert(r.returnValue === true && r.service === 'io.unofficial.stremioenhancedtv.service', JSON.stringify(r));
   return JSON.stringify(r);
 });
 await s.check('AC-S1c', '302 then 200 (stub): follows redirect, returns sha256 of the final body, relative Location works', async () => {

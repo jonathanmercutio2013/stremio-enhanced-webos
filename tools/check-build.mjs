@@ -16,7 +16,7 @@ const CLASSES = ['button-container-zVLH6', 'toggle-container-lZfHP', 'player-con
   'control-bar-buttons-menu-container-M6L0_', 'slider-hBDOf', 'selected-S7SeK', 'toast-item-container-nG0uk',
   'install-button-container-yfcq5', 'label-OnWh2', 'modal-container-OuxEF',
   // B3-3 (SPEC 10.4): profile picker. Profile.less selected-/locked- are tied to .profile-, their hashes differ from selected-S7SeK.
-  'user-profiles-container-llpXq', '.profile-CVQEQ.selected-AkQbf', '.profile-CVQEQ.locked-bfLPw', 'code-modal-j_wR5'];
+  'user-profiles-container-llpXq', '.profile-CVQEQ.selected-AkQbf', '.profile-CVQEQ.locked-bfLPw', 'code-modal-j_wR5', 'pin-code-cHc1y'];
 for (const c of CLASSES) if (!css.includes(c)) fail('AC-B4: class ' + c + ' missing from main.css');
 log('AC-B4 ok (' + CLASSES.length + ' class names)');
 

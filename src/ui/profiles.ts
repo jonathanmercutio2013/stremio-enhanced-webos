@@ -4,6 +4,7 @@
 import { TILE_SEL, activeEl, isVisible } from './dom';
 import { modalOpen } from './overlays';
 import { isNavigable } from './spatnav';
+import { pinPadKey } from './pinpad';
 
 const PICKER_SEL = '[class*="user-profiles-container-"]';
 const PIN_SEL = '[class*="code-modal"]';
@@ -60,8 +61,14 @@ export function installProfiles(settleFocus: () => void): void {
         if (!pinSeenAt) pinSeenAt = Date.now();
         if (!pinHandled) {
           const a = activeEl();
-          if (a && inside(pin, a) && a.tagName === 'INPUT') pinHandled = true; // Stremio's own autoFocus won
-          else if (Date.now() - pinSeenAt >= 150) {
+          const key = pinPadKey(pin);
+          if (a && inside(pin, a) && a.closest('.etv-pinpad')) pinHandled = true; // already on the PIN pad (pinpad.ts)
+          else if (key && Date.now() - pinSeenAt >= 150) {
+            key.focus({ preventScroll: true });
+            pinHandled = true;
+          } else if (!key && Date.now() - pinSeenAt >= 150) {
+            // No pad (a PIN screen without Stremio's PinCode markup): the pad is built on the next tick after its field
+            // appears, so by now it would exist. Fall back to the field itself, as in beta.3.
             const inputs = Array.from(pin.querySelectorAll<HTMLInputElement>('input')).filter((i) => i.type !== 'hidden' && !i.disabled);
             const target = inputs.find((i) => !i.value) || inputs[0];
             if (target) target.focus({ preventScroll: true });

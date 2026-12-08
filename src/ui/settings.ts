@@ -508,7 +508,7 @@ function buildAbout(cat: HTMLElement): void {
   cat.appendChild(optionRow('Check for updates on startup', null,
     toggleEl('checkForUpdatesOnStartup', c.prefs.getBool('checkForUpdatesOnStartup', true), (v) => c.prefs.set('checkForUpdatesOnStartup', v ? 'true' : 'false'), 'Check for updates on startup')));
   cat.appendChild(h('div', { class: 'enhanced-option' }, h('div', { class: 'enhanced-option-content' }, buttonEl('checkforupdatesBtn', 'Check For Updates', () => { void checkForUpdates(true); }))));
-  cat.appendChild(optionRow('Remote inspector (DevTools)', 'On a PC with the LG webOS CLI and the TV in developer mode run: ares-inspect --app io.github.jonathanmercutio2013.stremioenhancedtv', null));
+  cat.appendChild(optionRow('Remote inspector (DevTools)', 'On a PC with the LG webOS CLI and the TV in developer mode run: ares-inspect --app io.unofficial.stremioenhancedtv', null));
   cat.appendChild(subTitle('Not available on TV'));
   for (const r of DISABLED_ABOUT) cat.appendChild(disabledRow(r));
 }

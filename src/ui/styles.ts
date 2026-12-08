@@ -161,6 +161,14 @@ html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
 .enhanced-audio-menu .eam-lang { font-size: 1.3rem; }
 .enhanced-audio-menu .eam-label { font-size: 1rem; opacity: 0.55; }
 .enhanced-audio-menu .eam-icon { width: 0.7rem; height: 0.7rem; border-radius: 100%; background-color: var(--action-color, #2ec4b6); }
+/* ---- PIN pad (pinpad.ts): 3x4 keypad under every Stremio PIN field. Grid gap works natively on Chromium 79. ---- */
+.etv-pinpad { display: grid; grid-template-columns: repeat(3, 4rem); grid-gap: 0.75rem; gap: 0.75rem; justify-content: center; margin: 1.2rem auto 0.5rem; }
+.etv-pinpad .etv-pinkey { width: 4rem; height: 4rem; padding: 0; border: 0; border-radius: 50%; background-color: var(--overlay-color, rgba(255,255,255,0.08)); color: var(--primary-foreground-color, #fff); font-size: 1.7rem; font-weight: 600; line-height: 1; cursor: pointer; font-family: inherit; }
+.etv-pinpad .etv-pinkey-fn { font-size: 1rem; font-weight: 500; opacity: 0.85; }
+.etv-pinpad .etv-pinkey:focus, .etv-pinpad .etv-pinkey:hover { background-color: var(--primary-accent-color, #7b5bf5); opacity: 1; }
+.etv-pinpad.etv-pinpad-small { grid-template-columns: repeat(3, 3.4rem); grid-gap: 0.6rem; gap: 0.6rem; margin-top: 1rem; }
+.etv-pinpad.etv-pinpad-small .etv-pinkey { width: 3.4rem; height: 3.4rem; font-size: 1.3rem; }
+.etv-pinpad.etv-pinpad-small .etv-pinkey-fn { font-size: 0.85rem; }
 `;
 
 /** Enhanced settings pages. Ported from upstream settingsStyles.ts and resized for the TV. */

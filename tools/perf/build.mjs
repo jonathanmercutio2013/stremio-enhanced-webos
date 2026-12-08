@@ -1,6 +1,6 @@
 // Builds the PERF variant of the app into dist-perf/ (never touches dist/): enhanced-tv.js with src/perf.ts instrumentation
 // and the etv.perf.flags experiment switches, same app id and version as the release IPK. Requires the web build in .work
-// (run `npm run build:web` once). Output: dist-perf/ipk/io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk
+// (run `npm run build:web` once). Output: dist-perf/ipk/io.unofficial.stremioenhancedtv_1.3.1_all.ipk
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

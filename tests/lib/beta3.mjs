@@ -124,7 +124,7 @@ export const LIFECYCLE_INIT = `(function(){
   window.__setVis = function(v){ window.__vis = v; document.dispatchEvent(new Event('visibilitychange')); };
   window.__lastEv = { type: null, trusted: null };
   ['keydown', 'click', 'pointerdown'].forEach(function(t){ window.addEventListener(t, function(e){ if (e.isTrusted) window.__lastEv = { type: e.type, trusted: true }; }, true); });
-  window.webOSSystem = { identifier: 'io.github.jonathanmercutio2013.stremioenhancedtv', launchParams: '{}',
+  window.webOSSystem = { identifier: 'io.unofficial.stremioenhancedtv', launchParams: '{}',
     deactivate: function(){
       window.__deact.push({ type: window.event ? window.event.type : null, last: window.__lastEv.type, trusted: window.__lastEv.trusted, at: realNow() });
       if (window.__mode === 'throw') throw new Error('deactivate boom');

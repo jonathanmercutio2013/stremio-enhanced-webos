@@ -16,7 +16,7 @@ Owner of this document: PM. Every decision here is final for the v1 build; chang
 | Streaming server | None on the TV. Debrid and HTTP streams play directly. Torrents work through a LAN server URL (a PC or NAS running Stremio Service) set in Stremio's own streaming settings. Running server.js in a webOS JS service is rejected (§1.6). |
 | webOS JS service | One small service, used only to fetch plugin and theme files when CORS blocks a direct fetch (GitHub release assets). |
 | Mod storage | Plugins, themes and plugin settings live in IndexedDB (localStorage fallback). Preference keys keep upstream's localStorage names. |
-| App id / title | `io.github.jonathanmercutio2013.stremioenhancedtv` / "Stremio Enhanced TV (unofficial)", version `1.3.0`. Icons are original. |
+| App id / title | `io.unofficial.stremioenhancedtv` / "Stremio Enhanced TV (unofficial)", version `1.3.0`. Icons are original. |
 
 ---
 
@@ -307,7 +307,7 @@ All key handling is one capture-phase `keydown` listener on `window`, registered
 
 ```json
 {
-  "id": "io.github.jonathanmercutio2013.stremioenhancedtv",
+  "id": "io.unofficial.stremioenhancedtv",
   "version": "1.3.0",
   "vendor": "Unofficial community build",
   "type": "web",
@@ -323,7 +323,7 @@ All key handling is one capture-phase `keydown` listener on `window`, registered
 }
 ```
 
-- Service id: `io.github.jonathanmercutio2013.stremioenhancedtv.service`.
+- Service id: `io.unofficial.stremioenhancedtv.service`.
 - Icons: `icon.png` 80×80 and `largeIcon.png` 130×130, **original design**:
   - Rounded square, navy `#14202e`.
   - Teal `#2ec4b6` TV-screen outline with a bold white "E" inside, and a small amber `#ffb703` dot top-right.
@@ -382,7 +382,7 @@ Rules:
   - `appinfo.json`, `icon.png`, `largeIcon.png`;
   - `THIRD_PARTY_NOTICES.txt`: Stremio Web GPL-2.0 notice plus a pointer to the source in the repo, Enhanced MIT, stremio-core-web/stremio-video MIT, and generated npm license list.
   - It also produces `dist/service/`.
-- `npm run package`: `ares-package dist/app dist/service -o dist/ipk` using devDependency `@webos-tools/cli@3.2.6` (needs Node ≥ 20; we have 22) → `dist/ipk/io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk`.
+- `npm run package`: `ares-package dist/app dist/service -o dist/ipk` using devDependency `@webos-tools/cli@3.2.6` (needs Node ≥ 20; we have 22) → `dist/ipk/io.unofficial.stremioenhancedtv_1.3.0_all.ipk`.
 - `npm run build`: all of the above. The build must fail loudly on any patch, P6 match or assertion failure.
 
 ### 4.4 webOS JS service (`webos/service`)
@@ -541,7 +541,7 @@ The per-plugin scoped wrapper is upstream's `modController.loadPlugin` text. Imp
 All automated tests run on this Windows PC, from `tests/`.
 
 - **Browser**: Playwright **1.28.1** Chromium (= Chromium 108, the webOS 24 engine), installed with `npx playwright@1.28.1 install chromium`. If that download is unavailable, mark the run **BLOCKED**, run on current Chromium and record it. Never skip silently.
-- **Page**: `file://` URL of the **extracted IPK** (`data.tar.gz` → `usr/palm/applications/io.github.jonathanmercutio2013.stremioenhancedtv/index.html`), viewport 1920×1080, launch flag `--autoplay-policy=no-user-gesture-required`, no other flags.
+- **Page**: `file://` URL of the **extracted IPK** (`data.tar.gz` → `usr/palm/applications/io.unofficial.stremioenhancedtv/index.html`), viewport 1920×1080, launch flag `--autoplay-policy=no-user-gesture-required`, no other flags.
 - **Keys**: remote keys are sent with CDP `Input.dispatchKeyEvent` (`windowsVirtualKeyCode` 461/403–406/415/19/413/417/412). Arrows and Enter use `page.keyboard`. **No mouse** in the navigation tests.
 
 **Build and package**

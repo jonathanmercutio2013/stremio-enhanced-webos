@@ -88,6 +88,8 @@ export function isEditable(el: Element | null): boolean {
   const tag = he.tagName;
   if (tag === 'TEXTAREA') return true;
   if (tag === 'INPUT') {
+    // A PIN field driven by the on-screen pad (pinpad.ts) is readonly: nothing to type, no keyboard to reopen.
+    if ((he as HTMLInputElement).readOnly && he.hasAttribute('data-etv-pad-input')) return false;
     const type = (he as HTMLInputElement).type;
     return !['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'file', 'color', 'image'].includes(type);
   }

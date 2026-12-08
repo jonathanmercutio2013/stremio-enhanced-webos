@@ -989,3 +989,32 @@ Change: the app ID moved from `io.unofficial.stremioenhancedtv` to `io.github.jo
 - Tested IPK: `dist/ipk/io.github.jonathanmercutio2013.stremioenhancedtv_1.3.0_all.ipk`, sha256 `afcae88c1a12005ec15e748cd5022c3ccbfc981e0f754c1fa317b0bd55fc787a`.
 - Chromium 108: static 19/19, service 75/75, security 9/9, boot 17/17, security-ui 13/13, player 15/15, beta3-static 13/13 (B3-ipk now reads the label from tools/build-tv.mjs), beta3-unit 5/5, beta3-early-core 12/12, beta3-lifecycle 30/30, beta3-profiles 13 + 1 blocked (the opt-in PF5).
 - Real TV (webOS 6): installed next to the old-ID app (both listed). Launched: boots to the Board as a guest (a different app ID has its own storage, so the user signs in again once), the early core compile ran, no perf API in the release, and the app's luna service answers `ping` under the new service ID.
+
+## 11. beta.5 (PIN pad, back to the original app ID, Homebrew Channel repository)
+
+Changes:
+- **ID.** The app ID goes back to `io.unofficial.stremioenhancedtv`, at the owner's request, so installs update in place. The beta.4 ID app was removed from the TV.
+- **Version.** The appinfo version becomes 1.3.1, with build label `1.3.1-beta.5`.
+- **PIN pad.** New `src/ui/pinpad.ts`: an on-screen 0-9 pad on every Stremio PinCode field, so the webOS keyboard never opens.
+- **Homebrew files.** `tools/homebrew-manifest.mjs` writes `homebrew/manifest.json` and `homebrew/apps.json`, a one-app repository for Homebrew Channel.
+
+New suite `e2e/beta5-pinpad.mjs`, PP1..PP6 plus no-errors, using the real PinCode class names from main.js:
+- **PP1.** The pad appears inside the PIN screen and focus is on key 1 within 300 ms. The field is readonly with `inputmode=none` and out of D-pad navigation.
+- **PP2.** D-pad plus OK types through the field's own onChange, max 4 digits. Delete and Clear work, and no shortcut fires.
+- **PP3.** Number keys and Backspace work, and focus that lands on the field returns to the pad.
+- **PP4.** Back closes the PIN screen.
+- **PP5.** In Settings, PIN plus Confirm gives two small pads; focus moves on after 4 digits, and orphan pads are removed.
+- **PP6.** A screen without PinCode markup keeps the beta.3 behaviour.
+
+Result: 7/7 on both Chromium 79 and 108.
+
+Real TV (webOS 6), installed over the existing app:
+- The login and profiles were kept.
+- On the configured profile's real PIN screen, the pad appeared with focus on key 1. All 12 keys were on screen: the pad spanned y 480–735 of 1080. The field was readonly with `inputmode=none`.
+- The PIN was typed with the pad in one attempt; Stremio accepted it and the profile opened.
+- Full run (`node run-all.mjs`, 26 suites) on the final IPK, sha256 `ba928ba3515c84c6220b2c6b9edc31c25e73487d8d65b3dead8843273c075669`:
+  - Chromium 79: PASS 397, FAIL 5, BLOCKED 2.
+  - Chromium 108: PASS 396, FAIL 6, BLOCKED 2. The extra failure was AC-N2-act-tv, which still expected the 1.3.0 version string. After fixing the test, nav gives 26/26 on Chromium 108; Chromium 79 already ran the fixed test.
+  - The 5 FAILs are the unchanged beta2-nav audit-tool baseline (20/5, see 8.3 and 9).
+  - The 2 BLOCKED are the opt-in AC-PF5 and AC-R3b, as before.
+- Verdict: no open product bug. Ready to publish.

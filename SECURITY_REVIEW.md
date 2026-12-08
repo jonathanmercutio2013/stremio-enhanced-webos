@@ -544,3 +544,22 @@ Scope (B3-8): `git diff 732d496..HEAD` (54ef4f4 spec; 4a3b8de..664c2a7 backend; 
 **PASS.** There is no high or medium finding, so nothing blocks the beta.3 release. SEC-B3-1 and SEC-B3-5 are cheap hardening and best done before the final 1.3.0.
 
 Before committing the untracked `tools/perf/results/tv-b3-*.json` and logs, re-run the scanner, because the Tester is still producing files. The ones present now are clean.
+
+## Beta.4 / beta.5 review
+
+Scope: the app ID change (beta.4) and its revert (beta.5), the on-screen PIN pad (`src/ui/pinpad.ts`, beta.5), the version bump to 1.3.1 and the Homebrew Channel files (`homebrew/`, `tools/homebrew-manifest.mjs`).
+
+- **App ID.** beta.4 briefly used `io.github.jonathanmercutio2013.stremioenhancedtv`; beta.5 goes back to `io.unofficial.stremioenhancedtv` at the owner's request, so existing installs update in place. The service still accepts calls only from the app's own ID (`isCallerAllowed`, unit-tested with the `.evil` suffix and prefix cases).
+- **PIN pad.**
+  - The PIN digits never leave Stremio's own field. The pad writes them into the PIN `<input>` the way typing would: the native value setter, then an `input` event. Stremio's onChange then keeps digits only (max 4) and still decides when the PIN is complete and checks it.
+  - The pad keeps no copy of the PIN: nothing is logged, stored, or sent anywhere.
+  - Plugins can read the field exactly as before; this neither adds nor removes exposure.
+  - The field is made `readonly` with `inputmode=none`. Its value stays controlled by React, and Stremio's PIN logic is not patched.
+  - The pad's buttons are plain `<button type="button">` elements with fixed labels and no markup from data.
+- **Homebrew Channel files.**
+  - `homebrew/manifest.json` and `homebrew/apps.json` hold public URLs and the release IPK's sha256 only.
+  - `full_description.html` is static, hand-written text.
+  - The IPK is downloaded from the GitHub release and checked against that sha256 by Homebrew Channel.
+- **Secrets.** The secret scan finds no values from the local secrets file in the repo or the IPK. The only hits are the public GitHub username (repository URLs) and the common 4-letter word noted before, found in upstream code.
+
+**PASS.** No new finding.

@@ -22,7 +22,7 @@ export const FAKE_BRIDGE = `
       setTimeout(function(){ if (self.onservicecallback) self.onservicecallback(JSON.stringify(reply)); }, 5);
     };
     this.cancel = function () {}; };
-  window.PalmSystem = window.PalmSystem || { identifier: 'io.github.jonathanmercutio2013.stremioenhancedtv', launchParams: '{}', platformBack: function () {}, activate: function () {}, deactivate: function () {}, setWindowProperty: function () {}, addBannerMessage: function () {}, show: function () {}, hide: function () {}, keyboardShow: function () {}, keyboardHide: function () {} };
+  window.PalmSystem = window.PalmSystem || { identifier: 'io.unofficial.stremioenhancedtv', launchParams: '{}', platformBack: function () {}, activate: function () {}, deactivate: function () {}, setWindowProperty: function () {}, addBannerMessage: function () {}, show: function () {}, hide: function () {}, keyboardShow: function () {}, keyboardHide: function () {} };
 `;
 
 export function monitor(context, page, appUrl) {

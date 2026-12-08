@@ -7,6 +7,7 @@ import { handlePlayerKey, installPlayerNav, playerBack, playerState, toggleMenuK
 import { isNavigable, moveFocus } from './spatnav';
 import { confirmExit } from './lifecycle';
 import { installProfiles } from './profiles';
+import { installPinPad } from './pinpad';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
 const KEY = { ENTER: 13, BACK: 461, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, RW: 412, RED: 403, GREEN: 404, BLUE: 406, YELLOW: 405, CH_UP: 33, CH_DOWN: 34 };
@@ -318,5 +319,7 @@ export function installKeys(): void {
     [120, 450, 1000].forEach((ms) => setTimeout(settleFocus, ms));
   });
   // Boot, the profile picker and the PIN screen: profiles.ts (one observer, 90 s cap, never pulls focus back).
+  // PIN fields: on-screen 0-9 pad instead of the webOS keyboard (pinpad.ts). Before installProfiles so the PIN screen focuses the pad.
+  installPinPad();
   installProfiles(settleFocus);
 }
