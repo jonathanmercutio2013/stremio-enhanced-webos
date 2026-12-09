@@ -9,6 +9,7 @@ import { installApiPolyfills } from './transpile';
 import { installKeys } from './keys';
 import { installLifecycle } from './lifecycle';
 import { installPlayer } from './player';
+import { installStreamInfo } from './streaminfo';
 import { installSettings } from './settings';
 import { applyUserTheme } from './theme';
 import { loadEnabledPlugins } from './plugins';
@@ -77,6 +78,7 @@ export async function start(core: EnhancedCore): Promise<void> {
   if (!flag('noThemes')) { try { timed('theme-apply', () => applyUserTheme()); } catch (e) { log.error('Theme failed: ' + e); } }
   timed('install-settings', () => installSettings());
   timed('install-player', () => installPlayer());
+  timed('install-stream-info', () => installStreamInfo());
   installDeepLinks();
 
   const onLoad = () => {

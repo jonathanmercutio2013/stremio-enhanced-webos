@@ -97,8 +97,43 @@ html.etv-tv .menu-container-EUaqA { min-width: 13rem; max-width: 18rem; max-heig
 html.etv-tv .menu-container-EUaqA .option-container-iHl6R .label-SN0nf { font-size: 1.15rem; opacity: 1; }
 html.etv-tv .menu-container-EUaqA .option-container-iHl6R:focus { background-color: #f5b43c; outline: none !important; box-shadow: none !important; }
 html.etv-tv .menu-container-EUaqA .option-container-iHl6R:focus .label-SN0nf { color: #1a1408; }
-/* beta.9: with the remote, a focused poster that has a menu says how to open it (keys.ts: hold OK). */
-html:not(.etv-pointer) .meta-item-container-Tj0Ib[data-etv-hint]:focus-within .poster-container-qkw48::after { content: attr(data-etv-hint); position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); white-space: nowrap; padding: 0.3rem 0.85rem; border-radius: 1rem; background-color: rgba(0, 0, 0, 0.78); color: #f5b43c; font-size: 0.85rem; font-weight: 600; pointer-events: none; z-index: 3; }
+
+/* beta.11: no full-screen button on the TV (the app is always full screen): top bar and title actions. */
+html.etv-tv .horizontal-nav-bar-container-Y_zvK .buttons-container-Oc5z1 > .button-container-xT9_L:not(.menu-button-container-DtW4v),
+html.etv-tv .fullscreen-button-HEfwP { display: none !important; }
+/* beta.11: the player's "more" button (copy link, download, play in VLC) is hidden on the TV, and so is its menu. */
+html.etv-tv .control-bar-container-xsWA7 .control-bar-buttons-menu-container-M6L0_ > .control-bar-button-FQUsj:last-child,
+html.etv-tv .options-menu-container-qlzLt { display: none !important; }
+/* beta.11: sliders (seek bar, volume): no box around the bar; the handle (current time) gets the gold ring and grows. */
+html.etv-dpad .slider-container-nJz5F:focus { outline: none !important; box-shadow: none !important; }
+html.etv-tv .slider-container-nJz5F:focus .thumb-PiTF5 { opacity: 1 !important; visibility: visible !important; background-color: #fff !important; box-shadow: 0 0 0 0.3rem #f5b43c, 0 0 1.3rem 0.3rem rgba(245, 180, 60, 0.55) !important; transform: translateX(-50%) scale(1.45) !important; }
+html.etv-tv .slider-container-nJz5F:focus .track-after-pUXC0 { background-color: #f5b43c; }
+/* beta.11: player buttons: a gold circle instead of a box. */
+html.etv-dpad .control-bar-container-xsWA7 .control-bar-button-FQUsj:focus { outline: none !important; box-shadow: none !important; }
+html.etv-tv .control-bar-container-xsWA7 .control-bar-button-FQUsj { border-radius: 50%; }
+html:not(.etv-pointer) .control-bar-container-xsWA7 .control-bar-button-FQUsj:focus { background-color: #f5b43c !important; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.5) !important; }
+html:not(.etv-pointer) .control-bar-container-xsWA7 .control-bar-button-FQUsj:focus .icon-qy6I6 { color: #1a1408 !important; }
+/* beta.11: back buttons are round. */
+html.etv-dpad .back-button-container-lDB1N:focus { outline: none !important; }
+html.etv-tv .back-button-container-lDB1N { border-radius: 50%; }
+html:not(.etv-pointer) .back-button-container-lDB1N:focus { background-color: #f5b43c !important; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.5) !important; }
+html:not(.etv-pointer) .back-button-container-lDB1N:focus svg { color: #1a1408 !important; }
+/* beta.11: the source list reads from the couch: a wider panel, bigger text, a rounded gold frame on the source you are on,
+   and an "i" on each source; the card with what its tags mean is #etv-stream-info (streaminfo.ts). */
+html.etv-tv .streams-SXFDX.panel-Jlsyf { width: 40rem !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed { position: relative; padding: 1rem 3.4rem 1rem 1.1rem !important; border-radius: 1rem !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed .name-U5NNK { font-size: 1.45rem !important; font-weight: 700; line-height: 1.3; max-height: none !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed .description-sgfNX { font-size: 1.2rem !important; line-height: 1.5; max-height: none !important; opacity: 0.95; }
+html.etv-dpad .streams-SXFDX a.stream-gtKed:focus { outline: none !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed:focus, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover { box-shadow: inset 0 0 0 0.2rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.3) !important; background-color: rgba(245, 180, 60, 0.1) !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed::after { content: 'i'; position: absolute; top: 0.9rem; right: 0.9rem; width: 1.7rem; height: 1.7rem; line-height: 1.7rem; text-align: center; border-radius: 50%; font: italic 700 1.1rem Georgia, serif; color: #f5b43c; box-shadow: 0 0 0 0.12rem rgba(245, 180, 60, 0.7); }
+html.etv-tv .streams-SXFDX a.stream-gtKed:focus::after { background-color: #f5b43c; color: #1a1408; }
+#etv-stream-info { display: none; position: fixed; z-index: 50; width: 30rem; max-width: 40vw; padding: 1.2rem 1.4rem 1.3rem; border-radius: 1.2rem; background-color: rgba(18, 17, 26, 0.96); border: 1px solid rgba(255, 255, 255, 0.1); border-top: 0.25rem solid #f5b43c; box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.6); color: #fff; pointer-events: none; }
+#etv-stream-info .etv-si-title { font-size: 1.25rem; font-weight: 700; color: #f5b43c; margin-bottom: 0.7rem; }
+#etv-stream-info .etv-si-row { display: flex; gap: 0.8rem; align-items: baseline; font-size: 1.05rem; line-height: 1.4; margin-top: 0.45rem; }
+#etv-stream-info .etv-si-tag { flex: none; min-width: 5.2rem; padding: 0.1rem 0.5rem; border-radius: 0.5rem; background-color: rgba(255, 255, 255, 0.1); font-weight: 700; text-align: center; font-size: 0.95rem; }
+#etv-stream-info .etv-si-text { flex: 1; opacity: 0.92; }
+#etv-stream-info .etv-si-warn .etv-si-tag { background-color: rgba(255, 140, 60, 0.3); color: #ffb07a; }
 
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {

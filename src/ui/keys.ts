@@ -6,7 +6,7 @@ import { toggleEnhancedPanel, toggleStats } from './player';
 import { handlePlayerKey, installPlayerNav, playerBack, playerState, toggleMenuKey } from './playernav';
 import { isNavigable, moveFocus } from './spatnav';
 import { confirmExit } from './lifecycle';
-import { hintSpanish, installProfiles } from './profiles';
+import { installProfiles } from './profiles';
 import { installPinPad } from './pinpad';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
@@ -100,7 +100,7 @@ export function handleBack(): void {
   }
   // 3a. Player menu or popup open (S3): close only the topmost one, stay in the player (SPEC 9.1).
   if (inPlayer() && playerBack()) return;
-  // 2c. A poster menu (beta.9) is open: close it, back to its poster.
+  // 2c. A poster menu (opened with the pointer) is open: close it.
   if (closePosterMenuBack()) return;
   // 3. A Stremio overlay is open: Escape at the focused element, which is how Stremio closes them.
   if (stremioOverlayOpen()) {
@@ -162,21 +162,8 @@ function pageScroll(dir: 1 | -1): void {
   (scroller || document.scrollingElement || document.body).scrollBy({ top: dir * window.innerHeight * 0.8 });
 }
 
-// ---- Posters (beta.9): a short OK opens the title as before; holding OK opens its menu (the poster's own menu:
-// Details, Play, Remove from Continue Watching...), which before could only be reached with the Magic Remote pointer.
-const HOLD_MS = 1500;
-const POSTER_LINK = '[class*="meta-item-link-"]';
-const MENU_OPTION = '[class*="option-container-"]';
-let posterHold: { link: HTMLElement; timer: ReturnType<typeof setTimeout>; fired: boolean } | null = null;
-// The poster whose menu we opened: Back closes that menu and returns here.
-let menuPoster: HTMLElement | null = null;
-
-function posterMenuLabel(link: Element): HTMLElement | null {
-  const c = link.closest('[class*="meta-item-container-"]');
-  return c ? c.querySelector<HTMLElement>('[class*="menu-label-container-"]') : null;
-}
-
-/** The open menu of a menu button: Stremio draws it in a layer of its own (role="menu", labelled with the title), or inside the button. */
+// ---- Poster menus (the poster's ⋮, opened with the Magic Remote as in Stremio Enhanced). Back closes an open one.
+// Stremio draws it in a layer of its own (role="menu", labelled with the title), or inside its button.
 function menuOf(label: HTMLElement): HTMLElement | null {
   const inside = label.querySelector<HTMLElement>('[class*="menu-container-"]');
   if (inside) return inside;
@@ -189,19 +176,11 @@ function openPosterLabels(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[class*="meta-item-container-"] [class*="menu-label-container-"].active'));
 }
 
-/** The poster menu that holds the focus, if any. */
-function focusedPosterMenu(): HTMLElement | null {
-  const a = activeEl() as HTMLElement | null;
-  if (!a || !a.closest(MENU_OPTION)) return null;
-  for (const l of openPosterLabels()) { const m = menuOf(l); if (m && m.contains(a)) return m; }
-  return null;
-}
-
-/** Closes every open poster menu. Stremio's menu in its own layer closes on a click outside it (on the layer); a menu drawn
- * inside its button closes on a second click on the button. */
-function closePosterMenus(except?: HTMLElement): void {
-  for (const l of openPosterLabels()) {
-    if (l === except) continue;
+/** Back with a poster menu open: close it (its layer closes on a click outside the menu; a menu inside its button on a second click). */
+function closePosterMenuBack(): boolean {
+  const open = openPosterLabels();
+  if (!open.length) return false;
+  for (const l of open) {
     const m = menuOf(l);
     const layer = m && !l.contains(m) ? m.parentElement : null;
     if (layer) {
@@ -211,75 +190,7 @@ function closePosterMenus(except?: HTMLElement): void {
       }
     } else l.click();
   }
-}
-
-/** Stremio offers Play only when it has a saved stream. If the menu has no Play, a first "Play" option opens the poster as OK does
- * (the title's page with its sources, at the episode you were on). */
-function ensurePlayOption(menu: HTMLElement, link: HTMLElement): void {
-  if (menu.querySelector('.etv-play-option')) return;
-  const opts = Array.from(menu.querySelectorAll<HTMLElement>(MENU_OPTION));
-  if (!opts.length || opts.some((o) => /^(play|reproducir)$/i.test((o.textContent || '').trim()))) return;
-  const first = opts[0];
-  const b = first.cloneNode(true) as HTMLElement;
-  b.classList.add('etv-play-option');
-  b.removeAttribute('data-value');
-  b.setAttribute('title', hintSpanish() ? 'Reproducir' : 'Play');
-  const label = b.querySelector('[class*="label-"]') || b;
-  label.textContent = hintSpanish() ? 'Reproducir' : 'Play';
-  b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); closePosterMenus(); menuPoster = null; if (document.contains(link)) link.click(); }, true);
-  first.parentElement!.insertBefore(b, first);
-}
-
-/** Opens the poster's menu (only that one) and focuses its first option. */
-export function openPosterMenu(link: HTMLElement): boolean {
-  const label = posterMenuLabel(link);
-  if (!label) return false;
-  closePosterMenus(label);
-  if (!label.classList.contains('active')) label.click();
-  menuPoster = link;
-  let tries = 0;
-  const settle = (): void => {
-    const menu = menuOf(label);
-    if (menu) {
-      ensurePlayOption(menu, link);
-      const opt = menu.querySelector<HTMLElement>(MENU_OPTION);
-      if (opt && !menu.contains(activeEl())) opt.focus({ preventScroll: true });
-      return;
-    }
-    if (++tries < 15) setTimeout(settle, 40);
-  };
-  setTimeout(settle, 30);
   return true;
-}
-
-/** Back with a poster menu open: close it and go back to the poster. */
-function closePosterMenuBack(): boolean {
-  if (!openPosterLabels().length) return false;
-  closePosterMenus();
-  const p = menuPoster; menuPoster = null;
-  if (p && document.contains(p)) setTimeout(() => p.focus({ preventScroll: true }), 30);
-  return true;
-}
-
-function onKeyUp(e: KeyboardEvent): void {
-  if (isSynthetic() || e.keyCode !== KEY.ENTER || !posterHold) return;
-  const h = posterHold;
-  posterHold = null;
-  clearTimeout(h.timer);
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (!h.fired && document.contains(h.link)) h.link.click();
-}
-
-/** The hint shown on a focused poster that has a menu ("Hold OK: more options"), in the interface language. */
-function markPosterHint(t: HTMLElement): void {
-  if (!t.matches(POSTER_LINK) || !posterMenuLabel(t)) return;
-  const c = t.closest<HTMLElement>('[class*="meta-item-container-"]');
-  if (!c || c.hasAttribute('data-etv-hint')) return;
-  const text = hintSpanish() ? 'Mantén OK: más opciones' : 'Hold OK: more options';
-  c.setAttribute('data-etv-hint', text);
-  // attr() reads the element that owns the ::after: the poster itself.
-  const poster = c.querySelector('[class*="poster-container-"]');
-  if (poster) poster.setAttribute('data-etv-hint', text);
 }
 
 function onKeyDown(e: KeyboardEvent): void {
@@ -332,17 +243,6 @@ function onKeyDown(e: KeyboardEvent): void {
     return;
   }
 
-  // ---- OK on a poster that has a menu: decide on key-up (short = open, held = menu). See onKeyUp.
-  if (kc === KEY.ENTER && !inPlayer() && active && active.matches(POSTER_LINK) && posterMenuLabel(active)) {
-    swallow();
-    if (!e.repeat && !posterHold) {
-      const link = active;
-      const hold = { link, fired: false, timer: setTimeout(() => { hold.fired = true; openPosterMenu(link); }, HOLD_MS) };
-      posterHold = hold;
-    }
-    return;
-  }
-
   // ---- OK on a button nested inside another Stremio button (Addons card actions): Stremio's Button turns Enter into
   // click() on the focused button AND on every Button ancestor (the key event bubbles), so the card would open too.
   // Click the focused button once ourselves and stop the key event.
@@ -351,21 +251,6 @@ function onKeyDown(e: KeyboardEvent): void {
     swallow();
     if (!e.repeat) active.click();
     return;
-  }
-
-  // ---- Poster menu open: Up/Down move between its options, Left/Right stay. OK is the option's own click.
-  if (kc >= 37 && kc <= 40 && !inPlayer()) {
-    const menu = focusedPosterMenu();
-    if (menu) {
-      swallow();
-      if (kc === 38 || kc === 40) {
-        const opts = Array.from(menu.querySelectorAll<HTMLElement>(MENU_OPTION)).filter((o) => isVisible(o));
-        const i = opts.indexOf((activeEl() as HTMLElement).closest(MENU_OPTION) as HTMLElement);
-        const next = opts[Math.max(0, Math.min(opts.length - 1, i + (kc === 40 ? 1 : -1)))];
-        if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); }
-      }
-      return;
-    }
   }
 
   // ---- D-pad outside the player: own spatial navigation (zoom-safe), see spatnav.ts
@@ -433,12 +318,10 @@ export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
     if (t && t !== document.body && !inPlayer() && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) lastMainFocus = t;
-    if (t && t !== document.body) markPosterHint(t);
   }, true);
   installPlayerNav();
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keydown', onKeyDownLate, false);
-  window.addEventListener('keyup', onKeyUp, true);
 
   const c = core();
   c.platform.onKeyboardVisibility((visible) => { if (!visible) lastKeyboardHide = Date.now(); });

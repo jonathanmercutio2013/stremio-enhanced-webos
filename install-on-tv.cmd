@@ -6,7 +6,7 @@ setlocal
 cd /d "%~dp0"
 set "BIN=%~dp0node_modules\.bin"
 if not exist "%BIN%\ares-install.cmd" (echo The ares CLI is missing: run "npm install" in this folder first. & pause & exit /b 1)
-set "IPK=%~dp0dist\ipk\io.unofficial.stremioenhancedtv_1.3.6_all.ipk"
+set "IPK=%~dp0dist\ipk\io.unofficial.stremioenhancedtv_1.3.7_all.ipk"
 if not "%~1"=="" set "IPK=%~f1"
 if not exist "%IPK%" (echo Package not found: %IPK% & echo Put the IPK from Releases in dist\ipk, or pass its path: install-on-tv.cmd path\to\file.ipk & pause & exit /b 1)
 

@@ -1112,3 +1112,28 @@ Scope: every focus and selection indicator uses the profile ring's gold `#f5b43c
 - Results: 7/7 on Chromium 79 and 108.
 - Regression: `nav` 26/26 (both engines), `beta7-look` 8/8 (79), `beta6-picker` 7/7 (108), `beta5-pinpad` 7/7 (79), `modal-pointer` 4/4 (108), `boot` 17/17 (79), `security` 13/13 (79). Static suites all pass. A first 108 run hung on a test browser left over from an earlier run; after closing it, the rerun passed.
 - Installed on the webOS 6 TV (appinfo 1.3.6).
+
+## beta.11 (1.3.7-beta.11): Stremio Enhanced posters, player and source list
+
+`beta9-poster` passed 8/8 on Chromium 79 and 108. It checks:
+- OK on a poster opens the title even when held, with no hold menu and no hint;
+- a poster menu opened with the pointer closes with Back;
+- the X and the menu button are bigger;
+- no full-screen button is shown;
+- the player's "more" button and its options menu are hidden, while the other buttons stay;
+- a focused slider has no box, and its handle gets the gold ring;
+- player buttons are gold circles;
+- the source list has bigger text and a wider panel;
+- focusing a source shows the info card beside the list, with every tag explained;
+- DTS is flagged;
+- the card hides when focus leaves the list.
+
+Regression:
+- 26/26 nav and 8/8 beta7-look (both engines);
+- 7/7 beta6-picker and 7/7 beta5-pinpad;
+- 13 pass / 1 blocked beta3-profiles;
+- 4/4 modal-pointer (both engines);
+- 15/15 player, 5/5 beta2-fixes, 17/17 boot, 13/13 security;
+- the static suites pass.
+
+The build is installed on the webOS 6 TV (appinfo 1.3.7).

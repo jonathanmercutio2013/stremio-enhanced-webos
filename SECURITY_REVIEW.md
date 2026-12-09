@@ -600,3 +600,12 @@ Scope: the poster-menu handling in keys.ts.
 - It closes the menu with synthetic pointer events on Stremio's layer.
 
 Nothing on the network, in storage or in permissions changed. Result: PASS.
+
+## beta.11 review
+
+Scope:
+- The hold-OK code was removed.
+- New `src/ui/streaminfo.ts`. It reads the visible text of a source row (`innerText`) and builds the card with `textContent` only, never as HTML. It sends nothing over the network and stores nothing.
+- CSS hides buttons.
+
+The playback links (`href`) of the rows are never read. Result: PASS.
