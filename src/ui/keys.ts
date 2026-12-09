@@ -6,7 +6,7 @@ import { toggleEnhancedPanel, toggleStats } from './player';
 import { handlePlayerKey, installPlayerNav, playerBack, playerState, toggleMenuKey } from './playernav';
 import { isNavigable, moveFocus } from './spatnav';
 import { confirmExit } from './lifecycle';
-import { installProfiles } from './profiles';
+import { hintSpanish, installProfiles } from './profiles';
 import { installPinPad } from './pinpad';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
@@ -160,6 +160,50 @@ function pageScroll(dir: 1 | -1): void {
   (scroller || document.scrollingElement || document.body).scrollBy({ top: dir * window.innerHeight * 0.8 });
 }
 
+// ---- Posters (beta.9): a short OK opens the title as before; holding OK opens its menu (the poster's own menu:
+// Details, Play, Remove from Continue Watching...), which before could only be reached with the Magic Remote pointer.
+const HOLD_MS = 600;
+const POSTER_LINK = '[class*="meta-item-link-"]';
+let posterHold: { link: HTMLElement; timer: ReturnType<typeof setTimeout>; fired: boolean } | null = null;
+
+function posterMenuLabel(link: Element): HTMLElement | null {
+  const c = link.closest('[class*="meta-item-container-"]');
+  return c ? c.querySelector<HTMLElement>('[class*="menu-label-container-"]') : null;
+}
+
+/** Opens the poster's menu (a click on its menu button, as Stremio's own right-click does) and focuses its first option. */
+export function openPosterMenu(link: HTMLElement): boolean {
+  const label = posterMenuLabel(link);
+  if (!label) return false;
+  if (!label.classList.contains('active')) label.click();
+  [60, 200, 450].forEach((ms) => setTimeout(() => {
+    const opt = label.querySelector<HTMLElement>('[class*="option-container-"]');
+    if (opt && !label.contains(activeEl())) opt.focus({ preventScroll: true });
+  }, ms));
+  return true;
+}
+
+function onKeyUp(e: KeyboardEvent): void {
+  if (isSynthetic() || e.keyCode !== KEY.ENTER || !posterHold) return;
+  const h = posterHold;
+  posterHold = null;
+  clearTimeout(h.timer);
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (!h.fired && document.contains(h.link)) h.link.click();
+}
+
+/** The hint shown on a focused poster that has a menu ("Hold OK: more options"), in the interface language. */
+function markPosterHint(t: HTMLElement): void {
+  if (!t.matches(POSTER_LINK) || !posterMenuLabel(t)) return;
+  const c = t.closest<HTMLElement>('[class*="meta-item-container-"]');
+  if (!c || c.hasAttribute('data-etv-hint')) return;
+  const text = hintSpanish() ? 'Mantén OK: más opciones' : 'Hold OK: more options';
+  c.setAttribute('data-etv-hint', text);
+  // attr() reads the element that owns the ::after: the poster itself.
+  const poster = c.querySelector('[class*="poster-container-"]');
+  if (poster) poster.setAttribute('data-etv-hint', text);
+}
+
 function onKeyDown(e: KeyboardEvent): void {
   if (isSynthetic()) return;
   if ((window as any).__ETV_UNSUPPORTED__) return;
@@ -206,6 +250,17 @@ function onKeyDown(e: KeyboardEvent): void {
       if ((kc === 40 && atEnd) || (kc === 38 && atStart)) {
         if (moveFocus(navRoot(), kc === 40 ? 'ArrowDown' : 'ArrowUp')) swallow();
       }
+    }
+    return;
+  }
+
+  // ---- OK on a poster that has a menu: decide on key-up (short = open, held = menu). See onKeyUp.
+  if (kc === KEY.ENTER && !inPlayer() && active && active.matches(POSTER_LINK) && posterMenuLabel(active)) {
+    swallow();
+    if (!e.repeat && !posterHold) {
+      const link = active;
+      const hold = { link, fired: false, timer: setTimeout(() => { hold.fired = true; openPosterMenu(link); }, HOLD_MS) };
+      posterHold = hold;
     }
     return;
   }
@@ -285,10 +340,12 @@ export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
     if (t && t !== document.body && !inPlayer() && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) lastMainFocus = t;
+    if (t && t !== document.body) markPosterHint(t);
   }, true);
   installPlayerNav();
   window.addEventListener('keydown', onKeyDown, true);
   window.addEventListener('keydown', onKeyDownLate, false);
+  window.addEventListener('keyup', onKeyUp, true);
 
   const c = core();
   c.platform.onKeyboardVisibility((visible) => { if (!visible) lastKeyboardHide = Date.now(); });

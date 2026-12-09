@@ -65,6 +65,36 @@ html.etv-tv .search-bar-container-asfq1:focus-within { box-shadow: inset 0 0 0 0
 html.etv-tv .toggle-container-lZfHP.checked .toggle-toOWM { background-color: #f5b43c !important; }
 html.etv-tv .toggle-container-lZfHP.checked .toggle-toOWM:before { background-color: #1a1408 !important; }
 
+/* beta.9: the theme's green action colour (play circles, primary buttons, progress, sliders) is the same gold; so is the text caret. */
+html.etv-tv, html.etv-tv body { --action-background-color: #f5b43c !important; --action-foreground-color: #1a1408 !important; --action-color: #f5b43c !important; }
+html.etv-tv input, html.etv-tv textarea { caret-color: #f5b43c; }
+/* beta.9: the profile picker shows no top bar (logo, avatar). profiles.ts sets html.etv-picker while it is on screen. */
+html.etv-tv.etv-picker .horizontal-nav-bar-container-Y_zvK { visibility: hidden !important; }
+/* beta.9: only the poster you are on has the ring. With the remote that is the focused one; with the pointer, the one under
+   it. Stremio's "hovered" (a pointer that went to sleep over a poster) and "selected" (Discover's side panel) no longer look focused. */
+html:not(.etv-pointer) .meta-item-container-Tj0Ib.hovered:not(:focus-within):not(.active) .poster-container-qkw48,
+html.etv-tv .meta-item-container-Tj0Ib.selected:not(:focus-within):not(.active):not(.hovered) .poster-container-qkw48,
+html.etv-pointer .meta-item-container-Tj0Ib:not(:hover):not(.hovered):not(.active) .poster-container-qkw48 { box-shadow: none !important; }
+html:not(.etv-pointer) .meta-item-container-Tj0Ib.hovered:not(:focus-within):not(.active) .poster-image-layer-KimPZ,
+html.etv-tv .meta-item-container-Tj0Ib.selected:not(:focus-within):not(.active):not(.hovered) .poster-image-layer-KimPZ { transform: none !important; }
+/* beta.9: the poster's X (remove from Continue Watching) and its menu button are bigger and easier to see. */
+html.etv-tv .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF { width: 2.6rem; height: 2.6rem; left: 0.6rem; top: 0.6rem; }
+html.etv-tv .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF .dismiss-icon-db3fv { width: 1.4rem; height: 1.4rem; opacity: 1; color: #fff; }
+html.etv-tv .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF .dismiss-icon-backdrop-MkuLQ { border-radius: 50%; background-color: rgba(0, 0, 0, 0.72); opacity: 1; box-shadow: 0 0 0 0.12rem rgba(255, 255, 255, 0.45); }
+html.etv-tv .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF:hover .dismiss-icon-backdrop-MkuLQ { background-color: #f5b43c; box-shadow: 0 0 1rem rgba(245, 180, 60, 0.5); }
+html.etv-tv .meta-item-container-Tj0Ib .poster-container-qkw48 .dismiss-icon-layer-BWztF:hover .dismiss-icon-db3fv { color: #1a1408; }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 { width: 2.4rem; height: 2.4rem; padding: 0.45rem; border-radius: 50%; background-color: rgba(0, 0, 0, 0.6); box-shadow: 0 0 0 0.12rem rgba(255, 255, 255, 0.35); }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .icon-gh1t9 { opacity: 1; }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8:hover, html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8.active { background-color: #f5b43c; box-shadow: 0 0 1rem rgba(245, 180, 60, 0.5); }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8:hover > .icon-gh1t9, html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8.active > .icon-gh1t9 { color: #1a1408; }
+/* beta.9: the poster menu (Play, Details, Remove from Continue Watching...) is easier to read from the couch; the option you are on is gold. */
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X { min-width: 13rem; max-width: 18rem; }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW .label-AR_l8 { font-size: 1.15rem; opacity: 1; }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW:focus { background-color: #f5b43c; outline: none !important; }
+html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW:focus .label-AR_l8 { color: #1a1408; }
+/* beta.9: with the remote, a focused poster that has a menu says how to open it (keys.ts: hold OK). */
+html:not(.etv-pointer) .meta-item-container-Tj0Ib[data-etv-hint]:focus-within .poster-container-qkw48::after { content: attr(data-etv-hint); position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); white-space: nowrap; padding: 0.3rem 0.85rem; border-radius: 1rem; background-color: rgba(0, 0, 0, 0.78); color: #f5b43c; font-size: 0.85rem; font-weight: 600; pointer-events: none; z-index: 3; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

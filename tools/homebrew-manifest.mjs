@@ -1,5 +1,5 @@
 // Writes the webOS Homebrew Channel files in homebrew/ (run after `npm run package`, with the release tag):
-//   node tools/homebrew-manifest.mjs v1.3.4-beta.8
+//   node tools/homebrew-manifest.mjs v1.3.5-beta.9
 // - manifest.json: the package manifest (the format the official repository, github.com/webosbrew/apps-repo, links to).
 // - apps.json: a one-app repository index in the same format as https://repo.webosbrew.org/api/apps.json, so users can add
 //   https://raw.githubusercontent.com/jonathanmercutio2013/stremio-enhanced-webos/main/homebrew/apps.json as an extra
@@ -12,7 +12,7 @@ import { ROOT, APP_ID, log, fail } from './lib.mjs';
 
 const REPO = 'https://github.com/jonathanmercutio2013/stremio-enhanced-webos';
 const tag = process.argv[2];
-if (!tag || !/^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(tag)) fail('usage: node tools/homebrew-manifest.mjs <release tag, e.g. v1.3.4-beta.8>');
+if (!tag || !/^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/.test(tag)) fail('usage: node tools/homebrew-manifest.mjs <release tag, e.g. v1.3.5-beta.9>');
 
 const appinfo = JSON.parse(fs.readFileSync(path.join(ROOT, 'webos', 'appinfo.json'), 'utf8'));
 if (appinfo.id !== APP_ID) fail('appinfo.json id ' + appinfo.id + ' differs from APP_ID ' + APP_ID);

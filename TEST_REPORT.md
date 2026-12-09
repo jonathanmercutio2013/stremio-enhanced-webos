@@ -1085,3 +1085,16 @@ Scope: every focus and selection indicator uses the profile ring's gold `#f5b43c
 - `nav` 26/26 (both engines), `beta6-picker` 7/7, `beta5-pinpad` 7/7, `beta3-profiles` 13 pass / 1 blocked (both engines). `modal-pointer` 4/4 (both engines).
 - `beta2-fixes` 5/5, `boot` 17/17, `security` 13/13 (79). Static suites all pass.
 - IPK `io.unofficial.stremioenhancedtv_1.3.4_all.ipk` is installed on the webOS 6 TV (appinfo 1.3.4).
+
+## beta.9 (1.3.5-beta.9): posters and the last green
+
+- New `beta9-poster`, 6/6 on Chromium 79 and 108:
+  - the action colour and the text caret are gold;
+  - the picker hides the top bar;
+  - a poster left `hovered` or `selected` has no ring in D-pad mode;
+  - holding OK on a poster with a menu opens the menu with focus on the first option, Down moves within it, and Back closes it;
+  - the X and the menu button are bigger, and the hint shows;
+  - a short OK still opens the title.
+- The poster used for the menu checks is a copy of MetaItem's markup. In guest mode, no real poster has a menu.
+- Regression: `beta7-look` 8/8, `beta6-picker` 7/7, `beta5-pinpad` 7/7, `nav` 26/26, `modal-pointer` 4/4 (all on both engines). `beta3-profiles` 13 pass / 1 blocked (both engines). `beta2-fixes` 5/5, `boot` 17/17, `security` 13/13 (79). Static suites all pass.
+- Installed on the webOS 6 TV (appinfo 1.3.5).

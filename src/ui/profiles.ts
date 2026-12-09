@@ -32,7 +32,7 @@ const TITLE_EN = "Who's watching?";
 const PIN_DIALOG_ATTR = 'data-etv-pin';
 
 /** Spanish when Stremio's interface language is Spanish (profile.settings.interfaceLanguage, e.g. es-ES), else when the TV's is. */
-function hintSpanish(): boolean {
+export function hintSpanish(): boolean {
   const es = (l: unknown): boolean => typeof l === 'string' && /^(es|spa)([-_]|$)/i.test(l);
   try {
     const p = JSON.parse(localStorage.getItem('profile') || 'null');
@@ -98,6 +98,8 @@ export function installProfiles(settleFocus: () => void): void {
     let again = false;
     let bootAgain = false;
     const picker = visiblePicker();
+    // beta.9: TV_CSS hides the top bar (logo, avatar) while the picker is on screen.
+    document.documentElement.classList.toggle('etv-picker', !!picker);
     if (picker) {
       wasPicker = true;
       ensureHint(picker);

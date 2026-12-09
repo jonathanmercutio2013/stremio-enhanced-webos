@@ -588,3 +588,7 @@ Result: PASS.
 ## beta.8 review
 
 Scope: CSS colour changes and regenerated app icons (`tools/make-icons.py`). No code-path, network, storage or permission changes. Result: PASS.
+
+## beta.9 review
+
+Scope: CSS changes; the html class `etv-picker`; a hold-OK handler on posters (a keydown/keyup pair that clicks Stremio's own menu button); a hint text in a data attribute. Nothing on the network, in storage or in permissions changed. The hint text is fixed and set with setAttribute, never as HTML. Result: PASS.
