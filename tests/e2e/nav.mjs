@@ -281,7 +281,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
 await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
-  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.7/.test(diag), 'diag: ' + diag);
+  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.8/.test(diag), 'diag: ' + diag);
   assert(!/authKey|auth|token|password|email|@/.test(diag.replace(/Enhanced 1\.3\.0/, '')), 'diagnostics contain account-like data: ' + diag);
   await page.evaluate(() => document.getElementById('etv-perf-toggle').focus());
   await ok(page);

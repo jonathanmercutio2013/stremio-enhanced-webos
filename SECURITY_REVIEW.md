@@ -609,3 +609,18 @@ Scope:
 - CSS hides buttons.
 
 The playback links (`href`) of the rows are never read. Result: PASS.
+
+## beta.12 review
+
+**Trailer (new `src/ui/trailer.ts`)**
+- This is the only place the app opens another app: a `luna://com.webos.applicationManager/launch` of `youtube.leanback.v4` (SPEC R-SB6a).
+- The only data passed is a YouTube video id that matches `^[A-Za-z0-9_-]{11}$`. It comes from the trailer link's own stream (`#/player/<stream>`) and goes into a fixed `https://www.youtube.com/tv?v=` URL. No URL from an addon is passed through.
+- It runs only on a click on the detail page's Trailer button, or on a route to a YouTube trailer stream. Off webOS, or if the launch fails, the existing external-link notice is shown.
+- `check-build` R-SB6 now fails if `applicationManager` appears more than once, or without the YouTube app id. `com.webos.app.browser` is still forbidden.
+- The CSP is unchanged. YouTube's iframe API stays blocked, as it should, because it would run with the app's session.
+
+**Detail page**
+- CSS hides some buttons and makes the IMDb rating and genre links non-interactive on the TV.
+- `focusables()` skips those links.
+
+Result: PASS.

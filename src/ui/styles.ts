@@ -126,14 +126,27 @@ html.etv-tv .streams-SXFDX a.stream-gtKed .name-U5NNK { font-size: 1.45rem !impo
 html.etv-tv .streams-SXFDX a.stream-gtKed .description-sgfNX { font-size: 1.2rem !important; line-height: 1.5; max-height: none !important; opacity: 0.95; }
 html.etv-dpad .streams-SXFDX a.stream-gtKed:focus { outline: none !important; }
 html.etv-tv .streams-SXFDX a.stream-gtKed:focus, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover { box-shadow: inset 0 0 0 0.2rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.3) !important; background-color: rgba(245, 180, 60, 0.1) !important; }
-html.etv-tv .streams-SXFDX a.stream-gtKed::after { content: 'i'; position: absolute; top: 0.9rem; right: 0.9rem; width: 1.7rem; height: 1.7rem; line-height: 1.7rem; text-align: center; border-radius: 50%; font: italic 700 1.1rem Georgia, serif; color: #f5b43c; box-shadow: 0 0 0 0.12rem rgba(245, 180, 60, 0.7); }
-html.etv-tv .streams-SXFDX a.stream-gtKed:focus::after { background-color: #f5b43c; color: #1a1408; }
+html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]::after { content: 'i'; position: absolute; top: 0.9rem; right: 0.9rem; width: 1.7rem; height: 1.7rem; line-height: 1.7rem; text-align: center; border-radius: 50%; font: italic 700 1.1rem Georgia, serif; color: #f5b43c; box-shadow: 0 0 0 0.12rem rgba(245, 180, 60, 0.7); }
+html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]:focus::after { background-color: #f5b43c; color: #1a1408; }
 #etv-stream-info { display: none; position: fixed; z-index: 50; width: 30rem; max-width: 40vw; padding: 1.2rem 1.4rem 1.3rem; border-radius: 1.2rem; background-color: rgba(18, 17, 26, 0.96); border: 1px solid rgba(255, 255, 255, 0.1); border-top: 0.25rem solid #f5b43c; box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.6); color: #fff; pointer-events: none; }
 #etv-stream-info .etv-si-title { font-size: 1.25rem; font-weight: 700; color: #f5b43c; margin-bottom: 0.7rem; }
 #etv-stream-info .etv-si-row { display: flex; gap: 0.8rem; align-items: baseline; font-size: 1.05rem; line-height: 1.4; margin-top: 0.45rem; }
 #etv-stream-info .etv-si-tag { flex: none; min-width: 5.2rem; padding: 0.1rem 0.5rem; border-radius: 0.5rem; background-color: rgba(255, 255, 255, 0.1); font-weight: 700; text-align: center; font-size: 0.95rem; }
 #etv-stream-info .etv-si-text { flex: 1; opacity: 0.92; }
 #etv-stream-info .etv-si-warn .etv-si-tag { background-color: rgba(255, 140, 60, 0.3); color: #ffb07a; }
+
+/* ---- beta.12: detail page. Full, readable description; bigger facts and genres; no Like/Love/Share on the TV;
+   IMDb rating and genre pills are information, not buttons (no focus, no pointer). */
+html.etv-tv .hero-xD2Bo .description-hxlWz { -webkit-line-clamp: 9 !important; max-width: 56rem !important; font-size: 1.3rem !important; line-height: 1.6 !important; color: rgba(255, 255, 255, 0.86) !important; margin-top: 1.6rem !important; }
+html.etv-tv .hero-xD2Bo .more-bY6bx { display: none !important; }
+html.etv-tv .hero-xD2Bo .facts-BdLyr { font-size: 1.55rem !important; line-height: 2rem !important; --imdb-height: 2.6rem; --imdb-size: 4.2rem; }
+html.etv-tv .hero-xD2Bo .facts-BdLyr .fact-d6mEo, html.etv-tv .hero-xD2Bo .facts-BdLyr .rating-WUaV1 { font-size: 1.55rem !important; }
+html.etv-tv .hero-xD2Bo .links-r016z .label-OYVH9 { font-size: 1.05rem !important; line-height: 1.5rem !important; }
+html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { font-size: 1.2rem !important; padding: 0.35rem 0.9rem !important; }
+html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { pointer-events: none !important; cursor: default !important; }
+html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN:focus, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
+html.etv-tv .actions-vSzfT .rate-button-CqORj { display: none !important; }
+html.etv-tv .actions-vSzfT .button-obORB.round-zEvda { display: none !important; }
 
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {

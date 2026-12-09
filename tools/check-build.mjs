@@ -24,7 +24,7 @@ const CLASSES = ['button-container-zVLH6', 'toggle-container-lZfHP', 'player-con
   '.content-xzzw_ .title-container-xsU5x', '.content-xzzw_ .actions-ljJQ5', '.content-xzzw_ .profiles-wrapper-yBQ2K',
   '.code-modal-j_wR5 .avatar-QL9Dk', '.code-modal-j_wR5 .title-U9YEP', '.code-modal-j_wR5 .name-TrMxT', '.pin-code-cHc1y .field-UwpOs.active-L7A57',
   '.pin-code-cHc1y .input-HMpas', '.nav-tab-button-container-dYhs0 .icon-TzPrK', '.nav-tab-button-container-dYhs0 .label-BCz2f',
-  '.meta-item-container-Tj0Ib .meta-item-link-veMqr', '.meta-item-container-Tj0Ib .poster-container-qkw48', '.search-bar-container-asfq1', '.toggle-container-lZfHP.checked .toggle-toOWM', '.horizontal-nav-bar-container-Y_zvK', '.dismiss-icon-layer-BWztF', '.dismiss-icon-db3fv', '.dismiss-icon-backdrop-MkuLQ', '.menu-label-container-ChuX8', '.icon-gh1t9', '.poster-image-layer-KimPZ', '.menu-container-EUaqA', '.option-container-iHl6R', '.label-SN0nf', '.button-container-xT9_L', '.buttons-container-Oc5z1', '.menu-button-container-DtW4v', '.fullscreen-button-HEfwP', '.control-bar-container-xsWA7', '.control-bar-buttons-menu-container-M6L0_', '.control-bar-button-FQUsj', '.options-menu-container-qlzLt', '.slider-container-nJz5F', '.thumb-PiTF5', '.track-after-pUXC0', '.icon-qy6I6', '.back-button-container-lDB1N', '.streams-SXFDX', '.panel-Jlsyf', '.stream-gtKed', '.name-U5NNK', '.description-sgfNX'];
+  '.meta-item-container-Tj0Ib .meta-item-link-veMqr', '.meta-item-container-Tj0Ib .poster-container-qkw48', '.search-bar-container-asfq1', '.toggle-container-lZfHP.checked .toggle-toOWM', '.horizontal-nav-bar-container-Y_zvK', '.dismiss-icon-layer-BWztF', '.dismiss-icon-db3fv', '.dismiss-icon-backdrop-MkuLQ', '.menu-label-container-ChuX8', '.icon-gh1t9', '.poster-image-layer-KimPZ', '.menu-container-EUaqA', '.option-container-iHl6R', '.label-SN0nf', '.button-container-xT9_L', '.buttons-container-Oc5z1', '.menu-button-container-DtW4v', '.fullscreen-button-HEfwP', '.control-bar-container-xsWA7', '.control-bar-buttons-menu-container-M6L0_', '.control-bar-button-FQUsj', '.options-menu-container-qlzLt', '.slider-container-nJz5F', '.thumb-PiTF5', '.track-after-pUXC0', '.icon-qy6I6', '.back-button-container-lDB1N', '.streams-SXFDX', '.panel-Jlsyf', '.stream-gtKed', '.name-U5NNK', '.description-sgfNX', '.description-hxlWz', '.more-bY6bx', '.facts-BdLyr', '.facts-ScZPy', '.fact-d6mEo', '.imdb-RkdxN', '.rating-WUaV1', '.links-r016z', '.label-OYVH9', '.pill-dDgpt', '.hero-xD2Bo', '.actions-vSzfT', '.rate-button-CqORj', '.button-obORB', '.round-zEvda'];
 for (const c of CLASSES) if (!css.includes(c)) fail('AC-B4: class ' + c + ' missing from main.css');
 log('AC-B4 ok (' + CLASSES.length + ' class names)');
 
@@ -155,7 +155,9 @@ const NEWAPI = /(Object\.hasOwn\(|structuredClone\(|\.replaceAll\(|\.findLast\(|
 const hits = [...new Set(tvSrc.match(NEWAPI) || [])];
 if (hits.length) fail('Chromium 79: enhanced-tv.js uses APIs newer than 79: ' + hits.join(', '));
 // R-SB6: static sandbox guarantees. enhanced-tv.js never launches the browser; the built P7 block never calls window.open.
-if (tvSrc.includes('com.webos.app.browser') || tvSrc.includes('applicationManager')) fail('R-SB6: enhanced-tv.js contains com.webos.app.browser or applicationManager');
+if (tvSrc.includes('com.webos.app.browser')) fail('R-SB6: enhanced-tv.js contains com.webos.app.browser');
+// beta.12: the one allowed app launch is the Trailer button opening LG's YouTube app (src/ui/trailer.ts).
+if (tvSrc.split('applicationManager').length !== 2 || !tvSrc.includes('youtube.leanback.v4')) fail('R-SB6: applicationManager must appear exactly once, for the YouTube trailer launch');
 {
   const i = main.indexOf('External link blocked (Enhanced layer missing)');
   if (i < 0) fail('R-SB6: P7 block not found in main.js');

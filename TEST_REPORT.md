@@ -1137,3 +1137,15 @@ Regression:
 - the static suites pass.
 
 The build is installed on the webOS 6 TV (appinfo 1.3.7).
+
+## beta.12 (1.3.8-beta.12): detail page and trailer
+
+New suite `beta12-detail` (Chromium 79 and 108):
+- **D1:** description up to 9 lines; bigger text, facts and genres.
+- **D2:** the D-pad never lands on the IMDb rating or a genre, and neither takes pointer clicks.
+- **D3:** Like, Love and Share are hidden. Trailer, Add to library and Mark as watched stay.
+- **D4:** OK on Trailer launches `youtube.leanback.v4` with only an 11-char id. The page stays, and there is no YouTube error and no CSP report.
+- **D5:** a route to the trailer player goes back and launches the app. When the launch fails, the link notice is shown.
+- No page errors.
+
+The full regression chain is in `tests/artifacts/chain12.out`.

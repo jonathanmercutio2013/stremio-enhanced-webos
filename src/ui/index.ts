@@ -10,6 +10,7 @@ import { installKeys } from './keys';
 import { installLifecycle } from './lifecycle';
 import { installPlayer } from './player';
 import { installStreamInfo } from './streaminfo';
+import { installTrailer } from './trailer';
 import { installSettings } from './settings';
 import { applyUserTheme } from './theme';
 import { loadEnabledPlugins } from './plugins';
@@ -79,6 +80,7 @@ export async function start(core: EnhancedCore): Promise<void> {
   timed('install-settings', () => installSettings());
   timed('install-player', () => installPlayer());
   timed('install-stream-info', () => installStreamInfo());
+  timed('install-trailer', () => installTrailer());
   installDeepLinks();
 
   const onLoad = () => {
