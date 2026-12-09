@@ -92,6 +92,11 @@ html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-contain
 html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW .label-AR_l8 { font-size: 1.15rem; opacity: 1; }
 html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW:focus { background-color: #f5b43c; outline: none !important; }
 html.etv-tv .meta-item-container-Tj0Ib .menu-label-container-ChuX8 .menu-container-B6cqK .menu-container-qiz0X .option-container-mO9yW:focus .label-AR_l8 { color: #1a1408; }
+/* beta.9: the same for the menu Stremio draws in a layer of its own (role="menu"): all options shown, gold on the one you are on. */
+html.etv-tv .menu-container-EUaqA { min-width: 13rem; max-width: 18rem; max-height: none !important; }
+html.etv-tv .menu-container-EUaqA .option-container-iHl6R .label-SN0nf { font-size: 1.15rem; opacity: 1; }
+html.etv-tv .menu-container-EUaqA .option-container-iHl6R:focus { background-color: #f5b43c; outline: none !important; box-shadow: none !important; }
+html.etv-tv .menu-container-EUaqA .option-container-iHl6R:focus .label-SN0nf { color: #1a1408; }
 /* beta.9: with the remote, a focused poster that has a menu says how to open it (keys.ts: hold OK). */
 html:not(.etv-pointer) .meta-item-container-Tj0Ib[data-etv-hint]:focus-within .poster-container-qkw48::after { content: attr(data-etv-hint); position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); white-space: nowrap; padding: 0.3rem 0.85rem; border-radius: 1rem; background-color: rgba(0, 0, 0, 0.78); color: #f5b43c; font-size: 0.85rem; font-weight: 600; pointer-events: none; z-index: 3; }
 

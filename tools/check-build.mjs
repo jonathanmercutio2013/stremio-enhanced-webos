@@ -24,7 +24,7 @@ const CLASSES = ['button-container-zVLH6', 'toggle-container-lZfHP', 'player-con
   '.content-xzzw_ .title-container-xsU5x', '.content-xzzw_ .actions-ljJQ5', '.content-xzzw_ .profiles-wrapper-yBQ2K',
   '.code-modal-j_wR5 .avatar-QL9Dk', '.code-modal-j_wR5 .title-U9YEP', '.code-modal-j_wR5 .name-TrMxT', '.pin-code-cHc1y .field-UwpOs.active-L7A57',
   '.pin-code-cHc1y .input-HMpas', '.nav-tab-button-container-dYhs0 .icon-TzPrK', '.nav-tab-button-container-dYhs0 .label-BCz2f',
-  '.meta-item-container-Tj0Ib .meta-item-link-veMqr', '.meta-item-container-Tj0Ib .poster-container-qkw48', '.search-bar-container-asfq1', '.toggle-container-lZfHP.checked .toggle-toOWM', '.horizontal-nav-bar-container-Y_zvK', '.dismiss-icon-layer-BWztF', '.dismiss-icon-db3fv', '.dismiss-icon-backdrop-MkuLQ', '.menu-label-container-ChuX8', '.icon-gh1t9', '.poster-image-layer-KimPZ'];
+  '.meta-item-container-Tj0Ib .meta-item-link-veMqr', '.meta-item-container-Tj0Ib .poster-container-qkw48', '.search-bar-container-asfq1', '.toggle-container-lZfHP.checked .toggle-toOWM', '.horizontal-nav-bar-container-Y_zvK', '.dismiss-icon-layer-BWztF', '.dismiss-icon-db3fv', '.dismiss-icon-backdrop-MkuLQ', '.menu-label-container-ChuX8', '.icon-gh1t9', '.poster-image-layer-KimPZ', '.menu-container-EUaqA', '.option-container-iHl6R', '.label-SN0nf'];
 for (const c of CLASSES) if (!css.includes(c)) fail('AC-B4: class ' + c + ' missing from main.css');
 log('AC-B4 ok (' + CLASSES.length + ' class names)');
 

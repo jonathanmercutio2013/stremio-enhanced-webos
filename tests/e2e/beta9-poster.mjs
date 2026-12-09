@@ -70,18 +70,24 @@ await s.check('P4', `(${ENGINE}) poster with a menu: holding OK opens it with fo
     const pc = c.querySelector('[class*="poster-container-"]');
     pc.insertAdjacentHTML('afterbegin', '<div class="dismiss-icon-layer-BWztF"><svg class="dismiss-icon-db3fv" viewBox="0 0 24 24"><path fill="currentColor" d="M5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12z"/></svg><div class="dismiss-icon-backdrop-MkuLQ"></div></div>');
     const tb = c.querySelector('[class*="title-bar-container-"]'); if (tb) tb.classList.add('has-menu-hOl6r');
-    c.insertAdjacentHTML('beforeend', '<div tabindex="-1" class="label-container-XOyzm menu-label-container-ChuX8"><svg class="icon-gh1t9" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></div>');
+    c.insertAdjacentHTML('beforeend', '<button type="button" tabindex="-1" aria-haspopup="menu" aria-label="T" title="T" class="trigger-AimsT menu-label-container-ChuX8"><svg class="icon-gh1t9" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></button>');
+    c.querySelector('a').title = 'T';
     row.insertBefore(c, row.firstChild);
+    // As on the TV: Stremio's menu opens in a full-screen layer of its own (role="menu"), closes on a click on the layer or on
+    // Escape, and a second click on the button does NOT close it. Stremio offers only Details and Dismiss here (no saved stream).
     const lab = c.querySelector('.menu-label-container-ChuX8');
-    const close = () => { lab.classList.remove('active'); const m = lab.querySelector('.menu-container-B6cqK'); if (m) m.remove(); };
+    const close = () => { lab.classList.remove('active'); const l = document.getElementById('test-layer'); if (l) l.remove(); };
     lab.addEventListener('click', () => {
-      if (lab.classList.contains('active')) { close(); return; }
+      if (lab.classList.contains('active')) return;
       lab.classList.add('active');
-      const m = document.createElement('div'); m.className = 'menu-container-B6cqK menu-direction-bottom-left-Dvtqk';
-      m.innerHTML = ['Play', 'Details', 'Dismiss'].map((t) => `<div tabindex="0" class="option-container-mO9yW button-container-zVLH6"><div class="label-AR_l8">${t}</div></div>`).join('');
-      lab.appendChild(m);
+      const r = lab.getBoundingClientRect();
+      const layer = document.createElement('div'); layer.id = 'test-layer'; layer.className = 'layer-MnZ5V';
+      layer.innerHTML = `<div class="menu-container-EUaqA" role="menu" aria-label="T" style="top:${Math.round(r.top)}px;left:${Math.round(r.left)}px">` + ['Detalles', 'Descartar'].map((t) => `<button type="button" tabindex="-1" class="option-container-iHl6R" title="${t}"><div class="label-SN0nf">${t}</div></button>`).join('') + '</div>';
+      layer.addEventListener('mousedown', (e) => { if (e.target === layer) close(); });
+      layer.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      layer.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { window.__picked = b.title; close(); }));
+      document.body.appendChild(layer);
     });
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && lab.classList.contains('active')) close(); }, true);
   });
   await dpadMode();
   await page.evaluate(() => document.querySelector('#test-menu-item a').focus());
@@ -95,25 +101,54 @@ await s.check('P4', `(${ENGINE}) poster with a menu: holding OK opens it with fo
   assert(f.menuW >= 2.3 * f.rem && f.xW >= 2.5 * f.rem, 'button sizes ' + JSON.stringify(f));
   await page.evaluate(() => { const t = document.querySelector('[class*="toast"],[class*="warning-container"]'); if (t) t.style.display = 'none'; });
   await shot(page, `beta9-focus-${ENGINE}`);
-  await page.keyboard.down('Enter'); await sleep(900); await page.keyboard.up('Enter');
-  await sleep(500);
-  const st = () => page.evaluate(() => { const a = document.activeElement; const lab = document.querySelector('#test-menu-item .menu-label-container-ChuX8'); return { open: lab.classList.contains('active'), opt: a && a.closest('.option-container-mO9yW') ? a.textContent.trim() : '', hash: location.hash }; });
+  await page.keyboard.down('Enter'); await sleep(1800); await page.keyboard.up('Enter');
+  await sleep(400);
+  const st = () => page.evaluate(() => {
+    const a = document.activeElement; const lab = document.querySelector('#test-menu-item .menu-label-container-ChuX8');
+    const menu = document.querySelector('#test-layer [role="menu"]');
+    const opts = menu ? Array.from(menu.querySelectorAll('.option-container-iHl6R')) : [];
+    return { open: lab.classList.contains('active'), layers: document.querySelectorAll('.layer-MnZ5V').length, opt: a && a.closest('.option-container-iHl6R') ? a.textContent.trim() : '', opts: opts.map((o) => o.textContent.trim()), fullyShown: menu ? menu.scrollHeight <= menu.clientHeight + 1 : false, bg: a && a.closest('.option-container-iHl6R') ? getComputedStyle(a).backgroundColor : '', onPoster: !!(a && a.closest('#test-menu-item a')), hash: location.hash };
+  });
   const m = await st();
-  assert(m.open && m.opt === 'Play' && !/detail/.test(m.hash), 'after hold ' + JSON.stringify(m));
+  assert(m.open && /^(Play|Reproducir)$/.test(m.opt) && !/detail/.test(m.hash), 'after hold ' + JSON.stringify(m));
+  assert(/^(Play|Reproducir)\|Detalles\|Descartar$/.test(m.opts.join('|')), 'all options, Play first: ' + m.opts.join('|'));
+  assert(m.fullyShown, 'menu cut: ' + JSON.stringify(m));
+  eq(m.bg, GOLD, 'focused option is gold');
   await shot(page, `beta9-menu-${ENGINE}`);
   await page.keyboard.press('ArrowDown'); await sleep(250);
-  const m2 = await st();
-  eq(m2.opt, 'Details', 'Down in the menu');
+  eq((await st()).opt, 'Detalles', 'Down in the menu');
+  await page.keyboard.press('ArrowRight'); await sleep(250);
+  eq((await st()).opt, 'Detalles', 'Right stays in the menu');
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', keyCode: 461, bubbles: true })));
   await sleep(600);
   const m3 = await st();
-  eq(m3.open, false, 'Back closes the menu');
+  assert(!m3.open && m3.layers === 0 && m3.onPoster, 'Back closes the menu and returns to the poster ' + JSON.stringify(m3));
 });
 
-await s.check('P5', `(${ENGINE}) poster with a menu: a short OK opens the title`, async () => {
+await s.check('P4b', `(${ENGINE}) holding less than 1.5 s does not open the menu (it opens the title); only one menu at a time`, async () => {
   await page.evaluate(() => document.querySelector('#test-menu-item a').focus());
+  await page.keyboard.down('Enter'); await sleep(1800); await page.keyboard.up('Enter'); await sleep(400);
+  // A second hold while it is open (focus back on the poster by hand): still one layer.
+  await page.evaluate(() => document.querySelector('#test-menu-item a').focus());
+  await page.keyboard.down('Enter'); await sleep(1800); await page.keyboard.up('Enter'); await sleep(400);
+  eq(await page.evaluate(() => document.querySelectorAll('.layer-MnZ5V').length), 1, 'layers');
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', keyCode: 461, bubbles: true })));
+  await sleep(500);
+  await page.keyboard.down('Enter'); await sleep(900); await page.keyboard.up('Enter');
+  await page.waitForFunction(() => /#\/detail\//.test(location.hash), null, { timeout: 15000 });
+  eq(await page.evaluate(() => document.querySelectorAll('.layer-MnZ5V').length), 0, 'no menu after a 0.9 s press');
+  await page.evaluate(() => history.back()); await sleep(1500);
+});
+
+await s.check('P5', `(${ENGINE}) the Play option opens the title`, async () => {
+  await page.waitForSelector('#test-menu-item a', { timeout: 10000 }).catch(() => {});
+  const there = await page.evaluate(() => !!document.querySelector('#test-menu-item a'));
+  assert(there, 'test poster gone after back');
+  await page.evaluate(() => document.querySelector('#test-menu-item a').focus());
+  await page.keyboard.down('Enter'); await sleep(1800); await page.keyboard.up('Enter'); await sleep(400);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => /#\/detail\//.test(location.hash), null, { timeout: 15000 });
+  eq(await page.evaluate(() => document.querySelectorAll('.layer-MnZ5V').length), 0, 'menu closed');
   await page.evaluate(() => history.back()); await sleep(1200);
 });
 

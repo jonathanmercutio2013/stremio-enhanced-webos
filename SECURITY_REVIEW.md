@@ -592,3 +592,11 @@ Scope: CSS colour changes and regenerated app icons (`tools/make-icons.py`). No 
 ## beta.9 review
 
 Scope: CSS changes; the html class `etv-picker`; a hold-OK handler on posters (a keydown/keyup pair that clicks Stremio's own menu button); a hint text in a data attribute. Nothing on the network, in storage or in permissions changed. The hint text is fixed and set with setAttribute, never as HTML. Result: PASS.
+
+## beta.10 review
+
+Scope: the poster-menu handling in keys.ts.
+- It adds a "Play" button, cloned from Stremio's own option. Its label is fixed text set with textContent. It clicks the poster's own link.
+- It closes the menu with synthetic pointer events on Stremio's layer.
+
+Nothing on the network, in storage or in permissions changed. Result: PASS.

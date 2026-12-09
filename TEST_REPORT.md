@@ -1098,3 +1098,17 @@ Scope: every focus and selection indicator uses the profile ring's gold `#f5b43c
 - The poster used for the menu checks is a copy of MetaItem's markup. In guest mode, no real poster has a menu.
 - Regression: `beta7-look` 8/8, `beta6-picker` 7/7, `beta5-pinpad` 7/7, `nav` 26/26, `modal-pointer` 4/4 (all on both engines). `beta3-profiles` 13 pass / 1 blocked (both engines). `beta2-fixes` 5/5, `boot` 17/17, `security` 13/13 (79). Static suites all pass.
 - Installed on the webOS 6 TV (appinfo 1.3.5).
+
+## beta.10 (1.3.6-beta.10): poster menu fixed
+
+- On the TV, Stremio draws the poster menu in a layer of its own. A second click on the menu button does not close it; a click on the layer does.
+- `beta9-poster` now copies that menu. It checks:
+  - the menu opens after 1.5 s, and a 0.9 s press opens the title instead;
+  - only one menu is open at a time;
+  - all options are shown, Play first, with the focused option in gold;
+  - Up and Down move through the options, and Right stays in the menu;
+  - Back closes the menu and returns to the poster;
+  - the Play option opens the title.
+- Results: 7/7 on Chromium 79 and 108.
+- Regression: `nav` 26/26 (both engines), `beta7-look` 8/8 (79), `beta6-picker` 7/7 (108), `beta5-pinpad` 7/7 (79), `modal-pointer` 4/4 (108), `boot` 17/17 (79), `security` 13/13 (79). Static suites all pass. A first 108 run hung on a test browser left over from an earlier run; after closing it, the rerun passed.
+- Installed on the webOS 6 TV (appinfo 1.3.6).

@@ -14,7 +14,7 @@ const ctx = (src, i, a = 90, b = 70) => src.slice(Math.max(0, i - a), i + b).rep
 
 await s.check('B-ipk', 'tested IPK carries a beta build label (beta.2 pin retired in beta.3; the beta.3 suite records the sha)', () => {
   const info = JSON.parse(fs.readFileSync(path.join(ex.appDir, 'appinfo.json'), 'utf8'));
-  eq(info.version, '1.3.5');
+  eq(info.version, '1.3.6');
   assert(/1\.3\.[0-9]-beta\.\d/.test(tv), 'build label 1.3.x-beta.N not found in enhanced-tv.js');
   return 'sha256 ' + crypto.createHash('sha256').update(fs.readFileSync(IPK)).digest('hex').slice(0, 12) + '... appinfo ' + info.version;
 });
