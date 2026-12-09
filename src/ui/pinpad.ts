@@ -5,12 +5,16 @@
 // - Digits are written the way a user would type them: the native value setter plus an 'input' event, so React's onChange
 //   (which keeps digits only, max 4) runs unchanged. Stremio still decides when the PIN is complete and checks it.
 // - The remote's number keys and Backspace work while the pad has focus.
-import { h, activeEl, isVisible } from './dom';
+// - beta.7: the bottom row is [empty, 0, delete]; the empty cell is a spacer that never takes focus.
+import { h, activeEl, isVisible, staticHtml } from './dom';
 
 const INPUT_SEL = '[class*="pin-code-"] input';
 const MARK = 'data-etv-pad-input';
 const PAD_CLASS = 'etv-pinpad';
 const CODE_LENGTH = 4;
+
+// Backspace-with-a-cross icon for the delete key (static markup, no user data).
+const BACK_ICON = '<svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false"><path fill="currentColor" d="M22 5v14a2 2 0 0 1-2 2H8.4a2 2 0 0 1-1.5-.7L1.3 13.3a2 2 0 0 1 0-2.6l5.6-7A2 2 0 0 1 8.4 3H20a2 2 0 0 1 2 2zm-5.3 2.3a1 1 0 0 0-1.4 0L13 9.6l-2.3-2.3a1 1 0 0 0-1.4 1.4l2.3 2.3-2.3 2.3a1 1 0 1 0 1.4 1.4l2.3-2.3 2.3 2.3a1 1 0 0 0 1.4-1.4L14.4 11l2.3-2.3a1 1 0 0 0 0-1.4z"/></svg>';
 
 const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
 
@@ -72,10 +76,18 @@ function attach(input: HTMLInputElement): void {
     ['1', '1', '1'], ['2', '2', '2'], ['3', '3', '3'],
     ['4', '4', '4'], ['5', '5', '5'], ['6', '6', '6'],
     ['7', '7', '7'], ['8', '8', '8'], ['9', '9', '9'],
-    ['clear', 'Clear', 'Clear'], ['0', '0', '0'], ['back', '⌫', 'Delete'],
+    ['', '', ''], ['0', '0', '0'], ['back', '', 'Delete'],
   ];
   for (const [key, label, aria] of keys) {
+    if (!key) {
+      const gap = document.createElement('div');
+      gap.className = 'etv-pinkey-spacer';
+      gap.setAttribute('aria-hidden', 'true');
+      pad.appendChild(gap);
+      continue;
+    }
     const b = h('button', { type: 'button', class: 'etv-pinkey' + (key.length > 1 ? ' etv-pinkey-fn' : ''), attrs: { 'aria-label': aria }, text: label }) as HTMLButtonElement;
+    if (key === 'back') b.appendChild(staticHtml(BACK_ICON));
     b.setAttribute('data-key', key);
     // mousedown would move focus to the readonly input under the pointer in some layouts; keep it on the key.
     b.addEventListener('mousedown', (e) => e.preventDefault());

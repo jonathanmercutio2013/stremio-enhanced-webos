@@ -23,9 +23,9 @@ export const SETTINGS_STYLE_ID = 'enhanced-settings-style';
 export const TV_CSS = `
 html, body { background: #000; }
 
-/* ---- focus ring: 4px accent outline, 2px offset, only in D-pad mode ---- */
+/* ---- focus ring: 4px gold outline (the profile ring's colour, used for every focus indicator), 2px offset, only in D-pad mode ---- */
 html.etv-dpad :focus:not(body):not(html) {
-  outline: 4px solid #2ec4b6 !important;
+  outline: 4px solid #f5b43c !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
   /* the ring must be there on the first frame: no transition on outline / shadow / transform of the focused element */
@@ -41,13 +41,29 @@ html.etv-dpad .etv-card:focus-within {
 html.etv-dpad .etv-input:focus { outline-offset: 0 !important; }
 html.etv-pointer :focus { outline: none !important; box-shadow: none; }
 /* Intro terms/privacy links sit at the clip edge of overflow:hidden parents (Chromium 79 cut the ring off): draw it inside */
-html.etv-dpad [class*="intro-container"] a[href]:focus { outline-offset: -4px !important; background: rgba(46, 196, 182, 0.4) !important; box-shadow: inset 0 0 0 3px #2ec4b6 !important; border-radius: 4px; }
+html.etv-dpad [class*="intro-container"] a[href]:focus { outline-offset: -4px !important; background: rgba(245, 180, 60, 0.4) !important; box-shadow: inset 0 0 0 3px #f5b43c !important; border-radius: 4px; }
 
 /* ---- sandbox (SPEC 9.3): YouTube trailer iframes are display-only (their links cannot be clicked, D-pad never enters them) ---- */
 html.etv-tv iframe[src*="youtube"], html.etv-tv iframe[src*="youtu.be"] { pointer-events: none !important; }
 /* Streams that open a web page (deepLinks.externalPlayer.web): dimmed play icon and a "Web page" label, CSS only */
 html.etv-tv a[target="_blank"][class*="stream-"] [class*="play-"] { opacity: 0.45; position: relative; }
 html.etv-tv a[target="_blank"][class*="stream-"] [class*="play-"]::after { content: "Web page"; position: absolute; right: 0; bottom: -1.6em; font-size: 0.7em; line-height: 1; white-space: nowrap; color: rgba(255, 255, 255, 0.85); }
+
+/* ---- beta.7/beta.8 focus on the main screens, all in the profile ring's gold ----
+   Side menu: the focused entry's icon sits in a gold rounded square (a box-shadow spread around the icon, so nothing moves) and its
+   label turns gold. Posters: the ring goes around the poster only. Search bar: a gold border and a warm tint while it holds focus. */
+html.etv-dpad .nav-tab-button-container-dYhs0:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
+html:not(.etv-pointer) .nav-tab-button-container-dYhs0:focus .icon-TzPrK { opacity: 1; color: #1a1408 !important; background-color: #f5b43c; border-radius: 50%; box-shadow: 0 0 0 0.6rem #f5b43c, 0 0 1.4rem 0.6rem rgba(245, 180, 60, 0.35); }
+html:not(.etv-pointer) .nav-tab-button-container-dYhs0:focus .label-BCz2f { opacity: 1 !important; color: #f5b43c !important; font-weight: 700; transform: translateY(0.45rem); }
+html.etv-tv .nav-tab-button-container-dYhs0.selected .icon-TzPrK, html.etv-tv .nav-tab-button-container-dYhs0.selected .label-BCz2f { color: #f5b43c; }
+html.etv-dpad .meta-item-container-Tj0Ib .meta-item-link-veMqr:focus, html.etv-dpad .meta-item-container-Tj0Ib :focus { outline: none !important; box-shadow: none !important; }
+html.etv-tv .meta-item-container-Tj0Ib:focus-within .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.active .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.hovered .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.selected .poster-container-qkw48 { box-shadow: 0 0 0 0.25rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.45) !important; }
+html.etv-dpad .search-bar-container-asfq1 :focus { outline: none !important; box-shadow: none !important; }
+html.etv-tv .search-bar-container-asfq1:focus-within { box-shadow: inset 0 0 0 0.18rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.3); background-image: linear-gradient(90deg, rgba(245, 180, 60, 0.16), rgba(255, 255, 255, 0.06)); }
+
+/* beta.8: switched-on toggles use the same gold (the theme's green action colour is not used for them on the TV). */
+html.etv-tv .toggle-container-lZfHP.checked .toggle-toOWM { background-color: #f5b43c !important; }
+html.etv-tv .toggle-container-lZfHP.checked .toggle-toOWM:before { background-color: #1a1408 !important; }
 
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
@@ -105,10 +121,10 @@ html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   display: flex; align-items: center; justify-content: space-between; gap: 20px; box-sizing: border-box;
   min-height: 72px; padding: 12px 28px; border-radius: 16px; background: rgba(255, 255, 255, 0.07); cursor: pointer;
 }
-.etv-option-row.etv-selected { background: rgba(46, 196, 182, 0.2); }
+.etv-option-row.etv-selected { background: rgba(245, 180, 60, 0.2); }
 .etv-option-label { font-size: 28px; }
 .etv-option-desc { font-size: 22px; opacity: 0.65; }
-.etv-option-dot { width: 18px; height: 18px; border-radius: 50%; background: #2ec4b6; flex: none; }
+.etv-option-dot { width: 18px; height: 18px; border-radius: 50%; background: #f5b43c; flex: none; }
 .etv-source {
   flex: 1; min-height: 0; margin: 0; padding: 20px; overflow: auto; box-sizing: border-box;
   background: #000; border-radius: 12px; color: #d8dee9; font: 22px/1.4 Consolas, 'Courier New', monospace;
@@ -160,15 +176,35 @@ html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
 .enhanced-audio-menu .eam-info { flex: 1; display: flex; flex-direction: column; }
 .enhanced-audio-menu .eam-lang { font-size: 1.3rem; }
 .enhanced-audio-menu .eam-label { font-size: 1rem; opacity: 0.55; }
-.enhanced-audio-menu .eam-icon { width: 0.7rem; height: 0.7rem; border-radius: 100%; background-color: var(--action-color, #2ec4b6); }
-/* ---- PIN pad (pinpad.ts): 3x4 keypad under every Stremio PIN field. Grid gap works natively on Chromium 79. ---- */
-.etv-pinpad { display: grid; grid-template-columns: repeat(3, 4rem); grid-gap: 0.75rem; gap: 0.75rem; justify-content: center; margin: 1.2rem auto 0.5rem; }
-.etv-pinpad .etv-pinkey { width: 4rem; height: 4rem; padding: 0; border: 0; border-radius: 50%; background-color: var(--overlay-color, rgba(255,255,255,0.08)); color: var(--primary-foreground-color, #fff); font-size: 1.7rem; font-weight: 600; line-height: 1; cursor: pointer; font-family: inherit; }
-.etv-pinpad .etv-pinkey-fn { font-size: 1rem; font-weight: 500; opacity: 0.85; }
-.etv-pinpad .etv-pinkey:focus, .etv-pinpad .etv-pinkey:hover { background-color: var(--primary-accent-color, #7b5bf5); opacity: 1; }
+.enhanced-audio-menu .eam-icon { width: 0.7rem; height: 0.7rem; border-radius: 100%; background-color: var(--action-color, #f5b43c); }
+/* ---- PIN pad (pinpad.ts): 3x4 keypad under every Stremio PIN field. Grid gap works natively on Chromium 79.
+   beta.7/beta.8: round keys, [empty, 0, delete] bottom row, the focused key is filled gold (no outline ring). ---- */
+.etv-pinpad { display: grid; grid-template-columns: repeat(3, 4.6rem); grid-gap: 1.1rem; gap: 1.1rem; justify-content: center; margin: 1.8rem auto 0; }
+.etv-pinpad .etv-pinkey, .etv-pinpad .etv-pinkey-spacer { width: 4.6rem; height: 4.6rem; }
+.etv-pinpad .etv-pinkey { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background-color: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1.9rem; font-weight: 500; line-height: 1; cursor: pointer; font-family: inherit; }
+.etv-pinpad .etv-pinkey-fn { font-size: 2.1rem; }
+.etv-pinpad .etv-pinkey svg { display: block; width: 2rem; height: 2rem; }
+.etv-pinpad.etv-pinpad-small .etv-pinkey svg { width: 1.4rem; height: 1.4rem; }
+.etv-pinpad .etv-pinkey:focus, .etv-pinpad .etv-pinkey:hover { background-color: #f5b43c; color: #1a1408; opacity: 1; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.4) !important; }
+html.etv-dpad .etv-pinpad .etv-pinkey:focus { outline: none !important; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.4) !important; }
 .etv-pinpad.etv-pinpad-small { grid-template-columns: repeat(3, 3.4rem); grid-gap: 0.6rem; gap: 0.6rem; margin-top: 1rem; }
-.etv-pinpad.etv-pinpad-small .etv-pinkey { width: 3.4rem; height: 3.4rem; font-size: 1.3rem; }
-.etv-pinpad.etv-pinpad-small .etv-pinkey-fn { font-size: 0.85rem; }
+.etv-pinpad.etv-pinpad-small .etv-pinkey, .etv-pinpad.etv-pinpad-small .etv-pinkey-spacer { width: 3.4rem; height: 3.4rem; font-size: 1.3rem; }
+.etv-pinpad.etv-pinpad-small .etv-pinkey-fn { font-size: 1.15rem; }
+/* The profile PIN dialog (profiles.ts marks it data-etv-pin): a rounded dark card with "Enter PIN", the profile name, four dots
+   and the pad. No avatar, no close button (Back closes it), no scrollbar. The code-modal children are reordered with flex order. */
+html.etv-tv [data-etv-pin] { background-color: #1c1c1e !important; border: 1px solid rgba(255, 255, 255, 0.1); border-top: 0.25rem solid #f5b43c; border-radius: 1.4rem !important; padding: 2.4rem 5.5rem 2.8rem !important; box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.6) !important; max-height: none !important; }
+html.etv-tv [data-etv-pin] [class*="modal-dialog-background-"], html.etv-tv [data-etv-pin] [class*="close-button-container-"] { display: none !important; }
+html.etv-tv [data-etv-pin] [class*="modal-dialog-content-"], html.etv-tv [data-etv-pin] [class*="body-container-"] { overflow: visible !important; padding: 0 !important; }
+html.etv-tv .code-modal-j_wR5 > * { order: 3; }
+html.etv-tv .code-modal-j_wR5 .avatar-QL9Dk { display: none; }
+html.etv-tv .code-modal-j_wR5 .title-U9YEP { order: 1; margin: 0; font-size: 2.2rem; font-weight: 700; line-height: 1.2; }
+html.etv-tv .code-modal-j_wR5 .name-TrMxT { order: 2; margin: 0.5rem 0 0; font-size: 1.15rem; opacity: 0.55; }
+html.etv-tv .code-modal-j_wR5 > .etv-pinpad { order: 4; }
+html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y { padding-top: 1.6rem; }
+html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y .field-UwpOs { box-sizing: border-box; width: 1.1rem; height: 1.1rem; margin: 0 0.55rem; border-radius: 50%; border: 0.14rem solid rgba(255, 255, 255, 0.35); background: transparent; font-size: 0; }
+html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y .field-UwpOs.active-L7A57 { border: 0.14rem solid rgba(255, 255, 255, 0.75); }
+html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y .field-UwpOs:not(:empty) { background: #f5b43c; border-color: #f5b43c; }
+html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y .input-HMpas { outline: none !important; box-shadow: none !important; }
 /* ---- profile picker (beta.6): big round avatars, a ring around the focused one (gap, then a gold ring), a remote hint ----
    Hashed Profile.less / UserProfiles.less names, guarded by tools/check-build.mjs. The ring is a ::before circle, not an outline:
    Chromium 79 draws outlines as rectangles. Stremio sets overflow:hidden on every element, so the tile and the avatar wrapper
@@ -178,7 +214,7 @@ html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
 .user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz::before { content: ""; position: absolute; top: -0.7rem; left: -0.7rem; right: -0.7rem; bottom: -0.7rem; border-radius: 50%; border: 0.15rem solid rgba(255, 255, 255, 0.22); pointer-events: none; }
 .user-profiles-container-llpXq .profile-CVQEQ .avatar-o1eb2 { width: 14rem; height: 14rem; border-radius: 50%; border: 0; overflow: hidden; font-size: 5rem; }
 .user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .header-RQ7al { font-size: 1.8rem; font-weight: 600; }
-.user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .label-xRSMw { color: #f5b43c; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .label-xRSMw { display: none; }
 .user-profiles-container-llpXq .profile-CVQEQ.locked-bfLPw { opacity: 0.3; }
 html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus,
 html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover { opacity: 1; outline: none !important; box-shadow: none !important; }
@@ -186,6 +222,13 @@ html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avat
 html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz { transform: scale(1.06); }
 html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avatar-wrapper-RF9tz::before,
 html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz::before { border: 0.35rem solid #f5b43c; box-shadow: 0 0 1.6rem rgba(245, 180, 60, 0.5); }
+/* beta.7, minimal: only "Who's watching?", the profiles and the remote hint. Stremio's title text is hidden and the
+   question (data-etv-title, set by profiles.ts) is shown instead; the Log out button and the ADMIN label are hidden (Log out
+   stays in Settings and in the profile menu). */
+html.etv-tv .user-profiles-container-llpXq .content-xzzw_ .title-container-xsU5x { font-size: 0; margin-bottom: 3.5rem; }
+html.etv-tv .user-profiles-container-llpXq .content-xzzw_ .title-container-xsU5x[data-etv-title]::before { content: attr(data-etv-title); font-size: 2.8rem; font-weight: 700; }
+html.etv-tv .user-profiles-container-llpXq .content-xzzw_ .actions-ljJQ5 { display: none !important; }
+html.etv-tv .user-profiles-container-llpXq .content-xzzw_ .profiles-wrapper-yBQ2K { margin-bottom: 0; }
 .etv-picker-hint { margin-top: 3rem; font-size: 1.15rem; line-height: 1.5; text-align: center; color: var(--foreground-color-primary, #fff); opacity: 0.8; }
 `;
 
@@ -210,7 +253,7 @@ export const SETTINGS_CSS = `
 }
 .enhanced-note { color: rgba(255, 255, 255, 0.72); font-size: 24px; line-height: 1.45; margin: 4px 4px 18px; word-break: break-word; }
 .enhanced-heading-block { color: #fff; margin: 0 0 20px; font-size: 26px; line-height: 1.6; }
-.enhanced-heading-block a { color: var(--accent-color, var(--primary-accent-color, #2ec4b6)); }
+.enhanced-heading-block a { color: var(--accent-color, var(--primary-accent-color, #f5b43c)); }
 
 .enhanced-option {
   display: flex; align-items: center; justify-content: space-between; gap: 24px; box-sizing: border-box;

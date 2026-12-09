@@ -1,0 +1,577 @@
+{
+ "when": "2026-12-07T21:35:48.959Z",
+ "notes": [],
+ "ok": true,
+ "startup": {
+  "path": "early",
+  "reason": null,
+  "earlyStartMs": 134,
+  "workerReadyMs": 629,
+  "readMs": 73,
+  "compileMs": 18196,
+  "moduleAtMs": 18474,
+  "wasmBytes": 4788930,
+  "initWaitMs": 9800,
+  "coreReadyMs": 18696,
+  "domContentLoadedMs": 8519
+ },
+ "picker": true,
+ "pickerFocus": {
+  "focus": "picker",
+  "input": false
+ },
+ "profileFlow": "accepted",
+ "pinFocusMs": 56,
+ "pinTypedAt": 22787.939999994705,
+ "digestBefore": {
+  "addons": {
+   "n": 14,
+   "d": "fa6c7bfd1f215446509007d212fccc034a7dfa5d8703579e690fdac10b87d1ca"
+  },
+  "library": {
+   "n": 2,
+   "d": "3fcdce45a4819ce719f4abdae0bf7a281d70871f85def60066fc3332433c1094"
+  },
+  "settings": {
+   "n": 46,
+   "d": "dc9f5bce09e28b152232b49a36aca0cdd26528e27bc38408ebe5fc81e096c7c8"
+  }
+ },
+ "nav": {
+  "ok": true,
+  "streams": true,
+  "reason": ""
+ },
+ "digestAfter": {
+  "addons": {
+   "n": 14,
+   "d": "fa6c7bfd1f215446509007d212fccc034a7dfa5d8703579e690fdac10b87d1ca"
+  },
+  "library": {
+   "n": 2,
+   "d": "3fcdce45a4819ce719f4abdae0bf7a281d70871f85def60066fc3332433c1094"
+  },
+  "settings": {
+   "n": 46,
+   "d": "dc9f5bce09e28b152232b49a36aca0cdd26528e27bc38408ebe5fc81e096c7c8"
+  }
+ },
+ "digestChanged": [],
+ "perf": [
+  {
+   "name": "nav:responseEnd",
+   "startTime": 17.76,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 189.81,
+   "duration": 298.24
+  },
+  {
+   "name": "script-start",
+   "startTime": 308.58,
+   "duration": 0
+  },
+  {
+   "name": "core-boot",
+   "startTime": 403.63,
+   "duration": 43.97
+  },
+  {
+   "name": "ui-install-early",
+   "startTime": 447.64,
+   "duration": 29.89
+  },
+  {
+   "name": "early-core:worker-ready",
+   "startTime": 629,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 665.65,
+   "duration": 3369.9
+  },
+  {
+   "name": "paint:first-paint",
+   "startTime": 4221.62,
+   "duration": 0
+  },
+  {
+   "name": "paint:first-contentful-paint",
+   "startTime": 4221.64,
+   "duration": 0
+  },
+  {
+   "name": "resume:visible",
+   "startTime": 4230.78,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 4517.45,
+   "duration": 4013.89
+  },
+  {
+   "name": "nav:domContentLoaded",
+   "startTime": 8519.42,
+   "duration": 0
+  },
+  {
+   "name": "dom-content-loaded",
+   "startTime": 8519.79,
+   "duration": 0
+  },
+  {
+   "name": "ui-start",
+   "startTime": 8520.72,
+   "duration": 0
+  },
+  {
+   "name": "mod-store-ready",
+   "startTime": 8520.85,
+   "duration": 0.05
+  },
+  {
+   "name": "theme-apply",
+   "startTime": 8521.42,
+   "duration": 0.47
+  },
+  {
+   "name": "install-settings",
+   "startTime": 8521.93,
+   "duration": 0.39
+  },
+  {
+   "name": "install-player",
+   "startTime": 8522.35,
+   "duration": 0.5
+  },
+  {
+   "name": "nav:load",
+   "startTime": 8544.84,
+   "duration": 0
+  },
+  {
+   "name": "window-load",
+   "startTime": 8545.13,
+   "duration": 0
+  },
+  {
+   "name": "plugins-load",
+   "startTime": 8578.92,
+   "duration": 0.6
+  },
+  {
+   "name": "update-check:enhanced",
+   "startTime": 14580.76,
+   "duration": 67.7
+  },
+  {
+   "name": "early-core:module",
+   "startTime": 18474,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 18705.78,
+   "duration": 83.72
+  },
+  {
+   "name": "router-first-render",
+   "startTime": 18772.14,
+   "duration": 0
+  },
+  {
+   "name": "core-object",
+   "startTime": 18790.12,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 18961.66,
+   "duration": 99.37
+  },
+  {
+   "name": "core-ready",
+   "startTime": 19060.62,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 19082.83,
+   "duration": 127.16
+  },
+  {
+   "name": "longtask",
+   "startTime": 19266.2,
+   "duration": 92.4
+  },
+  {
+   "name": "longtask",
+   "startTime": 19438.54,
+   "duration": 62.57
+  },
+  {
+   "name": "longtask",
+   "startTime": 19660.23,
+   "duration": 61.4
+  },
+  {
+   "name": "longtask",
+   "startTime": 19980.07,
+   "duration": 54.61
+  },
+  {
+   "name": "longtask",
+   "startTime": 20035.98,
+   "duration": 115.66
+  },
+  {
+   "name": "profile-autofocus",
+   "startTime": 20259.28,
+   "duration": 0
+  },
+  {
+   "name": "profiles-shown",
+   "startTime": 20261.73,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 20441.29,
+   "duration": 62.9
+  },
+  {
+   "name": "longtask",
+   "startTime": 20511.19,
+   "duration": 80.48
+  },
+  {
+   "name": "update-check:mods",
+   "startTime": 20593.14,
+   "duration": 0.96
+  },
+  {
+   "name": "longtask",
+   "startTime": 21421.43,
+   "duration": 80.22
+  },
+  {
+   "name": "pin-shown",
+   "startTime": 21497.29,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 21656.01,
+   "duration": 53.35
+  },
+  {
+   "name": "longtask",
+   "startTime": 22793.15,
+   "duration": 99.98
+  },
+  {
+   "name": "longtask",
+   "startTime": 22944.57,
+   "duration": 52.41
+  },
+  {
+   "name": "longtask",
+   "startTime": 23177.9,
+   "duration": 79.15
+  },
+  {
+   "name": "longtask",
+   "startTime": 28653.74,
+   "duration": 328.95
+  },
+  {
+   "name": "longtask",
+   "startTime": 29149.74,
+   "duration": 121.28
+  },
+  {
+   "name": "board-first-row",
+   "startTime": 29270.31,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 29271.32,
+   "duration": 64.66
+  },
+  {
+   "name": "board-interactive",
+   "startTime": 29359.6,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 29481.98,
+   "duration": 87.95
+  },
+  {
+   "name": "board-first-poster-image",
+   "startTime": 29582.02,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 29625.09,
+   "duration": 52.84
+  },
+  {
+   "name": "longtask",
+   "startTime": 30020.13,
+   "duration": 76.5
+  },
+  {
+   "name": "longtask",
+   "startTime": 30110.66,
+   "duration": 539.13
+  },
+  {
+   "name": "longtask",
+   "startTime": 30650.72,
+   "duration": 60.16
+  },
+  {
+   "name": "longtask",
+   "startTime": 30711.92,
+   "duration": 61.19
+  },
+  {
+   "name": "longtask",
+   "startTime": 30777.41,
+   "duration": 90.16
+  },
+  {
+   "name": "longtask",
+   "startTime": 30867.76,
+   "duration": 217.09
+  },
+  {
+   "name": "longtask",
+   "startTime": 31362.24,
+   "duration": 171.95
+  },
+  {
+   "name": "longtask",
+   "startTime": 31537.56,
+   "duration": 229.8
+  },
+  {
+   "name": "longtask",
+   "startTime": 31771.44,
+   "duration": 91.34
+  },
+  {
+   "name": "longtask",
+   "startTime": 32016.54,
+   "duration": 111.45
+  },
+  {
+   "name": "longtask",
+   "startTime": 32168.35,
+   "duration": 158.11
+  },
+  {
+   "name": "longtask",
+   "startTime": 32404.58,
+   "duration": 248.2
+  },
+  {
+   "name": "longtask",
+   "startTime": 32703.09,
+   "duration": 82.09
+  },
+  {
+   "name": "longtask",
+   "startTime": 32870.13,
+   "duration": 79.42
+  },
+  {
+   "name": "longtask",
+   "startTime": 32998.1,
+   "duration": 213.37
+  },
+  {
+   "name": "longtask",
+   "startTime": 33235.16,
+   "duration": 130.47
+  },
+  {
+   "name": "longtask",
+   "startTime": 33365.9,
+   "duration": 101.8
+  },
+  {
+   "name": "longtask",
+   "startTime": 33475.02,
+   "duration": 93.17
+  },
+  {
+   "name": "longtask",
+   "startTime": 33640.01,
+   "duration": 414.51
+  },
+  {
+   "name": "details:ready",
+   "startTime": 33659.64,
+   "duration": 1189.55
+  },
+  {
+   "name": "details:streams-rendered",
+   "startTime": 33659.64,
+   "duration": 2625.22
+  },
+  {
+   "name": "details:route-start",
+   "startTime": 33659.72,
+   "duration": 0
+  },
+  {
+   "name": "longtask",
+   "startTime": 34730.05,
+   "duration": 61.89
+  },
+  {
+   "name": "longtask",
+   "startTime": 35078.08,
+   "duration": 189.09
+  },
+  {
+   "name": "longtask",
+   "startTime": 35302.56,
+   "duration": 152.78
+  },
+  {
+   "name": "longtask",
+   "startTime": 35455.82,
+   "duration": 51.19
+  },
+  {
+   "name": "longtask",
+   "startTime": 35579.08,
+   "duration": 100.81
+  },
+  {
+   "name": "longtask",
+   "startTime": 35680.7,
+   "duration": 53.61
+  },
+  {
+   "name": "longtask",
+   "startTime": 35751.19,
+   "duration": 69.39
+  },
+  {
+   "name": "longtask",
+   "startTime": 35820.88,
+   "duration": 119.03
+  },
+  {
+   "name": "longtask",
+   "startTime": 36025.84,
+   "duration": 260.43
+  },
+  {
+   "name": "longtask",
+   "startTime": 36289.98,
+   "duration": 482.17
+  },
+  {
+   "name": "longtask",
+   "startTime": 36826.69,
+   "duration": 411.92
+  },
+  {
+   "name": "longtask",
+   "startTime": 37260.51,
+   "duration": 92.28
+  },
+  {
+   "name": "longtask",
+   "startTime": 37392.09,
+   "duration": 221.51
+  },
+  {
+   "name": "longtask",
+   "startTime": 37629.44,
+   "duration": 58.21
+  },
+  {
+   "name": "longtask",
+   "startTime": 37690.52,
+   "duration": 101.37
+  },
+  {
+   "name": "longtask",
+   "startTime": 37793.35,
+   "duration": 82.11
+  },
+  {
+   "name": "longtask",
+   "startTime": 37890.66,
+   "duration": 71.8
+  }
+ ],
+ "memory": {
+  "Nodes": 3284,
+  "LayoutCount": 1,
+  "RecalcStyleCount": 1,
+  "LayoutDuration": 0.015958,
+  "RecalcStyleDuration": 0.002128,
+  "ScriptDuration": 0.142318,
+  "TaskDuration": 0.211815,
+  "JSHeapUsedSize": 41082976,
+  "JSHeapTotalSize": 46387200,
+  "domNodes": 3285,
+  "jsEventListeners": 1238,
+  "perfMemoryUsedMB": 82.4
+ },
+ "metrics": {
+  "scriptStart": 308.58,
+  "coreBoot": 43.97,
+  "uiInstallEarly": 29.89,
+  "coreObject": 18790.12,
+  "coreReady": 19060.62,
+  "profilesShown": 20261.73,
+  "profileAutofocus": 20259.28,
+  "pinShown": 21497.29,
+  "earlyWorkerReady": 629,
+  "earlyModule": 18474,
+  "domContentLoaded": 8519.42,
+  "resumeVisible": 4230.78,
+  "resumeRefresh": null,
+  "boardAfterUnlock": -55.6,
+  "routerFirstRender": 18772.14,
+  "boardFirstRow": 29270.31,
+  "boardFirstPosterImage": 29582.02,
+  "boardInteractive": 29359.6,
+  "modStoreReady": 0.05,
+  "themeApply": 0.47,
+  "installSettings": 0.39,
+  "installPlayer": 0.5,
+  "pluginsLoad": 0.6,
+  "pluginPrepare": 0,
+  "pluginRun": 0,
+  "transpileSucrase": 0,
+  "transpileProbe": 0,
+  "updateCheckEnhanced": 67.7,
+  "updateCheckMods": 0.96,
+  "detailsReady": 1189.55,
+  "detailsStreams": 2625.22,
+  "playerLoadedData": null,
+  "playerPlaying": null,
+  "longTasksBeforeInteractive": 21,
+  "longTaskMsBeforeInteractive": 9402,
+  "longTasksTotal": 59,
+  "longTaskMsTotal": 15293,
+  "longtaskSupported": true,
+  "boardAfterLastDigit": 6571.7
+ }
+}

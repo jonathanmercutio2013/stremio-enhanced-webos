@@ -574,3 +574,17 @@ Scope: the profile picker styling (`TV_CSS` in `src/ui/styles.ts`), the picker's
 - **Secrets.** The secret scan finds no values from the local secrets file in the repo or the IPK (see TEST_REPORT §12).
 
 **PASS.** No new finding.
+
+## beta.7 review
+
+Scope: CSS in `TV_CSS`, two DOM attributes set by `profiles.ts` (`data-etv-title` and `data-etv-pin`; constant strings, not user data), and a static delete-key SVG in `pinpad.ts` parsed with `staticHtml` (static, trusted markup only).
+
+- No new network access, storage, permissions or service calls.
+- The picker hides Stremio's Log out button only visually. Log out is still in Settings and in the profile menu.
+- Screenshots are taken in guest mode with example profile names. They contain no account data.
+
+Result: PASS.
+
+## beta.8 review
+
+Scope: CSS colour changes and regenerated app icons (`tools/make-icons.py`). No code-path, network, storage or permission changes. Result: PASS.

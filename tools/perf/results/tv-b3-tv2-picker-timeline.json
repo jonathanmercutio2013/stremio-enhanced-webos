@@ -1,0 +1,93 @@
+{
+ "meta": {
+  "when": "2026-12-07T19:31:17.744Z",
+  "device": "lgtv",
+  "at": "picker",
+  "waitS": 35,
+  "pinAttempts": 0
+ },
+ "leave": {
+  "where": "picker",
+  "focusBefore": "DIV.profile",
+  "routeBefore": "#/ (picker)",
+  "dialog": {
+   "title": "Leave Stremio Enhanced TV?",
+   "buttons": [
+    "Leave",
+    "Cancel"
+   ],
+   "focused": "Cancel"
+  },
+  "leaveFocusedBeforeEnter": true,
+  "hiddenAfterMs": 378,
+  "hidden": true,
+  "listedAfterLeave": true,
+  "hiddenStill": true,
+  "visibleAfterMsIncludingCli": 1901,
+  "sameInstance": true,
+  "sameRoute": true,
+  "sameFocus": true,
+  "windowFocusEvents": 6,
+  "timelineAfterHide": [
+   "blur@-44184",
+   "focus@-44183",
+   "blur@-43325",
+   "focus@-43307",
+   "blur@-41518",
+   "focus@-41517",
+   "blur@-40150",
+   "focus@-40132",
+   "blur@-40125",
+   "blur@-40117",
+   "D:PullAddonsFromAPI@-40067",
+   "D:PullUserFromAPI@-40063",
+   "D:SyncLibraryWithAPI@-40058",
+   "D:PullNotifications@-40054",
+   "D:RemoteConfig@-40052",
+   "focus@-40051",
+   "focus@-40050",
+   "blur@-39979",
+   "blur@-39963",
+   "hid@-39959",
+   "vis@0",
+   "webOSRelaunch@14",
+   "D:PullAddonsFromAPI@1502",
+   "D:PullUserFromAPI@1502",
+   "D:SyncLibraryWithAPI@1503",
+   "D:PullNotifications@1503",
+   "D:RemoteConfig@1504"
+  ],
+  "dispatchesAfterResume": {
+   "total": 10,
+   "pullAddons": 2,
+   "actions": 10
+  },
+  "resumeRefreshMarks": 0,
+  "fallbackCloseHappened": false,
+  "pickerAfter": true
+ },
+ "cancel": {
+  "dialogClosed": true,
+  "visible": true,
+  "focusAfter": "DIV.profile"
+ },
+ "notes": [],
+ "startup": {
+  "path": "early",
+  "reason": null,
+  "earlyStartMs": 116,
+  "workerReadyMs": 466,
+  "readMs": 83,
+  "compileMs": 18382,
+  "moduleAtMs": 18668,
+  "wasmBytes": 4788930,
+  "initWaitMs": 8914,
+  "coreReadyMs": 18809,
+  "domContentLoadedMs": 9572
+ },
+ "pickerShown": true,
+ "pickerFocus": {
+  "focus": "picker",
+  "input": false
+ }
+}

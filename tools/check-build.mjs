@@ -17,9 +17,14 @@ const CLASSES = ['button-container-zVLH6', 'toggle-container-lZfHP', 'player-con
   'install-button-container-yfcq5', 'label-OnWh2', 'modal-container-OuxEF',
   // B3-3 (SPEC 10.4): profile picker. Profile.less selected-/locked- are tied to .profile-, their hashes differ from selected-S7SeK.
   'user-profiles-container-llpXq', '.profile-CVQEQ.selected-AkQbf', '.profile-CVQEQ.locked-bfLPw', 'code-modal-j_wR5', 'pin-code-cHc1y',
-  // beta.6: Nuvio-like picker styling in TV_CSS
+  // beta.6: TV-style picker styling in TV_CSS
   '.profile-CVQEQ .avatar-wrapper-RF9tz', '.profile-CVQEQ .avatar-o1eb2', '.content-aNTYg .header-RQ7al', '.content-aNTYg .label-xRSMw',
-  '.user-profiles-container-llpXq .content-xzzw_'];
+  '.user-profiles-container-llpXq .content-xzzw_',
+  // beta.7: picker title/actions, PIN dialog, side menu, posters and search bar in TV_CSS
+  '.content-xzzw_ .title-container-xsU5x', '.content-xzzw_ .actions-ljJQ5', '.content-xzzw_ .profiles-wrapper-yBQ2K',
+  '.code-modal-j_wR5 .avatar-QL9Dk', '.code-modal-j_wR5 .title-U9YEP', '.code-modal-j_wR5 .name-TrMxT', '.pin-code-cHc1y .field-UwpOs.active-L7A57',
+  '.pin-code-cHc1y .input-HMpas', '.nav-tab-button-container-dYhs0 .icon-TzPrK', '.nav-tab-button-container-dYhs0 .label-BCz2f',
+  '.meta-item-container-Tj0Ib .meta-item-link-veMqr', '.meta-item-container-Tj0Ib .poster-container-qkw48', '.search-bar-container-asfq1', '.toggle-container-lZfHP.checked .toggle-toOWM'];
 for (const c of CLASSES) if (!css.includes(c)) fail('AC-B4: class ' + c + ' missing from main.css');
 log('AC-B4 ok (' + CLASSES.length + ' class names)');
 

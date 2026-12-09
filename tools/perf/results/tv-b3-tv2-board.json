@@ -1,0 +1,112 @@
+{
+ "meta": {
+  "when": "2026-12-07T19:35:56.475Z",
+  "device": "lgtv",
+  "at": "board",
+  "waitS": 35,
+  "pinAttempts": 1
+ },
+ "leave": {
+  "where": "board",
+  "focusBefore": "A.nav-tab-button|href",
+  "routeBefore": "",
+  "digestBefore": {
+   "addons": {
+    "n": 14,
+    "d": "fa6c7bfd1f215446509007d212fccc034a7dfa5d8703579e690fdac10b87d1ca"
+   },
+   "library": {
+    "n": 2,
+    "d": "3fcdce45a4819ce719f4abdae0bf7a281d70871f85def60066fc3332433c1094"
+   },
+   "settings": {
+    "n": 46,
+    "d": "dc9f5bce09e28b152232b49a36aca0cdd26528e27bc38408ebe5fc81e096c7c8"
+   }
+  },
+  "dialog": {
+   "title": "Leave Stremio Enhanced TV?",
+   "buttons": [
+    "Leave",
+    "Cancel"
+   ],
+   "focused": "Cancel"
+  },
+  "leaveFocusedBeforeEnter": true,
+  "hiddenAfterMs": 1081,
+  "hidden": true,
+  "listedAfterLeave": true,
+  "hiddenStill": true,
+  "visibleAfterMsIncludingCli": 2163,
+  "sameInstance": true,
+  "sameRoute": true,
+  "sameFocus": true,
+  "windowFocusEvents": 6,
+  "timelineAfterHide": [
+   "D:RefreshLive@-1",
+   "vis@0",
+   "webOSRelaunch@45",
+   "D:LoadRange@689",
+   "D:PullAddonsFromAPI@1357",
+   "D:PullUserFromAPI@1358",
+   "D:SyncLibraryWithAPI@1358",
+   "D:PullNotifications@1358",
+   "D:RemoteConfig@1359"
+  ],
+  "dispatchesAfterResume": {
+   "ctxActions": 6,
+   "pullAddons": 1,
+   "firstAtMsAfterVisible": 689,
+   "focusAfterVisible": 0
+  },
+  "coreShape": {
+   "transport": "undefined",
+   "getState": "function",
+   "dispatch": "function"
+  },
+  "resumeRefreshMarks": 0,
+  "fallbackCloseHappened": false,
+  "pickerAfter": false,
+  "digestAfter": {
+   "addons": {
+    "n": 14,
+    "d": "fa6c7bfd1f215446509007d212fccc034a7dfa5d8703579e690fdac10b87d1ca"
+   },
+   "library": {
+    "n": 2,
+    "d": "3fcdce45a4819ce719f4abdae0bf7a281d70871f85def60066fc3332433c1094"
+   },
+   "settings": {
+    "n": 46,
+    "d": "dc9f5bce09e28b152232b49a36aca0cdd26528e27bc38408ebe5fc81e096c7c8"
+   }
+  },
+  "digestChanged": []
+ },
+ "cancel": {
+  "dialogClosed": true,
+  "visible": true,
+  "focusAfter": "A.nav-tab-button|href"
+ },
+ "notes": [],
+ "startup": {
+  "path": "early",
+  "reason": null,
+  "earlyStartMs": 129,
+  "workerReadyMs": 601,
+  "readMs": 78,
+  "compileMs": 18247,
+  "moduleAtMs": 18505,
+  "wasmBytes": 4788930,
+  "initWaitMs": 9444,
+  "coreReadyMs": 18723,
+  "domContentLoadedMs": 8867
+ },
+ "pickerShown": true,
+ "pickerFocus": {
+  "focus": "picker",
+  "input": false
+ },
+ "profileFlow": "accepted",
+ "pinFocusMs": 51
+}

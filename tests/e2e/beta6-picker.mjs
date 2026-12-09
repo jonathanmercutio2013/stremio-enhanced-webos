@@ -34,7 +34,7 @@ async function fresh(tiles) {
 }
 const dpadMode = async () => { await page.keyboard.press('Shift'); await sleep(page, 150); };
 
-await s.check('PK1', `(${ENGINE}) avatars are big circles: 14rem wide and tall (Nuvio size: about 10% of the screen width at the TV's 125% scale), border-radius 50%`, async () => {
+await s.check('PK1', `(${ENGINE}) avatars are big circles: 14rem wide and tall (about 10% of the screen width at the TV's 125% scale), border-radius 50%`, async () => {
   await fresh([{ selected: true, label: true }, {}, {}]);
   const f = await tileFacts(page, 1);
   assert(f, 'no tile');

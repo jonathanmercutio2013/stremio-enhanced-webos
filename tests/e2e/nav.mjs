@@ -15,10 +15,17 @@ async function ringState(page) {
     const cs = getComputedStyle(a), r = a.getBoundingClientRect();
     const op = (() => { let e = a, o = 1; while (e && e !== document.documentElement) { o *= parseFloat(getComputedStyle(e).opacity); e = e.parentElement; } return o; })();
     const inView = r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
-    return { tag: a.tagName, cls: String(a.className).slice(0, 40), text: (a.textContent || '').trim().slice(0, 30), outline: cs.outlineStyle + ' ' + cs.outlineWidth, effectiveOpacity: op, inView, dpadClass: document.documentElement.classList.contains('etv-dpad') };
+    // beta.7/beta.8 focus (no outline there): side-menu icon in a gold circle, gold ring on the poster, gold border on the search bar
+    const icon = a.querySelector('[class*="icon-"]');
+    const poster = a.closest('[class*="meta-item-container-"]') && a.closest('[class*="meta-item-container-"]').querySelector('[class*="poster-container-"]');
+    const bar = a.closest('[class*="search-bar-container-"]');
+    const alt = (/nav-tab-button-container-/.test(String(a.className)) && icon && getComputedStyle(icon).backgroundColor === 'rgb(245, 180, 60)') ? 'menu-circle'
+      : (poster && getComputedStyle(poster).boxShadow.indexOf('rgb(245, 180, 60)') >= 0) ? 'poster-ring'
+      : (bar && getComputedStyle(bar).boxShadow.indexOf('rgb(245, 180, 60)') >= 0) ? 'search-border' : null;
+    return { tag: a.tagName, cls: String(a.className).slice(0, 40), text: (a.textContent || '').trim().slice(0, 30), outline: cs.outlineStyle + ' ' + cs.outlineWidth, alt, effectiveOpacity: op, inView, dpadClass: document.documentElement.classList.contains('etv-dpad') };
   });
 }
-const ringVisible = (st) => !st.none && st.inView && st.effectiveOpacity > 0.05 && /solid [2-9]px|solid \d\dpx/.test(st.outline) && st.dpadClass;
+const ringVisible = (st) => !st.none && st.inView && st.effectiveOpacity > 0.05 && (/solid [2-9]px|solid \d\dpx/.test(st.outline) || !!st.alt) && st.dpadClass;
 
 // ============================================================================================================
 // AC-N1: Board -> Discover -> title -> streams -> Back x3 -> Board, default device scale AND 100%
@@ -274,7 +281,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
 await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
-  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.2/.test(diag), 'diag: ' + diag);
+  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.4/.test(diag), 'diag: ' + diag);
   assert(!/authKey|auth|token|password|email|@/.test(diag.replace(/Enhanced 1\.3\.0/, '')), 'diagnostics contain account-like data: ' + diag);
   await page.evaluate(() => document.getElementById('etv-perf-toggle').focus());
   await ok(page);

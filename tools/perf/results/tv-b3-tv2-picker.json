@@ -1,0 +1,64 @@
+{
+ "meta": {
+  "when": "2026-12-07T19:29:32.975Z",
+  "device": "lgtv",
+  "at": "picker",
+  "waitS": 35,
+  "pinAttempts": 0
+ },
+ "leave": {
+  "where": "picker",
+  "focusBefore": "DIV.profile",
+  "routeBefore": "#/ (picker)",
+  "dialog": {
+   "title": "Leave Stremio Enhanced TV?",
+   "buttons": [
+    "Leave",
+    "Cancel"
+   ],
+   "focused": "Cancel"
+  },
+  "leaveFocusedBeforeEnter": true,
+  "hiddenAfterMs": 574,
+  "hidden": true,
+  "listedAfterLeave": true,
+  "hiddenStill": true,
+  "visibleAfterMsIncludingCli": 1728,
+  "sameInstance": true,
+  "sameRoute": true,
+  "sameFocus": true,
+  "windowFocusEvents": 1,
+  "dispatchesAfterResume": {
+   "total": 10,
+   "pullAddons": 2,
+   "actions": 10
+  },
+  "resumeRefreshMarks": 0,
+  "fallbackCloseHappened": false,
+  "pickerAfter": true
+ },
+ "cancel": {
+  "dialogClosed": true,
+  "visible": true,
+  "focusAfter": "DIV.profile"
+ },
+ "notes": [],
+ "startup": {
+  "path": "early",
+  "reason": null,
+  "earlyStartMs": 162,
+  "workerReadyMs": 550,
+  "readMs": 90,
+  "compileMs": 19375,
+  "moduleAtMs": 19697,
+  "wasmBytes": 4788930,
+  "initWaitMs": 9654,
+  "coreReadyMs": 19909,
+  "domContentLoadedMs": 9932
+ },
+ "pickerShown": true,
+ "pickerFocus": {
+  "focus": "picker",
+  "input": false
+ }
+}

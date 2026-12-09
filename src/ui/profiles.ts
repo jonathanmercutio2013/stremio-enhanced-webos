@@ -23,6 +23,13 @@ function visiblePin(): HTMLElement | null {
 const HINT_CLASS = 'etv-picker-hint';
 const HINT_ES = 'Usa las flechas del control para elegir un perfil y OK para entrar. Con el Magic Remote, apunta y haz clic.';
 const HINT_EN = 'Use the arrow keys to choose a profile and OK to enter. With the Magic Remote, point and click.';
+// beta.7: the picker asks who is watching. The text goes in a data attribute that TV_CSS shows in place of
+// Stremio's own title ("Switch profile"); React owns the title's text, not this attribute.
+const TITLE_ATTR = 'data-etv-title';
+const TITLE_ES = '¿Quién está viendo?';
+const TITLE_EN = "Who's watching?";
+// The PIN dialog (ModalDialog around PinCodeModal) gets this attribute so TV_CSS can draw it as a card.
+const PIN_DIALOG_ATTR = 'data-etv-pin';
 
 /** Spanish when Stremio's interface language is Spanish (profile.settings.interfaceLanguage, e.g. es-ES), else when the TV's is. */
 function hintSpanish(): boolean {
@@ -45,6 +52,20 @@ function ensureHint(picker: HTMLElement): void {
   d.setAttribute('aria-hidden', 'true');
   d.textContent = hintSpanish() ? HINT_ES : HINT_EN;
   content.appendChild(d);
+}
+
+/** "Who's watching?" title (beta.7). */
+function ensureTitle(picker: HTMLElement): void {
+  const t = picker.querySelector<HTMLElement>('[class*="title-container-"]');
+  if (!t) return;
+  const want = hintSpanish() ? TITLE_ES : TITLE_EN;
+  if (t.getAttribute(TITLE_ATTR) !== want) t.setAttribute(TITLE_ATTR, want);
+}
+
+/** Marks the dialog around a PIN screen (beta.7). */
+function markPinDialog(pin: HTMLElement): void {
+  const d = pin.closest<HTMLElement>('[class*="modal-dialog-container-"]');
+  if (d && !d.hasAttribute(PIN_DIALOG_ATTR)) d.setAttribute(PIN_DIALOG_ATTR, '');
 }
 
 const hasClass = (el: Element, part: string): boolean => (el.getAttribute('class') || '').indexOf(part) >= 0;
@@ -80,12 +101,14 @@ export function installProfiles(settleFocus: () => void): void {
     if (picker) {
       wasPicker = true;
       ensureHint(picker);
+      ensureTitle(picker);
       // Tiles are plain divs: give them a tabindex so they can hold focus. React does not own that attribute.
       const tiles = Array.from(picker.querySelectorAll<HTMLElement>(TILE_SEL)).filter((t) => isVisible(t));
       for (const t of tiles) if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
 
       const pin = visiblePin();
       if (pin) {
+        markPinDialog(pin);
         if (!pinSeenAt) pinSeenAt = Date.now();
         if (!pinHandled) {
           const a = activeEl();

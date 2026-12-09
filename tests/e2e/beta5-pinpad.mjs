@@ -82,18 +82,21 @@ await s.check('PP1', `(${ENGINE}) PIN screen (real PinCode markup): a 12-key pad
     const modal = document.getElementById('test-pin'); const pad = modal.querySelector('.etv-pinpad'); const inp = document.getElementById('test-pc-input-0');
     return { inModal: !!pad, keys: pad ? Array.from(pad.querySelectorAll('button')).map((b) => b.getAttribute('data-key')) : [],
       readOnly: inp.readOnly, inputmode: inp.getAttribute('inputmode'), skip: inp.hasAttribute('data-etv-skip'), tabIndex: inp.tabIndex,
-      cols: pad ? getComputedStyle(pad).gridTemplateColumns.split(' ').length : 0 };
+      cols: pad ? getComputedStyle(pad).gridTemplateColumns.split(' ').length : 0,
+      spacer: pad ? Array.from(pad.children).map((c) => c.tagName + (c.hasAttribute('tabindex') ? '+tab' : ''))[9] : null };
   });
   eq(st.inModal, true, 'pad not inside the PIN screen');
-  eq(st.keys, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back']);
+  // beta.7: bottom row [empty, 0, delete]; the empty cell is a plain div that never takes focus
+  eq(st.keys, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'back']);
+  eq(st.spacer, 'DIV', 'bottom-left cell is not a non-focusable spacer');
   eq([st.readOnly, st.inputmode, st.skip, st.tabIndex], [true, 'none', true, -1]);
   eq(st.cols, 3, 'pad is not a 3-column grid');
   await shot(page, 'beta5-pinpad-' + ENGINE);
   return `focused in ${ms} ms`;
 });
 
-// ---- PP2: D-pad + OK types, max 4 digits, Delete and Clear --------------------------------------------------------
-await s.check('PP2', `(${ENGINE}) D-pad and OK on the pad type digits through the field's own onChange (max 4); Delete removes one, Clear empties it; no shortcut fires`, async () => {
+// ---- PP2: D-pad + OK types, max 4 digits, Delete --------------------------------------------------------
+await s.check('PP2', `(${ENGINE}) D-pad and OK on the pad type digits through the field's own onChange (max 4); Delete removes one at a time down to empty; no shortcut fires`, async () => {
   const h0 = await page.evaluate(() => location.hash);
   await page.evaluate(() => { window.__pinChanges = []; });
   await ok(page); eq(await val(page), '1');
@@ -106,10 +109,10 @@ await s.check('PP2', `(${ENGINE}) D-pad and OK on the pad type digits through th
   await ok(page); eq(await val(page), '1258', 'a 5th digit was accepted');
   await dpad(page, 'ArrowRight'); eq(await activeKey(page), 'back');
   await ok(page); eq(await val(page), '125');
-  await dpad(page, 'ArrowLeft', 2); eq(await activeKey(page), 'clear');
-  await ok(page); eq(await val(page), '');
+  await ok(page); await ok(page); await ok(page); eq(await val(page), '');
+  await ok(page); eq(await val(page), '', 'delete on an empty field');
   const changes = await page.evaluate(() => window.__pinChanges);
-  eq(changes, ['0:1', '0:12', '0:125', '0:1258', '0:125', '0:']);
+  eq(changes.slice(0, 8), ['0:1', '0:12', '0:125', '0:1258', '0:125', '0:12', '0:1', '0:']);
   eq(await page.evaluate(() => location.hash), h0, 'a pad key acted as a shortcut');
 });
 

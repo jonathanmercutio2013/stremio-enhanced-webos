@@ -1059,3 +1059,29 @@ Full run (`node run-all.mjs`, 27 suites) on the final IPK `io.unofficial.stremio
 Secret scan (repo, dist, IPK): no value from the local secrets file. The only hits are the public GitHub username (20 occurrences, all inside repository URLs) and the common 4-letter word found in code.
 
 Verdict: no open product bug. Ready to publish.
+
+## beta.7 (1.3.3-beta.7): new look
+
+Scope: the profile picker shows only the question, the profiles and the hint; a PIN card; new focus styles on the side menu, posters and search bar (`src/ui/styles.ts`, `src/ui/profiles.ts`, `src/ui/pinpad.ts`).
+
+- New suite `tests/e2e/beta7-look.mjs`: 7/7 on Chromium 79 and 108.
+- Updated suites:
+  - `beta5-pinpad`: the bottom row is now [spacer, 0, delete] and Clear is gone. 7/7 on both engines.
+  - `nav`: the ring check also accepts the beta.7 focus styles. 26/26 on both engines.
+  - static `beta2`/`beta3`: version 1.3.3.
+- Also green:
+  - `beta6-picker` 7/7 (both engines);
+  - `beta3-profiles` 13 pass / 1 blocked (same as before, both engines);
+  - `modal-pointer` 4/4, `beta2-fixes` 5/5, `boot` 17/17, `security` 13/13 (79);
+  - static `build` 19/19.
+- IPK `io.unofficial.stremioenhancedtv_1.3.3_all.ipk`, sha256 `0ed367dea73281ea645c0454dfe524cf6467658a2b813590b6d256d7e8168c6a`. Installed on the webOS 6 TV; appinfo reads 1.3.3.
+- README screenshots: `tests/docs-shots.mjs` (guest mode, generic profile names) writes `docs/screenshots/*.jpg`.
+
+## beta.8 (1.3.4-beta.8): one focus colour
+
+Scope: every focus and selection indicator uses the profile ring's gold `#f5b43c`. The old teal is gone from all styles, and the app icon follows. Gold focus styles for the side menu, PIN pad and search bar; switched-on toggles are gold.
+
+- `beta7-look`: 8/8 on Chromium 79 and 108. New check N7: the global ring on a details-page button is gold, no stylesheet contains the old teal, and a switched-on toggle is gold.
+- `nav` 26/26 (both engines), `beta6-picker` 7/7, `beta5-pinpad` 7/7, `beta3-profiles` 13 pass / 1 blocked (both engines). `modal-pointer` 4/4 (both engines).
+- `beta2-fixes` 5/5, `boot` 17/17, `security` 13/13 (79). Static suites all pass.
+- IPK `io.unofficial.stremioenhancedtv_1.3.4_all.ipk` is installed on the webOS 6 TV (appinfo 1.3.4).
