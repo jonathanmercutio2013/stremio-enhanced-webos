@@ -1,10 +1,9 @@
-// Trailer button (beta.12). Stremio plays trailers with YouTube's iframe API, a remote script the app's CSP blocks on
-// purpose (it would run with the app's session), and YouTube no longer embeds from a local file page. On the TV the
-// Trailer button opens the video in LG's own YouTube app instead; Back returns here. Off webOS, or when the YouTube
-// app is missing, the external-link notice (QR) is shown. Only a validated 11-char video id leaves the app.
+// Trailer button (beta.12, QR in beta.13). Stremio plays trailers with YouTube's iframe API, a remote script the app's
+// CSP blocks on purpose (it would run with the app's session), and YouTube does not play embedded from a file: page.
+// The Trailer button shows the external-link notice with a QR to watch the trailer on a phone. Only a validated
+// 11-char video id is used to build the YouTube URL.
 import { showExternalNotice } from './external';
 
-const YT_APP = 'youtube.leanback.v4';
 const ID_RE = /^[A-Za-z0-9_-]{11}$/;
 
 /** ytId from a #/player/<stream> hash. Small trailer streams are zlib "stored" blocks, so the JSON is plain inside. */
@@ -20,16 +19,9 @@ export function ytIdFromPlayerHash(hash: string): string | null {
 }
 
 function openTrailer(id: string): void {
-  const url = 'https://www.youtube.com/watch?v=' + id;
-  const svc = (window as any).webOS && (window as any).webOS.service;
-  const isTv = !!((window as any).webOSSystem || (window as any).PalmSystem);
-  if (!isTv || !svc || typeof svc.request !== 'function') { void showExternalNotice(url, 'link'); return; }
-  svc.request('luna://com.webos.applicationManager', {
-    method: 'launch',
-    parameters: { id: YT_APP, params: { contentTarget: 'https://www.youtube.com/tv?v=' + id } },
-    onSuccess: () => { /* YouTube is in front now */ },
-    onFailure: () => { void showExternalNotice(url, 'link'); },
-  });
+  // beta.13: the QR notice. Opening LG's YouTube app worked, but Back there goes to YouTube's home, not back here, and an
+  // embedded YouTube player stays black from a file: page on the TV too (tested on webOS 6).
+  void showExternalNotice('https://www.youtube.com/watch?v=' + id, 'link');
 }
 
 /** The trailer anchor: a #/player/ link among the detail page's action buttons. */

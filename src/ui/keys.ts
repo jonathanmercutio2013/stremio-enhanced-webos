@@ -8,6 +8,7 @@ import { isNavigable, moveFocus } from './spatnav';
 import { confirmExit } from './lifecycle';
 import { installProfiles } from './profiles';
 import { installPinPad } from './pinpad';
+import { hideStreamInfo } from './streaminfo';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
 const KEY = { ENTER: 13, BACK: 461, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, RW: 412, RED: 403, GREEN: 404, BLUE: 406, YELLOW: 405, CH_UP: 33, CH_DOWN: 34 };
@@ -83,6 +84,17 @@ function historyBack(): void {
 }
 
 /** SPEC 3.1: the seven-step Back order, first match wins. */
+function sourceListBack(): boolean {
+  if (!/^#\/detail\/movie\//.test(location.hash)) return false;
+  const a = activeEl() as HTMLElement | null;
+  if (!a || !a.closest('[class*="streams-SXFDX"]')) return false;
+  hideStreamInfo();
+  const target = Array.from(document.querySelectorAll<HTMLElement>('[class*="actions-vSzfT"] a[href], [class*="actions-vSzfT"] [tabindex="0"]')).find((el) => isNavigable(el) && isVisible(el));
+  if (!target) return false;
+  target.focus({ preventScroll: true });
+  return true;
+}
+
 export function handleBack(): void {
   // 1. webOS VKB visible: the system closes it.
   if (core().platform.isKeyboardVisible()) return;
@@ -102,6 +114,9 @@ export function handleBack(): void {
   if (inPlayer() && playerBack()) return;
   // 2c. A poster menu (opened with the pointer) is open: close it.
   if (closePosterMenuBack()) return;
+  // 2d. beta.13: on a movie's page with focus in the source list (info card showing), Back stays on the movie: close the
+  // card and go to the movie's buttons. Only a second Back leaves the page.
+  if (sourceListBack()) return;
   // 3. A Stremio overlay is open: Escape at the focused element, which is how Stremio closes them.
   if (stremioOverlayOpen()) {
     // The "waiting for social login" modal ignores Escape: its only exit is its Cancel button.

@@ -624,3 +624,16 @@ The playback links (`href`) of the rows are never read. Result: PASS.
 - `focusables()` skips those links.
 
 Result: PASS.
+
+## beta.13 review
+
+**Trailer**
+- The YouTube app launch from beta.12 is removed. `enhanced-tv.js` again has no `applicationManager` and no `com.webos.app.browser`.
+- `check-build` R-SB6 and the static check AC-SB8a are back to their strict form.
+- The Trailer button shows the existing external-link notice (QR) for `https://www.youtube.com/watch?v=<id>`. The id is checked against `^[A-Za-z0-9_-]{11}$`.
+
+**Other changes**
+- Like and Love are visible again. They are Stremio's own account ratings, `MetaDetails/Rate` in stremio-core.
+- Back on a movie page with focus in the source list moves focus to the movie's buttons and hides the info card. It is local UI only.
+
+Result: PASS.

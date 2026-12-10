@@ -1,9 +1,10 @@
 // beta.12 (src/ui/trailer.ts, src/ui/styles.ts, src/ui/dom.ts), both engines.
 // - Detail page: the full description is readable (no 3-line cut), facts and genres are bigger.
 // - IMDb rating and genre pills are information: the D-pad never lands on them and the pointer cannot click them.
-// - No Like/Love/Share on the TV; Trailer, Add to library and Mark as watched stay.
-// - Trailer opens LG's YouTube app (applicationManager launch, only an 11-char id), never Stremio's YouTube player
-//   (its iframe API is blocked by the CSP); without the YouTube app, the external-link notice.
+// - No Share on the TV; Trailer, Add to library, Mark as watched, Like and Love stay (beta.13: Like/Love restored).
+// - beta.13: Trailer shows the QR notice for the YouTube link (only an 11-char id), never Stremio's YouTube player
+//   (its iframe API is blocked by the CSP) and never another app.
+// - beta.13: on a movie page, Back from the source list stays on the movie (focus on its buttons, card hidden).
 import { suite, assert, eq } from '../lib/t.mjs';
 import { shot } from '../lib/browser.mjs';
 import { ENGINE } from '../lib/paths.mjs';
@@ -55,7 +56,7 @@ await s.check('D2', `(${ENGINE}) IMDb rating and genre pills: not reachable with
   assert(!seen.some((c) => /imdb-|pill-/.test(c)), 'focus visited ' + seen.join(' | '));
 });
 
-await s.check('D3', `(${ENGINE}) no Like, Love or Share; Trailer, Add to library and Mark as watched stay`, async () => {
+await s.check('D3', `(${ENGINE}) no Share; Trailer, Add to library, Mark as watched, Like and Love stay`, async () => {
   const f = await page.evaluate(() => {
     const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
     return {
@@ -65,39 +66,54 @@ await s.check('D3', `(${ENGINE}) no Like, Love or Share; Trailer, Add to library
       toggles: Array.from(document.querySelectorAll('.actions-vSzfT .toggle-button-DCx8o')).map(shown),
     };
   });
-  assert(f.rate.length === 2 && !f.rate.some(Boolean), 'rate ' + f.rate);
+  assert(f.rate.length === 2 && f.rate.every(Boolean), 'rate ' + f.rate);
   eq(f.share, false, 'share'); eq(f.trailer, true, 'trailer');
   assert(f.toggles.length === 2 && f.toggles.every(Boolean), 'library/watched ' + f.toggles);
   await shot(page, `beta12-detail-${ENGINE}`);
 });
 
-await s.check('D4', `(${ENGINE}) Trailer (OK on it) opens the YouTube app with only the video id; the page stays`, async () => {
-  await page.evaluate(() => {
-    window.__launch = []; window.__launchFail = false; window.__tvStub = !window.webOSSystem; if (!window.webOSSystem && !window.PalmSystem) window.webOSSystem = { identifier: "io.unofficial.stremioenhancedtv" };
-    window.webOS = window.webOS || {}; window.webOS.service = { request: (uri, o) => { window.__launch.push({ uri, p: JSON.stringify(o.parameters) }); setTimeout(() => (window.__launchFail ? o.onFailure({}) : o.onSuccess({})), 5); } };
-  });
+const noticeState = () => page.evaluate(() => {
+  const u = document.getElementById('etv-notice-url');
+  return { hash: location.hash, url: u ? u.textContent : null, luna: (window.__lunaCalls || []).filter((c) => /applicationManager/.test(c.uri)).length, toasts: Array.from(document.querySelectorAll('[class*="toast"]')).map((t) => t.innerText).join('|') };
+});
+const closeNotice = async () => { await page.keyboard.press('Enter'); await sleep(500); if ((await noticeState()).url) { await page.keyboard.press('Escape'); await sleep(500); } };
+
+await s.check('D4', `(${ENGINE}) Trailer (OK on it): the QR notice with the YouTube link; the page stays; no other app`, async () => {
   await page.evaluate(() => document.querySelector('.actions-vSzfT a[href*="#/player/"]').focus());
   await page.keyboard.press('Enter');
   await sleep(1500);
-  const f = await page.evaluate(() => ({ hash: location.hash, calls: window.__launch, toasts: Array.from(document.querySelectorAll('[class*="toast"]')).map((t) => t.innerText).join('|') }));
+  const f = await noticeState();
   eq(f.hash, detailHash, 'still on the detail page');
-  eq(f.calls.length, 1, 'launch calls');
-  eq(f.calls[0].uri, 'luna://com.webos.applicationManager', 'service');
-  const p = JSON.parse(f.calls[0].p);
-  eq(p.id, 'youtube.leanback.v4', 'app'); assert(/^https:\/\/www\.youtube\.com\/tv\?v=[A-Za-z0-9_-]{11}$/.test(p.params.contentTarget), 'target ' + p.params.contentTarget);
+  assert(/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(f.url || ''), 'notice url ' + f.url);
+  eq(f.luna, 0, 'applicationManager calls');
   assert(!/YouTube player/i.test(f.toasts), 'youtube toast: ' + f.toasts);
   assert(!col.csp.some((c) => /youtube/.test(c)), 'csp: ' + col.csp.join(' '));
+  await closeNotice();
+  eq((await noticeState()).url, null, 'notice closed');
 });
 
-await s.check('D5', `(${ENGINE}) a route to the trailer player (other paths) goes back and opens the app; no YouTube app: the link notice`, async () => {
+await s.check('D5', `(${ENGINE}) a route to the trailer player (other paths) goes back to the page and shows the notice`, async () => {
   const href = await page.evaluate(() => document.querySelector('.actions-vSzfT a[href*="#/player/"]').getAttribute('href'));
-  await page.evaluate((h) => { window.__launch = []; window.__launchFail = true; location.hash = h; }, href);
+  await page.evaluate((h) => { location.hash = h; }, href);
   await sleep(2500);
-  const f = await page.evaluate(() => ({ hash: location.hash, n: window.__launch.length, notice: /youtube\.com\/watch\?v=/i.test(document.body.innerText) || !!document.querySelector('[id*="etv-ext"],[class*="etv-ext"]') }));
+  const f = await noticeState();
   eq(f.hash, detailHash, 'back on the detail page');
-  eq(f.n, 1, 'launch tried');
-  assert(f.notice, 'notice shown');
-  await page.keyboard.press('Escape'); await sleep(400);
+  assert(/youtube\.com\/watch\?v=/.test(f.url || ''), 'notice url ' + f.url);
+  await closeNotice();
+});
+
+await s.check('D6', `(${ENGINE}) movie page: Back on a source stays on the movie (focus on its buttons, info card hidden); a second Back leaves`, async () => {
+  const back = () => page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', keyCode: 461, bubbles: true })));
+  await page.evaluate(() => document.querySelector('.streams-SXFDX a.stream-gtKed').focus());
+  await sleep(300);
+  await back(); await sleep(700);
+  const f = await page.evaluate(() => { const c = document.getElementById('etv-stream-info'); return { hash: location.hash, inActions: !!(document.activeElement && document.activeElement.closest('.actions-vSzfT')), card: c ? getComputedStyle(c).display : 'none' }; });
+  eq(f.hash, detailHash, 'still on the movie');
+  eq(f.inActions, true, 'focus on the movie buttons');
+  eq(f.card, 'none', 'info card hidden');
+  await back(); await sleep(1500);
+  const h2 = await page.evaluate(() => location.hash);
+  assert(h2 !== detailHash, 'second Back left the page: ' + h2);
 });
 
 await s.check('P-no-errors', `(${ENGINE}) no page errors`, async () => { eq(col.errors.length, 0, JSON.stringify(col.errors.slice(0, 3))); });

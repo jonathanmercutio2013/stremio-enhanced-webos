@@ -135,7 +135,7 @@ html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]:focus::after { backg
 #etv-stream-info .etv-si-text { flex: 1; opacity: 0.92; }
 #etv-stream-info .etv-si-warn .etv-si-tag { background-color: rgba(255, 140, 60, 0.3); color: #ffb07a; }
 
-/* ---- beta.12: detail page. Full, readable description; bigger facts and genres; no Like/Love/Share on the TV;
+/* ---- beta.12: detail page. Full, readable description; bigger facts and genres; no Share on the TV (Like/Love stay: Stremio account ratings);
    IMDb rating and genre pills are information, not buttons (no focus, no pointer). */
 html.etv-tv .hero-xD2Bo .description-hxlWz { -webkit-line-clamp: 9 !important; max-width: 56rem !important; font-size: 1.3rem !important; line-height: 1.6 !important; color: rgba(255, 255, 255, 0.86) !important; margin-top: 1.6rem !important; }
 html.etv-tv .hero-xD2Bo .more-bY6bx { display: none !important; }
@@ -145,7 +145,6 @@ html.etv-tv .hero-xD2Bo .links-r016z .label-OYVH9 { font-size: 1.05rem !importan
 html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { font-size: 1.2rem !important; padding: 0.35rem 0.9rem !important; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { pointer-events: none !important; cursor: default !important; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN:focus, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
-html.etv-tv .actions-vSzfT .rate-button-CqORj { display: none !important; }
 html.etv-tv .actions-vSzfT .button-obORB.round-zEvda { display: none !important; }
 
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */

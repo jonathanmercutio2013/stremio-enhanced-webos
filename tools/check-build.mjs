@@ -155,9 +155,7 @@ const NEWAPI = /(Object\.hasOwn\(|structuredClone\(|\.replaceAll\(|\.findLast\(|
 const hits = [...new Set(tvSrc.match(NEWAPI) || [])];
 if (hits.length) fail('Chromium 79: enhanced-tv.js uses APIs newer than 79: ' + hits.join(', '));
 // R-SB6: static sandbox guarantees. enhanced-tv.js never launches the browser; the built P7 block never calls window.open.
-if (tvSrc.includes('com.webos.app.browser')) fail('R-SB6: enhanced-tv.js contains com.webos.app.browser');
-// beta.12: the one allowed app launch is the Trailer button opening LG's YouTube app (src/ui/trailer.ts).
-if (tvSrc.split('applicationManager').length !== 2 || !tvSrc.includes('youtube.leanback.v4')) fail('R-SB6: applicationManager must appear exactly once, for the YouTube trailer launch');
+if (tvSrc.includes('com.webos.app.browser') || tvSrc.includes('applicationManager')) fail('R-SB6: enhanced-tv.js contains com.webos.app.browser or applicationManager');
 {
   const i = main.indexOf('External link blocked (Enhanced layer missing)');
   if (i < 0) fail('R-SB6: P7 block not found in main.js');

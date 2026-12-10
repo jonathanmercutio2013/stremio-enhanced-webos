@@ -1149,3 +1149,14 @@ New suite `beta12-detail` (Chromium 79 and 108):
 - No page errors.
 
 The full regression chain is in `tests/artifacts/chain12.out`.
+
+## beta.13 (1.3.9-beta.13): Back stays on the movie, QR trailer, Like/Love restored
+
+`beta12-detail` was updated:
+- **D3:** Like and Love are shown; Share is hidden.
+- **D4 and D5:** Trailer shows the QR notice with the YouTube link. There is no applicationManager call and no CSP report, and the page stays.
+- **D6:** Back on a source stays on the movie page, with focus on its buttons and the card hidden. A second Back leaves the page.
+
+On the TV (webOS 6), a YouTube embed probe stayed black, which confirms that an in-app trailer player is not possible.
+
+The full chain is in `tests/artifacts/chain13.out`.

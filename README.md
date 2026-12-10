@@ -6,7 +6,12 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.8-beta.12).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.9-beta.13).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+
+> **beta.13:**
+> - **Back on a movie page:** from the source list (with its info card open), Back takes you to the movie's buttons and no longer to Home. A second Back leaves the page.
+> - **Trailer:** shows a QR code to watch it on your phone. In beta.12, Back in the YouTube app went to YouTube's home, and YouTube does not play inside an installed TV app.
+> - **Like and Love are back.** They are your Stremio account ratings and work as on desktop. Share stays hidden.
 
 > **beta.12:**
 > - **Detail page:** the description shows in full (up to 9 lines) in bigger text. Year, runtime, IMDb rating and genres are bigger too. The IMDb rating and the genres are information only, so the remote no longer stops on them.
@@ -103,7 +108,7 @@ You need an **LG TV with webOS 6.0 or newer** (2021 models onward) and an LG dev
      ```sh
      ares-setup-device -a lgtv -i "username=prisoner" -i "host=TV_IP" -i "port=9922"
      ares-novacom --device lgtv --getkey          # asks for the passphrase
-     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.8_all.ipk
+     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.9_all.ipk
      ```
    - **Windows, from a clone of this repo:** after `npm install`, run `install-on-tv.cmd` (English) or `instalar-en-tv.cmd` (Spanish). It asks for the IP and the passphrase, then installs and opens the app.
    - **[Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)** (no PC needed after setup, and it installs updates): in Homebrew Channel open **Settings**, go to *Repositories* → **Add repository** and enter
@@ -122,7 +127,7 @@ To leave, press Back on the home screen and choose **Leave**, or press the remot
 
 ## Known issues
 
-- The app version shows as `1.3.8` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.3-beta.7`, and a *Startup* line with the start-up timings.
+- The app version shows as `1.3.9` in the TV's app list (webOS needs a numeric version). Settings → Enhanced → TV → Diagnostics shows the exact build, `1.3.3-beta.7`, and a *Startup* line with the start-up timings.
 - A cold start on webOS 6 still takes about 20 seconds. Most of it (~14.5 s) is the TV compiling the Stremio core, which it does on every cold start: webOS 6 doesn't cache compiled WebAssembly. Leaving with *Leave* or Home avoids it on the next open.
 - A few screens need a streaming server or a special server message (download links, some event popups) and could not be tested end to end.
 - The update check only tells you about a new Enhanced release. The app can't update itself: install a new IPK from this repo.

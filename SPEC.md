@@ -910,10 +910,10 @@ No code path may:
 - The Exit confirm on Back from Home (`window.close()` or `platform.exit()`).
 
 **R-SB6: static guarantees.** `check-build` fails when:
-- `enhanced-tv.js` contains `com.webos.app.browser`, or contains `applicationManager` other than once, for the Trailer launch below;
+- `enhanced-tv.js` contains `com.webos.app.browser` or `applicationManager`;
 - the built P7 block contains `window.open`.
 
-**R-SB6a: Trailer (beta.12).** The one exception to "no other app". Stremio plays trailers through YouTube's iframe API, a remote script the CSP blocks on purpose. The Trailer button (and a route to a YouTube trailer stream) instead calls `luna://com.webos.applicationManager/launch` for `youtube.leanback.v4` with `contentTarget` `https://www.youtube.com/tv?v=<id>`, where the id must match `^[A-Za-z0-9_-]{11}$`. Nothing else is passed. Off webOS, or if the launch fails, the external-link notice is shown. Back returns to the app.
+**R-SB6a: Trailer (beta.13).** Stremio plays trailers through YouTube's iframe API, a remote script the CSP blocks on purpose, and YouTube does not play embedded from a `file:` page. The Trailer button (and a route to a YouTube trailer stream) shows the external-link notice for `https://www.youtube.com/watch?v=<id>`, where the id must match `^[A-Za-z0-9_-]{11}$`. Nothing navigates and no other app opens. (beta.12 opened LG's YouTube app; withdrawn because Back there went to YouTube's home.)
 
 **R-SB7: residuals.** These cannot be enforced on Chromium 79. They are accepted, and the security lead records them.
 - A trusted plugin that assigns `location.href`, calls `location.assign` or `replace`, or injects `<meta http-equiv=refresh>`. `Location` cannot be overridden, and the Navigation API arrived only in Chromium 102.

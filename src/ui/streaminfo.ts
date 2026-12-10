@@ -207,6 +207,8 @@ export function explainSource(text: string, es: boolean): Line[] {
 let card: HTMLElement | null = null;
 let current: HTMLElement | null = null;
 
+export function hideStreamInfo(): void { hide(); }
+
 function hide(): void {
   current = null;
   if (card) card.style.display = 'none';
