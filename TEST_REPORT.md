@@ -1207,3 +1207,13 @@ New suite `beta17-ficha` (Chromium 79 and 108):
 `beta12-detail` D1 now expects an 8-line clamp. The Spanish award and country helpers were checked with known Cinemeta patterns; unknown award patterns are left out.
 
 The full chain is in `tests/artifacts/chain17.out`.
+
+## beta.18 (1.3.14-beta.18): See more always, age rating badge
+
+`beta17-ficha` was extended (Chromium 79 and 108, 8 of 8 pass):
+- **F5:** a short description still gets See more.
+- **F6:** a PG-13 pill among the genres is hidden while the other genres stay. PG-13 shows as a badge next to the facts, and it is left out of the card's genres.
+
+- **F7:** the card closes by itself when the route changes under it, a case found on the real TV.
+
+The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last two small fixes (badge spacing and closing the card on a route change), `beta17-ficha`, `beta12-detail` and the static suites were rerun and pass.

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const APP_ID = 'io.unofficial.stremioenhancedtv';
 export const PERF_DIST = path.join(ROOT, 'dist-perf');
-export const PERF_IPK = path.join(PERF_DIST, 'ipk', APP_ID + '_1.3.13_all.ipk');
+export const PERF_IPK = path.join(PERF_DIST, 'ipk', APP_ID + '_1.3.14_all.ipk');
 export const FLAGS_KEY = 'etv.perf.flags';
 const pptrReq = createRequire(path.join(ROOT, 'tests', 'old-engines', 'pptr79', 'package.json'));
 export const requirePptr79 = (name) => pptrReq(name);

@@ -1,6 +1,6 @@
 {
   "id": "io.unofficial.stremioenhancedtv",
-  "version": "1.3.13",
+  "version": "1.3.14",
   "vendor": "Unofficial community build",
   "type": "web",
   "main": "index.html",

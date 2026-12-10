@@ -21,9 +21,9 @@ const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
 const wasmFile = path.join(app, 'enhanced-tv', 'core.wasm');
 const ctx = (src, i, a = 160, b = 160) => src.slice(Math.max(0, i - a), i + b).replace(/\s+/g, ' ');
 
-await s.check('B3-ipk', 'the tested IPK is the current build (label from tools/build-tv.mjs, beta.3 or later; appinfo version 1.3.13); sha recorded', () => {
+await s.check('B3-ipk', 'the tested IPK is the current build (label from tools/build-tv.mjs, beta.3 or later; appinfo version 1.3.14); sha recorded', () => {
   const info = JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8'));
-  eq(info.version, '1.3.13');
+  eq(info.version, '1.3.14');
   const m = /const BUILD_LABEL = '(1\.3\.[0-9]+-beta\.(\d+))'/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'build-tv.mjs'), 'utf8'));
   assert(m && Number(m[2]) >= 3, 'BUILD_LABEL in tools/build-tv.mjs is not 1.3.x-beta.3 or later');
   assert(tv.includes(m[1]), 'build label ' + m[1] + ' not found in enhanced-tv.js');

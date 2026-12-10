@@ -676,3 +676,14 @@ New `src/ui/ficha.ts`:
 `keys.ts`: Up and Down scroll a focused `[data-etv-scroll]` box inside a modal before focus moves.
 
 Result: PASS.
+
+## beta.18 review
+
+Display-only changes in `src/ui/ficha.ts`:
+- **Age pills:** they are marked with a data attribute and hidden with CSS. Nothing in Stremio's DOM is removed.
+- **Age badge:** it is built with `textContent`.
+- **See more:** it now always shows on detail pages.
+
+There are no new network requests or permissions.
+
+Result: PASS.

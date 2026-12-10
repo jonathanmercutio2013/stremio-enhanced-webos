@@ -211,6 +211,12 @@ html.etv-tv .hero-xD2Bo .description-hxlWz { cursor: pointer; }
 #etv-ficha .etv-ficha-credits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column-gap: 2.5rem; grid-row-gap: 1.2rem; margin-top: 1.2rem; }
 #etv-ficha .etv-ficha-v { font-size: 1.2rem; line-height: 1.45; color: rgba(255, 255, 255, 0.9); }
 
+/* beta.17b: age rating out of the genres, as a badge next to year/runtime/IMDb */
+html.etv-tv [data-etv-age], html.etv-tv [data-etv-age-row] { display: none !important; }
+.etv-age { display: inline-block; font-weight: 700; font-size: 0.8em; line-height: 1.3; padding: 0.1em 0.5em; border: 0.12rem solid rgba(255, 255, 255, 0.75); border-radius: 0.35rem; color: #fff; vertical-align: middle; }
+html.etv-tv .facts-BdLyr .etv-age-badge, html.etv-tv .facts-eEF3U .etv-age-badge { flex: none; margin-left: 0; }
+#etv-ficha .etv-ficha-fact.etv-age { font-size: 1.1rem; padding: 0.15rem 0.6rem; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

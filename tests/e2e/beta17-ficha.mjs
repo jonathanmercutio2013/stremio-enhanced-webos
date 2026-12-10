@@ -1,6 +1,6 @@
 // beta.17 (src/ui/ficha.ts, src/ui/keys.ts, src/ui/styles.ts), both engines.
 // - Detail page: the description is cut at 8 lines; when cut, a "See more" button appears under it (D-pad reachable,
-//   gold ring/fill focus); a short description has no button.
+//   gold ring/fill focus); See more is always there (beta.17b); an age rating leaves the genres.
 // - See more opens the card (#etv-ficha, overlay shadow root): title or logo, facts, genres, the full overview in a box
 //   that ▲/▼ scroll (at the top, ▲ goes to Close), cast and credits from the meta; Back closes it and focus returns to See more; the page stays.
 import { suite, assert, eq } from '../lib/t.mjs';
@@ -91,10 +91,10 @@ await s.check('F4', `(${ENGINE}) Back closes the card; focus returns to See more
   eq(f.hash, detailHash, 'still on the movie'); eq(f.id, 'etv-more-btn', 'focus back on See more');
 });
 
-await s.check('F5', `(${ENGINE}) short description: no "See more"; a click on a cut description opens the card`, async () => {
+await s.check('F5', `(${ENGINE}) short description: See more still there; a click on a cut description opens the card`, async () => {
   await page.evaluate(() => { document.querySelector('.hero-xD2Bo .description-hxlWz').textContent = 'A short story.'; });
   await sleep(900);
-  eq(await page.evaluate(() => !!document.getElementById('etv-more-btn')), false, 'no button');
+  eq(await page.evaluate(() => !!document.getElementById('etv-more-btn')), true, 'See more is always there (beta.17b)');
   await page.evaluate((t) => { document.querySelector('.hero-xD2Bo .description-hxlWz').textContent = t; }, LONG);
   await sleep(900);
   await page.evaluate(() => document.querySelector('.hero-xD2Bo .description-hxlWz').click());
@@ -102,6 +102,33 @@ await s.check('F5', `(${ENGINE}) short description: no "See more"; a click on a 
   assert(await ficha(), 'card opened by click');
   await page.keyboard.press('Escape'); await sleep(500);
   eq(await ficha(), null, 'closed');
+});
+
+await s.check('F6', `(${ENGINE}) an age rating among the genres (PG-13) leaves the pills and shows as a badge by the facts; the card too`, async () => {
+  await page.evaluate(() => {
+    const hero = document.querySelector('.hero-xD2Bo');
+    const l = document.createElement('div'); l.className = 'links-GQ67V links-r016z'; l.id = 'test-links';
+    l.innerHTML = '<div class="label-OYVH9">Genres</div><div class="pills-IY6AP"><a class="pill-dDgpt" href="#/discover">PG-13</a><a class="pill-dDgpt" href="#/discover">Drama</a></div>';
+    hero.insertBefore(l, hero.querySelector('.spacer-nRrcv'));
+  });
+  await sleep(900);
+  const f = await page.evaluate(() => { const p = document.querySelector('#test-links .pill-dDgpt'); const d = document.querySelectorAll('#test-links .pill-dDgpt')[1]; const b = document.querySelector('.hero-xD2Bo .facts-BdLyr .etv-age-badge'); return { pill: getComputedStyle(p).display, drama: getComputedStyle(d).display, badge: b && b.textContent, shown: !!b && b.getBoundingClientRect().width > 0 }; });
+  eq(f.pill, 'none', 'pill hidden'); assert(f.drama !== 'none', 'Drama stays'); eq(f.badge, 'PG-13', 'badge'); assert(f.shown, 'badge visible');
+  await page.evaluate(() => document.getElementById('etv-more-btn').click());
+  await sleep(1200);
+  const c = await page.evaluate(() => { const host = Array.from(document.querySelectorAll('body *')).find((e) => e.shadowRoot && e.shadowRoot.getElementById('etv-ficha')); const f = host && host.shadowRoot.getElementById('etv-ficha'); return f ? { age: (f.querySelector('.etv-age') || {}).textContent || '', pills: Array.from(f.querySelectorAll('.etv-ficha-pill')).map((x) => x.textContent) } : null; });
+  assert(c, 'card open');
+  await page.keyboard.press('Escape'); await sleep(500);
+  assert(!c.pills.includes('PG-13'), 'not among the card genres ' + JSON.stringify(c));
+});
+
+await s.check('F7', `(${ENGINE}) the card closes by itself when the route changes under it`, async () => {
+  await page.evaluate(() => document.getElementById('etv-more-btn').click());
+  await sleep(1200);
+  assert(await ficha(), 'card open');
+  await page.evaluate(() => { location.hash = '#/'; });
+  await sleep(1200);
+  eq(await ficha(), null, 'card closed after navigation');
 });
 
 await s.check('P-no-errors', `(${ENGINE}) no page errors`, async () => { eq(col.errors.length, 0, JSON.stringify(col.errors.slice(0, 3))); });
