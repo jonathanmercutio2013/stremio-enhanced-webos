@@ -1,5 +1,5 @@
 // beta.17 (src/ui/ficha.ts, src/ui/keys.ts, src/ui/styles.ts), both engines.
-// - Detail page: the description is cut at 8 lines; when cut, a "See more" button appears under it (D-pad reachable,
+// - Detail page: the description is cut at 6 lines; when cut, a "See more" button appears under it (D-pad reachable,
 //   gold ring/fill focus); See more is always there (beta.17b); an age rating leaves the genres.
 // - See more opens the card (#etv-ficha, overlay shadow root): title or logo, facts, genres, the full overview in a box
 //   that ▲/▼ scroll (at the top, ▲ goes to Close), cast and credits from the meta; Back closes it and focus returns to See more; the page stays.
@@ -37,12 +37,12 @@ await page.waitForFunction(() => /#\/detail\//.test(location.hash) && document.q
 await sleep(2500);
 const detailHash = await page.evaluate(() => location.hash);
 
-await s.check('F1', `(${ENGINE}) long description: cut at 8 lines with a "See more" button reachable by D-pad (ring/fill, no box)`, async () => {
+await s.check('F1', `(${ENGINE}) long description: cut at 6 lines with a "See more" button reachable by D-pad (ring/fill, no box)`, async () => {
   await page.evaluate((t) => { document.querySelector('.hero-xD2Bo .description-hxlWz').textContent = t; }, LONG);
   await sleep(900);
   const f = await page.evaluate(() => { const d = document.querySelector('.hero-xD2Bo .description-hxlWz'); const b = document.getElementById('etv-more-btn'); return { cut: d.scrollHeight > d.clientHeight, lines: Math.round(d.clientHeight / parseFloat(getComputedStyle(d).lineHeight)), btn: !!b, after: !!b && b.previousElementSibling === d }; });
   assert(f.cut && f.btn && f.after, JSON.stringify(f));
-  eq(f.lines, 8, 'visible lines');
+  eq(f.lines, 6, 'visible lines');
   await page.evaluate(() => document.querySelector('.actions-vSzfT a[href*="#/player/"]').focus());
   await page.keyboard.press('ArrowUp'); await sleep(350);
   const g = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { id: a.id, outline: cs.outlineStyle, bg: cs.backgroundColor }; });
@@ -120,6 +120,26 @@ await s.check('F6', `(${ENGINE}) an age rating among the genres (PG-13) leaves t
   assert(c, 'card open');
   await page.keyboard.press('Escape'); await sleep(500);
   assert(!c.pills.includes('PG-13'), 'not among the card genres ' + JSON.stringify(c));
+});
+
+await s.check('F8', `(${ENGINE}) compact card: facts and genres sit beside the title; a long overview takes the free height`, async () => {
+  await page.evaluate(() => document.getElementById('etv-more-btn').click());
+  await sleep(1200);
+  const f = await page.evaluate((t) => {
+    const host = Array.from(document.querySelectorAll('body *')).find((e) => e.shadowRoot && e.shadowRoot.getElementById('etv-ficha'));
+    const c = host.shadowRoot.getElementById('etv-ficha');
+    const head = (c.querySelector('.etv-ficha-logo') || c.querySelector('.etv-ficha-title')).getBoundingClientRect();
+    const facts = c.querySelector('.etv-ficha-facts').getBoundingClientRect();
+    const box = c.querySelector('.etv-ficha-desc');
+    box.querySelector('p').textContent = t + t + t;
+    const r = box.getBoundingClientRect(); const main = c.querySelector('.etv-ficha-main').getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return { beside: facts.left > head.right && facts.top < head.bottom, boxH: r.height / rem, inside: r.bottom <= main.bottom + 1 && main.bottom <= innerHeight, font: parseFloat(getComputedStyle(box).fontSize) / rem };
+  }, LONG);
+  await page.keyboard.press('Escape'); await sleep(500);
+  assert(f.beside, 'facts beside the title ' + JSON.stringify(f));
+  assert(f.boxH > 16 && f.inside, 'overview uses the free height and stays on screen ' + JSON.stringify(f));
+  assert(f.font >= 1.45, 'bigger overview font ' + JSON.stringify(f));
 });
 
 await s.check('F7', `(${ENGINE}) the card closes by itself when the route changes under it`, async () => {

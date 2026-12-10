@@ -17,7 +17,7 @@ run(process.execPath, [ares, app, service, '-o', out, '--no-minify'], { cwd: ROO
 
 const ipk = fs.readdirSync(out).find((f) => f.endsWith('.ipk'));
 if (!ipk) fail('no .ipk produced');
-const expected = APP_ID + '_1.3.14_all.ipk';
+const expected = APP_ID + '_1.3.15_all.ipk';
 if (ipk !== expected) fail('unexpected ipk name ' + ipk + ' (expected ' + expected + ')');
 const size = fs.statSync(path.join(out, ipk)).size;
 log('package OK: dist/ipk/' + ipk + ' (' + (size / 1048576).toFixed(2) + ' MiB)');

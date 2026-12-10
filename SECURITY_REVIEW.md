@@ -687,3 +687,9 @@ Display-only changes in `src/ui/ficha.ts`:
 There are no new network requests or permissions.
 
 Result: PASS.
+
+## beta.19 review
+
+Only CSS and layout changed (`styles.ts`, plus the card's header markup in `ficha.ts`). Nothing new reads data, makes network requests or needs permissions.
+
+Result: PASS.

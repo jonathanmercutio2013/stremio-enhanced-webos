@@ -1217,3 +1217,11 @@ The full chain is in `tests/artifacts/chain17.out`.
 - **F7:** the card closes by itself when the route changes under it, a case found on the real TV.
 
 The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last two small fixes (badge spacing and closing the card on a route change), `beta17-ficha`, `beta12-detail` and the static suites were rerun and pass.
+
+## beta.19 (1.3.15-beta.19): 6-line description, compact card
+
+- **`beta12-detail` D1:** a 6-line clamp, with the description font at least 1.65rem.
+- **`beta17-ficha` F1:** 6 visible lines.
+- **New F8:** facts and genres sit beside the title. A long overview grows past 16rem and stays on screen, with a font of at least 1.45rem.
+- **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
+- **Full chain:** in `tests/artifacts/chain19.out`.

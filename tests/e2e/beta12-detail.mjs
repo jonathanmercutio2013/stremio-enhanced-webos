@@ -41,8 +41,8 @@ await s.check('D1', `(${ENGINE}) description: up to 8 lines, bigger text; facts 
     const pill = getComputedStyle(document.querySelector('#test-links .pill-dDgpt'));
     return { clamp: d.webkitLineClamp, desc: parseFloat(d.fontSize) / rem, fact: parseFloat(fact.fontSize) / rem, pill: parseFloat(pill.fontSize) / rem };
   });
-  eq(String(f.clamp), '8', 'line clamp (beta.17: 8)');
-  assert(f.desc >= 1.25 && f.fact >= 1.5 && f.pill >= 1.15, JSON.stringify(f));
+  eq(String(f.clamp), '6', 'line clamp (beta.19: 6)');
+  assert(f.desc >= 1.65 && f.fact >= 1.5 && f.pill >= 1.15, JSON.stringify(f));
 });
 
 await s.check('D2', `(${ENGINE}) IMDb rating and genre pills: not reachable with the D-pad, not clickable with the pointer`, async () => {

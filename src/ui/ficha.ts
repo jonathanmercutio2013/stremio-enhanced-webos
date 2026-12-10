@@ -1,4 +1,4 @@
-// Movie / series card ("Ficha", beta.17). On the detail page the description is cut at 8 lines and a "See more" button
+// Movie / series card ("Ficha", beta.17). On the detail page the description is cut at 6 lines (beta.19) and a "See more" button
 // (always there, beta.17b) or a click on the text opens a full-screen card in the app's style: logo or title, year,
 // runtime, IMDb rating, genres, the full overview in a scrolling box (the arrows scroll it), cast, directors, writers,
 // and, for IMDb titles, country and awards from Cinemeta (Stremio's public metadata service; only the IMDb id is sent).
@@ -142,8 +142,9 @@ export async function openFicha(): Promise<void> {
     h('div', { class: 'etv-ficha-body' },
       card.poster ? h('img', { class: 'etv-ficha-poster', src: card.poster, alt: '' }) : null,
       h('div', { class: 'etv-ficha-main' },
-        card.logo ? h('img', { class: 'etv-ficha-logo', src: card.logo, alt: card.name }) : h('div', { class: 'etv-ficha-title', text: card.name }),
-        facts, genres,
+        h('div', { class: 'etv-ficha-head' },
+          card.logo ? h('img', { class: 'etv-ficha-logo', src: card.logo, alt: card.name }) : h('div', { class: 'etv-ficha-title', text: card.name }),
+          h('div', { class: 'etv-ficha-meta' }, facts, genres)),
         h('div', { class: 'etv-ficha-h etv-ficha-h-top', text: L.overview }),
         scrollBox, hint, castBox, credits)));
   let remove: () => void = () => {};
