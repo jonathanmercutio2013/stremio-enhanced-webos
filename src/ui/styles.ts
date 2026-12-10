@@ -219,6 +219,11 @@ html.etv-tv [data-etv-age], html.etv-tv [data-etv-age-row] { display: none !impo
 html.etv-tv .facts-BdLyr .etv-age-badge, html.etv-tv .facts-eEF3U .etv-age-badge { flex: none; margin-left: 0; }
 #etv-ficha .etv-ficha-fact.etv-age { font-size: 1.1rem; padding: 0.15rem 0.6rem; }
 
+/* beta.20: everything the remote selects lights up as intensely as See more. Stremio dims some buttons (the < back button to 60%,
+   the settings side menu to 40%); with focus they go fully opaque, so the gold is the same solid #f5b43c everywhere. */
+html:not(.etv-pointer) .back-button-container-lDB1N:focus, html:not(.etv-pointer) .item-KTrRf:focus { opacity: 1 !important; }
+html:not(.etv-pointer) .back-button-container-lDB1N:focus { box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.6) !important; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

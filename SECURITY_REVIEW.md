@@ -693,3 +693,9 @@ Result: PASS.
 Only CSS and layout changed (`styles.ts`, plus the card's header markup in `ficha.ts`). Nothing new reads data, makes network requests or needs permissions.
 
 Result: PASS.
+
+## beta.20 review
+
+CSS only: focus opacity and glow. There are no new data, network requests or permissions.
+
+Result: PASS.

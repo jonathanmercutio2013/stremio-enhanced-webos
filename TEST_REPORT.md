@@ -1225,3 +1225,14 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **New F8:** facts and genres sit beside the title. A long overview grows past 16rem and stays on screen, with a font of at least 1.45rem.
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
+
+## beta.20 (1.3.16-beta.20): same intense focus everywhere
+
+New suite `focus-audit` (Chromium 79 and 108):
+- **Coverage:** on Board, Discover, Library, Calendar, Settings, Search and the movie page, it focuses every visible selectable item, with transitions off.
+- **Pass condition:** each item is fully opaque and lit in solid gold (#f5b43c) as a fill, ring or glow. A container lit with focus-within, such as the search bar, also counts.
+- **Back button:** it is checked with Stremio's TV opacity of 0.6 applied.
+- **Before the fix:** the settings side menu (opacity 0.4) and the back button (0.6, seen on the TV) lit up dimmed.
+- **Result:** 0 findings on both engines.
+
+The full chain is in `tests/artifacts/chain20.out`.

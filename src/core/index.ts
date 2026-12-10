@@ -53,7 +53,7 @@ const updater = createUpdater(net);
 let booted = false;
 
 const core: EnhancedCore = {
-  version: { port: '1.3.15', enhanced: '1.3.0', stremioWeb: '6.1.3' },
+  version: { port: '1.3.16', enhanced: '1.3.0', stremioWeb: '6.1.3' },
 
   /** Synchronous, idempotent. Runs in <head> before Stremio's scripts (SPEC 4.2). */
   boot(): void {
