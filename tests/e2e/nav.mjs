@@ -133,7 +133,7 @@ await page.waitForTimeout(1000);
     await p3.evaluate(() => document.querySelector('a[href="#/"]').focus());
     const seen = [];
     for (let i = 0; i < 6; i++) { await dpad(p3, 'ArrowDown'); const f = await focused(p3); seen.push(f && (f.href || f.text)); }
-    eq(seen.slice(0, 5), ['#/discover', '#/library', '#/calendar', '#/addons', '#/settings'], 'walk: ' + JSON.stringify(seen));
+    eq(seen.slice(0, 4), ['#/discover', '#/library', '#/calendar', '#/settings'], 'walk (beta.16: no Addons entry on the TV): ' + JSON.stringify(seen));
     return JSON.stringify(seen);
   });
   await p3.evaluate(() => document.querySelector('a[href="#/"]').focus());
@@ -281,7 +281,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
 await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
-  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.11/.test(diag), 'diag: ' + diag);
+  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.12/.test(diag), 'diag: ' + diag);
   assert(!/authKey|auth|token|password|email|@/.test(diag.replace(/Enhanced 1\.3\.0/, '')), 'diagnostics contain account-like data: ' + diag);
   await page.evaluate(() => document.getElementById('etv-perf-toggle').focus());
   await ok(page);

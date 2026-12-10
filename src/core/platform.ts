@@ -229,16 +229,17 @@ export function createPlatform(): Platform {
     },
     startupInfo: readStartupInfo,
     async deviceInfo() {
-      const info: { modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string } = {};
+      const info: { modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string; uhd?: boolean } = {};
       if (chromiumMajor !== null) info.chromium = String(chromiumMajor);
       if (hasLunaBridge() && isWebOS) {
         try {
           const r = await lunaCall('luna://com.webos.service.tv.systemproperty', 'getSystemInfo', {
-            keys: ['modelName', 'sdkVersion', 'firmwareVersion'],
+            keys: ['modelName', 'sdkVersion', 'firmwareVersion', 'UHD'],
           });
           if (r && typeof r.modelName === 'string') info.modelName = r.modelName;
           if (r && typeof r.sdkVersion === 'string') info.sdkVersion = r.sdkVersion;
           if (r && typeof r.firmwareVersion === 'string') info.firmwareVersion = r.firmwareVersion;
+          if (r && (r.UHD === 'true' || r.UHD === true)) info.uhd = true; else if (r && (r.UHD === 'false' || r.UHD === false)) info.uhd = false;
         } catch { /* optional */ }
       }
       return info;

@@ -44,7 +44,7 @@ export interface Platform {
   lunaTrace(): ReadonlyArray<{ t: number; uri: string; method: string; ok: boolean; returnValue: unknown; errorCode: unknown }>;
   /** Build label shown in Diagnostics, e.g. '1.3.0-beta.2' (esbuild define __ETV_BUILD__). */
   readonly buildLabel: string;
-  deviceInfo(): Promise<{ modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string }>;
+  deviceInfo(): Promise<{ modelName?: string; sdkVersion?: string; firmwareVersion?: string; chromium?: string; uhd?: boolean }>;
   /** Calls webOSSystem/PalmSystem.deactivate() if present (must run inside a trusted key/click handler). true = called. Never throws. */
   minimize(): boolean;
   /** Frozen, whitelisted snapshot of the early-compile status and startup timings (SPEC 10.2.3). */
@@ -86,7 +86,7 @@ export interface Net { fetchText(url: string, o?: { timeoutMs?: number; maxBytes
   Promise<{ status: number; finalUrl: string; text: string; sha256: string; via: 'direct' | 'service' }>; }
 export interface Logger { info(m: string): void; warn(m: string): void; error(m: string): void; }
 export interface EnhancedCore {
-  readonly version: { port: '1.3.11'; enhanced: '1.3.0'; stremioWeb: '6.1.3' };
+  readonly version: { port: '1.3.12'; enhanced: '1.3.0'; stremioWeb: '6.1.3' };
   boot(): void; platform: Platform; prefs: Prefs; mods: ModManager; pluginSettings: PluginSettingsStore;
   stremio: StremioBridge; updater: Updater; net: Net;
   parseMetadata(text: string): MetaData | null; isNewerVersion(a: string, b: string): boolean;

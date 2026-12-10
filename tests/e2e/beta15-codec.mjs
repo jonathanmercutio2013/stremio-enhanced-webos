@@ -2,6 +2,8 @@
 // - Source pre-filter by TV year: on a 2020-2022 or 2025 LG, sources whose only audio is DTS are hidden, with a note and a
 //   Show/Hide button; sources with DTS plus another audio track stay; if every source is DTS, nothing is hidden.
 //   On 2023/2024 (or not a TV) nothing is hidden. The year is forced here with localStorage enhancedtv.codecYear.
+// - beta.16: compatibility order inside each provider (4K after the rest on a Full HD TV), with a note; no Addons entry
+//   in the side menu and no "Install addons" button in the source list.
 // - Scrollbars: vertical scroll areas show an accent-coloured thumb (screenshot of the source list).
 import { suite, assert, eq } from '../lib/t.mjs';
 import { shot } from '../lib/browser.mjs';
@@ -12,8 +14,8 @@ const s = suite('beta15-codec');
 const S = await lifecycleSession({ webos: false });
 const { page, col } = S;
 const sleep = (ms) => page.waitForTimeout(ms);
-const boot = async (year) => {
-  await page.evaluate((y) => { if (y) localStorage.setItem('enhancedtv.codecYear', String(y)); else localStorage.removeItem('enhancedtv.codecYear'); }, year);
+const boot = async (year, uhd) => {
+  await page.evaluate(({ y, u }) => { if (y) localStorage.setItem('enhancedtv.codecYear', String(y)); else localStorage.removeItem('enhancedtv.codecYear'); if (u === undefined) localStorage.removeItem('enhancedtv.codecUhd'); else localStorage.setItem('enhancedtv.codecUhd', String(u)); }, { y: year, u: uhd });
   await page.reload();
   // Only the app and the Enhanced layer are needed (the source panel is a fake): no wait for catalog posters (network).
   await page.waitForFunction(() => document.documentElement.classList.contains('etv-tv') && document.querySelector('[class*="horizontal-nav-bar-container-"]'), null, { timeout: 60000 });
@@ -89,6 +91,36 @@ await s.check('C4', `(${ENGINE}) scrollbars: the source list shows an accent thu
   await shot(page, `beta15-scroll-${ENGINE}`);
 });
 
+await boot(2021, false);
+await s.check('C7', `(${ENGINE}) Full HD TV: 4K sources go to the end of their provider (addon order kept otherwise), with a note`, async () => {
+  await panel([['⚡ 4K A', '🎵 DD+ 🎧 5.1'], ['⚡ FHD B', '🎵 AAC 🎧 2.0'], ['⚡ 2160p C', '🎵 AAC'], ['⚡ 720p D', '🎵 AAC']]); await sleep(800);
+  const f = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('#test-streams a.stream-gtKed'));
+    const visual = rows.slice().sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((a) => a.querySelector('.name-U5NNK').textContent.split(' ').pop());
+    const n = document.getElementById('etv-codec-note');
+    return { visual, note: n ? n.textContent : null, orders: rows.map((a) => a.style.order), disp: getComputedStyle(rows[0].parentElement).display, uhd: localStorage.getItem('enhancedtv.codecUhd') };
+  });
+  eq(f.visual.join(''), 'BDAC', 'visual order ' + JSON.stringify(f));
+  assert(/Full HD/.test(f.note || ''), 'note ' + f.note);
+  await page.evaluate(() => document.getElementById('test-streams').remove());
+});
+await boot(2021, true);
+await s.check('C8', `(${ENGINE}) 4K TV: order unchanged; no Addons entry in the side menu; no "Install addons" button`, async () => {
+  await panel([['⚡ 4K A', '🎵 DD+'], ['⚡ FHD B', '🎵 AAC'], ['⚡ 2160p C', '🎵 AAC']]); await sleep(800);
+  const f = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('#test-streams a.stream-gtKed'));
+    const visual = rows.slice().sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((a) => a.querySelector('.name-U5NNK').textContent.split(' ').pop());
+    const nav = document.querySelector('[class*="vertical-nav-bar-container-"] a[href="#/addons"]');
+    const ib = document.createElement('a'); ib.className = 'install-button-yBclC button-container-zVLH6'; ib.href = '#/addons'; ib.textContent = 'Install addons';
+    document.querySelector('#test-streams .body-uc6EM').appendChild(ib);
+    return { visual, navShown: !!nav && getComputedStyle(nav).display !== 'none', navExists: !!nav, ib: getComputedStyle(ib).display, note: !!document.getElementById('etv-codec-note') };
+  });
+  eq(f.visual.join(''), 'ABC', 'order unchanged on a 4K TV');
+  eq(f.note, false, 'no note');
+  eq(f.navExists, true, 'the Addons nav entry exists in the DOM'); eq(f.navShown, false, 'Addons entry hidden');
+  eq(f.ib, 'none', 'Install addons hidden');
+  await page.evaluate(() => document.getElementById('test-streams').remove());
+});
 await boot(2023);
 await s.check('C5', `(${ENGINE}) LG 2023: DTS plays, nothing hidden, no note`, async () => {
   await panel(MIX); await sleep(800);

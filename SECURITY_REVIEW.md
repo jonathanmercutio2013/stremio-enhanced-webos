@@ -656,3 +656,11 @@ New `src/ui/codecfilter.ts`:
 Scrollbar CSS only. No network or storage changes.
 
 Result: PASS.
+
+## beta.16 review
+
+- **`deviceInfo()`** also reads the documented `UHD` key of `getSystemInfo`.
+- **Ordering** uses CSS `order` on rows the app renders. No DOM moves, no network, no storage.
+- **Addons section:** hidden with CSS only. The route still works for deep links.
+
+Result: PASS.

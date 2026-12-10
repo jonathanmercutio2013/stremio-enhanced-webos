@@ -169,6 +169,11 @@ html.etv-tv .streams-SXFDX [data-etv-hide] { display: none !important; }
 #etv-codec-note .etv-codec-btn { flex: none; font: inherit; font-size: 1.15rem; font-weight: 700; color: #1a1408; background-color: rgba(245, 180, 60, 0.85); border: 0; border-radius: 2rem; padding: 0.5rem 1.2rem; cursor: pointer; }
 html:not(.etv-pointer) #etv-codec-note .etv-codec-btn:focus, #etv-codec-note .etv-codec-btn:hover { background-color: #f5b43c; outline: none !important; box-shadow: 0 0 0 0.2rem #fff, 0 0 1.2rem rgba(245, 180, 60, 0.6) !important; }
 
+/* ---- beta.16: no Addons section on the TV. Installing addons is left to the web or desktop app (same account). The
+   side-menu entry and the "Install addons" button of the source list are hidden; the route itself still works. */
+html.etv-tv .vertical-nav-bar-container-UPAkA a[href="#/addons"], html.etv-tv .vertical-nav-bar-container-UPAkA a[href^="#/addons?"] { display: none !important; }
+html.etv-tv .streams-SXFDX .install-button-yBclC { display: none !important; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

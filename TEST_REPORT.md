@@ -1183,3 +1183,13 @@ New suite `beta15-codec` (Chromium 79 and 108; the TV year is forced with `local
 The test TV runs webOS 6.6, so the app detects it as a 2021 model.
 
 The full chain is in `tests/artifacts/chain15.out`.
+
+## beta.16 (1.3.12-beta.16): no Addons section, compatibility order
+
+`beta15-codec` was extended (Chromium 79 and 108):
+- **C7:** on a Full HD TV (forced with `enhancedtv.codecUhd=false`), 4K and 2160p sources go after the others in their provider, and a note mentions it.
+- **C8:** on a 4K TV the order is unchanged and there is no note. The side-menu Addons entry and the "Install addons" button are hidden.
+
+`nav`: the side-menu walk expects Board > Discover > Library > Calendar > Settings.
+
+The full chain is in `tests/artifacts/chain16.out`.
