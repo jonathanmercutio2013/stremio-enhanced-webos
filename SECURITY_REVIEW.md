@@ -664,3 +664,15 @@ Result: PASS.
 - **Addons section:** hidden with CSS only. The route still works for deep links.
 
 Result: PASS.
+
+## beta.17 review
+
+New `src/ui/ficha.ts`:
+- **Data:** read from Stremio's own `meta_details` state.
+- **Network:** for IMDb ids only, one `fetch` to `https://v3-cinemeta.strem.io/meta/<type>/<tt-id>.json` (Stremio's public metadata service). It is sent with `credentials: 'omit'` and `no-referrer`, has a 6 s timeout, and only the id is sent. It is never sent to the addon that served the meta, whose URL can carry user config.
+- **Rendering:** everything is built with `textContent`. Images are used only when they are `https:` URLs from the meta, and the background URL is stripped of quotes, backslashes and newlines.
+- **Placement:** the card is a modal in the existing overlay stack. Back and Escape close it.
+
+`keys.ts`: Up and Down scroll a focused `[data-etv-scroll]` box inside a modal before focus moves.
+
+Result: PASS.

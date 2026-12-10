@@ -137,7 +137,7 @@ html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]:focus::after { backg
 
 /* ---- beta.12: detail page. Full, readable description; bigger facts and genres; no Share on the TV (Like/Love stay: Stremio account ratings);
    IMDb rating and genre pills are information, not buttons (no focus, no pointer). */
-html.etv-tv .hero-xD2Bo .description-hxlWz { -webkit-line-clamp: 9 !important; max-width: 56rem !important; font-size: 1.3rem !important; line-height: 1.6 !important; color: rgba(255, 255, 255, 0.86) !important; margin-top: 1.6rem !important; }
+html.etv-tv .hero-xD2Bo .description-hxlWz { -webkit-line-clamp: 8 !important; max-width: 56rem !important; font-size: 1.3rem !important; line-height: 1.6 !important; color: rgba(255, 255, 255, 0.86) !important; margin-top: 1.6rem !important; }
 html.etv-tv .hero-xD2Bo .more-bY6bx { display: none !important; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr { font-size: 1.55rem !important; line-height: 2rem !important; --imdb-height: 2.6rem; --imdb-size: 4.2rem; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr .fact-d6mEo, html.etv-tv .hero-xD2Bo .facts-BdLyr .rating-WUaV1 { font-size: 1.55rem !important; }
@@ -173,6 +173,43 @@ html:not(.etv-pointer) #etv-codec-note .etv-codec-btn:focus, #etv-codec-note .et
    side-menu entry and the "Install addons" button of the source list are hidden; the route itself still works. */
 html.etv-tv .vertical-nav-bar-container-UPAkA a[href="#/addons"], html.etv-tv .vertical-nav-bar-container-UPAkA a[href^="#/addons?"] { display: none !important; }
 html.etv-tv .streams-SXFDX .install-button-yBclC { display: none !important; }
+
+/* ---- beta.17: "See more" under a cut description, and the movie/series card (#etv-ficha, in the overlay shadow root).
+   No flex gap (Chromium 79): margins. Focus is a ring or a gold fill, never a box. */
+#etv-more-btn { flex: none; align-self: flex-start; margin-top: 0.8rem; font: inherit; font-size: 1.15rem; font-weight: 700; color: #f5b43c; background-color: rgba(245, 180, 60, 0.12); border: 0.12rem solid rgba(245, 180, 60, 0.55); border-radius: 2rem; padding: 0.4rem 1.3rem; cursor: pointer; }
+#etv-more-btn:focus, #etv-more-btn:hover { outline: none !important; background-color: #f5b43c; color: #1a1408; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.55) !important; }
+html.etv-tv .hero-xD2Bo .description-hxlWz { cursor: pointer; }
+#etv-ficha { position: fixed; top: 0; left: 0; right: 0; bottom: 0; color: #fff; overflow: hidden; background-color: #0c0b14; font-family: 'PlusJakartaSans', Arial, Helvetica, sans-serif; }
+#etv-ficha .etv-ficha-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center top; opacity: 0.55; }
+#etv-ficha .etv-ficha-shade { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(12, 11, 20, 0.98) 0%, rgba(12, 11, 20, 0.92) 50%, rgba(12, 11, 20, 0.6) 100%), linear-gradient(0deg, rgba(12, 11, 20, 0.95) 0%, rgba(12, 11, 20, 0) 45%); }
+#etv-ficha .etv-ficha-close { position: absolute; top: 2.2rem; right: 2.6rem; z-index: 2; width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0; background-color: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 1.5rem; line-height: 3.6rem; text-align: center; cursor: pointer; padding: 0; }
+#etv-ficha .etv-ficha-close:focus, #etv-ficha .etv-ficha-close:hover { outline: none !important; background-color: #f5b43c; color: #1a1408; box-shadow: 0 0 1.3rem rgba(245, 180, 60, 0.6) !important; }
+#etv-ficha .etv-ficha-body { position: relative; z-index: 1; display: flex; align-items: flex-start; box-sizing: border-box; height: 100%; padding: 4rem 6rem 2.5rem 5rem; }
+#etv-ficha .etv-ficha-poster { flex: none; width: 17rem; height: 25.5rem; object-fit: cover; border-radius: 1.2rem; margin-right: 3.2rem; box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.6); }
+#etv-ficha .etv-ficha-main { flex: 1; min-width: 0; max-width: 64rem; display: flex; flex-direction: column; max-height: 100%; }
+#etv-ficha .etv-ficha-logo { align-self: flex-start; max-width: 26rem; max-height: 7rem; object-fit: contain; object-position: left center; }
+#etv-ficha .etv-ficha-title { font-size: 2.6rem; font-weight: 700; line-height: 1.2; }
+#etv-ficha .etv-ficha-facts { display: flex; align-items: center; flex-wrap: wrap; margin-top: 1.4rem; font-size: 1.5rem; font-weight: 600; }
+#etv-ficha .etv-ficha-fact { margin-right: 2rem; }
+#etv-ficha .etv-ficha-imdb i { font-style: normal; font-weight: 800; font-size: 0.95rem; color: #000; background-color: #f5c518; border-radius: 0.3rem; padding: 0.1rem 0.4rem; margin-left: 0.55rem; vertical-align: middle; }
+#etv-ficha .etv-ficha-genres { display: flex; flex-wrap: wrap; margin-top: 0.9rem; }
+#etv-ficha .etv-ficha-pill { font-size: 1.1rem; padding: 0.3rem 0.95rem; border-radius: 2rem; background-color: rgba(255, 255, 255, 0.1); margin: 0 0.6rem 0.6rem 0; }
+#etv-ficha .etv-ficha-h { color: #f5b43c; font-size: 1.05rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.55rem; }
+#etv-ficha .etv-ficha-h-top { margin-top: 1.5rem; }
+#etv-ficha .etv-ficha-desc { flex: none; max-height: 15.2rem; overflow-y: auto; padding: 0.5rem 1.2rem 0.5rem 0.9rem; margin-left: -0.9rem; font-size: 1.35rem; line-height: 1.6; color: rgba(255, 255, 255, 0.9); border-radius: 0.9rem; outline: none; }
+#etv-ficha .etv-ficha-desc p { margin: 0; }
+#etv-ficha .etv-ficha-desc:focus { outline: none !important; box-shadow: 0 0 0 0.2rem rgba(245, 180, 60, 0.9), 0 0 1.4rem rgba(245, 180, 60, 0.25) !important; }
+#etv-ficha .etv-ficha-desc::-webkit-scrollbar { width: 0.55rem; }
+#etv-ficha .etv-ficha-desc::-webkit-scrollbar-track { background-color: rgba(255, 255, 255, 0.06); border-radius: 0.55rem; }
+#etv-ficha .etv-ficha-desc::-webkit-scrollbar-thumb { background-color: var(--accent-background-color, #7b5bf5); border-radius: 0.55rem; }
+#etv-ficha .etv-ficha-hint { font-size: 1rem; opacity: 0.6; margin-top: 0.5rem; }
+#etv-ficha .etv-ficha-section { margin-top: 1.6rem; }
+#etv-ficha .etv-ficha-cast { display: flex; flex-wrap: wrap; }
+#etv-ficha .etv-ficha-person { display: flex; align-items: center; margin: 0 2rem 1rem 0; }
+#etv-ficha .etv-ficha-avatar { flex: none; width: 3rem; height: 3rem; line-height: 2.76rem; text-align: center; border-radius: 50%; box-sizing: border-box; border: 0.12rem solid rgba(245, 180, 60, 0.6); background-color: rgba(245, 180, 60, 0.15); color: #f5b43c; font-weight: 700; font-size: 1.05rem; margin-right: 0.75rem; }
+#etv-ficha .etv-ficha-pname { font-size: 1.2rem; }
+#etv-ficha .etv-ficha-credits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column-gap: 2.5rem; grid-row-gap: 1.2rem; margin-top: 1.2rem; }
+#etv-ficha .etv-ficha-v { font-size: 1.2rem; line-height: 1.45; color: rgba(255, 255, 255, 0.9); }
 
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {

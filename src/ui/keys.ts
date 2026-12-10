@@ -9,6 +9,7 @@ import { confirmExit } from './lifecycle';
 import { installProfiles } from './profiles';
 import { installPinPad } from './pinpad';
 import { hideStreamInfo } from './streaminfo';
+import { scrollFocusedBox } from './ficha';
 import { isSynthetic, synthEscape, synthKey } from './synth';
 
 const KEY = { ENTER: 13, BACK: 461, PLAY: 415, PAUSE: 19, STOP: 413, FF: 417, RW: 412, RED: 403, GREEN: 404, BLUE: 406, YELLOW: 405, CH_UP: 33, CH_DOWN: 34 };
@@ -229,6 +230,8 @@ function onKeyDown(e: KeyboardEvent): void {
     if (top && (kc >= 37 && kc <= 40 || e.key === 'Tab')) {
       if (editable && (kc === 37 || kc === 39)) return; // caret movement
       swallow();
+      // beta.17: a focused scrolling box (the card's overview) scrolls with up/down before focus moves on
+      if ((kc === 38 || kc === 40) && scrollFocusedBox(active, kc === 38)) return;
       moveFocusIn(top.el, e.key === 'Tab' ? 'Tab' : e.key);
       return;
     }

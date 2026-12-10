@@ -36,7 +36,7 @@ const INSPECT_URL = args['inspect-url'] ? String(args['inspect-url']).replace(/\
 const names = args.variants ? String(args.variants).split(',') : SCENARIO !== 'nav' ? ['baseline'] : ['baseline', 'noPlugins', 'noThemes', 'noStartupUpdateChecks', 'transpileCache', 'noSpatnavPoll', 'allOff'];
 for (const n of names) if (!(n in VARIANTS)) { console.error('unknown variant ' + n + ' (known: ' + Object.keys(VARIANTS).join(', ') + ')'); process.exit(2); }
 const outFile = path.resolve(ROOT, String(args.out || 'tools/perf/results/tv-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '') + '.json'));
-const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.12_all.ipk');
+const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.13_all.ipk');
 const cli = (n) => path.join(ROOT, 'node_modules', '@webos-tools', 'cli', 'bin', n + '.js');
 const ares = (n, a, o = {}) => spawnSync(process.execPath, [cli(n), ...a], { encoding: 'utf8', timeout: 120000, ...o });
 

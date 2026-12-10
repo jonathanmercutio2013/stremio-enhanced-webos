@@ -33,7 +33,7 @@ await page.evaluate(() => {
 });
 await sleep(400);
 
-await s.check('D1', `(${ENGINE}) description: up to 9 lines, bigger text; facts and genres bigger`, async () => {
+await s.check('D1', `(${ENGINE}) description: up to 8 lines, bigger text; facts and genres bigger`, async () => {
   const f = await page.evaluate(() => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const d = getComputedStyle(document.querySelector('.description-hxlWz'));
@@ -41,7 +41,7 @@ await s.check('D1', `(${ENGINE}) description: up to 9 lines, bigger text; facts 
     const pill = getComputedStyle(document.querySelector('#test-links .pill-dDgpt'));
     return { clamp: d.webkitLineClamp, desc: parseFloat(d.fontSize) / rem, fact: parseFloat(fact.fontSize) / rem, pill: parseFloat(pill.fontSize) / rem };
   });
-  eq(String(f.clamp), '9', 'line clamp');
+  eq(String(f.clamp), '8', 'line clamp (beta.17: 8)');
   assert(f.desc >= 1.25 && f.fact >= 1.5 && f.pill >= 1.15, JSON.stringify(f));
 });
 

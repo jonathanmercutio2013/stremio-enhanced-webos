@@ -1193,3 +1193,17 @@ The full chain is in `tests/artifacts/chain15.out`.
 `nav`: the side-menu walk expects Board > Discover > Library > Calendar > Settings.
 
 The full chain is in `tests/artifacts/chain16.out`.
+
+## beta.17 (1.3.13-beta.17): See more and the movie card
+
+New suite `beta17-ficha` (Chromium 79 and 108):
+- **F1:** a long description is cut at 8 lines with See more under it. Up from Trailer reaches it, and its focus is a gold fill with no box.
+- **F2:** See more opens the card with title or logo, facts, genres, overview, cast and credits. Focus starts on the overview, shown as a ring, and the page stays.
+- **F3:** a long overview scrolls with the arrows. At the end the focus stays. At the top, Up goes to Close, and Down returns to the box.
+- **F4:** Back closes the card, and focus returns to See more.
+- **F5:** a short description gets no button, and a click on a cut description opens the card.
+- No page errors.
+
+`beta12-detail` D1 now expects an 8-line clamp. The Spanish award and country helpers were checked with known Cinemeta patterns; unknown award patterns are left out.
+
+The full chain is in `tests/artifacts/chain17.out`.

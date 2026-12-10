@@ -86,7 +86,7 @@ export interface Net { fetchText(url: string, o?: { timeoutMs?: number; maxBytes
   Promise<{ status: number; finalUrl: string; text: string; sha256: string; via: 'direct' | 'service' }>; }
 export interface Logger { info(m: string): void; warn(m: string): void; error(m: string): void; }
 export interface EnhancedCore {
-  readonly version: { port: '1.3.12'; enhanced: '1.3.0'; stremioWeb: '6.1.3' };
+  readonly version: { port: '1.3.13'; enhanced: '1.3.0'; stremioWeb: '6.1.3' };
   boot(): void; platform: Platform; prefs: Prefs; mods: ModManager; pluginSettings: PluginSettingsStore;
   stremio: StremioBridge; updater: Updater; net: Net;
   parseMetadata(text: string): MetaData | null; isNewerVersion(a: string, b: string): boolean;

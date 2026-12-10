@@ -336,7 +336,7 @@ function createHandlers(deps) {
   var fetcher = createFetcher(deps);
   return {
     ping: function () {
-      return Promise.resolve({ returnValue: true, service: 'io.unofficial.stremioenhancedtv.service', version: '1.3.12' });
+      return Promise.resolve({ returnValue: true, service: 'io.unofficial.stremioenhancedtv.service', version: '1.3.13' });
     },
     fetchText: function (payload) {
       var url = payload && payload.url;
