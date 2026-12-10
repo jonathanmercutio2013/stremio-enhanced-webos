@@ -18,7 +18,7 @@ const DEVICE = String(args.device || 'lgtv');
 const AT = String(args.at || 'picker');
 const WAIT_S = Number(args.wait || 35);
 const OUT = path.resolve(ROOT, String(args.out || 'tools/perf/results/tv-b3-tv2-' + AT + '.json'));
-const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.10_all.ipk');
+const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.11_all.ipk');
 const cli = (n) => path.join(ROOT, 'node_modules', '@webos-tools', 'cli', 'bin', n + '.js');
 const ares = (n, a) => spawnSync(process.execPath, [cli(n), ...a], { encoding: 'utf8', timeout: 120000 });
 const appRunning = () => { const r = ares('ares-launch', ['--device', DEVICE, '--running']); return new RegExp(APP_ID.replace(/\./g, '\\.')).test(String(r.stdout) + String(r.stderr)); };

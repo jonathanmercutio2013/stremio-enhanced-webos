@@ -644,3 +644,15 @@ Result: PASS.
 - No new code paths, network or storage.
 
 Result: PASS.
+
+## beta.15 review
+
+New `src/ui/codecfilter.ts`:
+- It reads the visible text of source rows, never the `href`, and hides rows with a `data-etv-hide` attribute through CSS. Nothing is removed and the addon is not changed.
+- The note is built with `textContent`.
+- The TV year comes from the existing `deviceInfo()` call (`sdkVersion`), or from the Chromium version.
+- The `localStorage enhancedtv.codecYear` override only changes what is displayed.
+
+Scrollbar CSS only. No network or storage changes.
+
+Result: PASS.

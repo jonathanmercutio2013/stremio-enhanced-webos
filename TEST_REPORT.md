@@ -1169,3 +1169,17 @@ New check `beta12-detail` D7 (Discover side panel):
 - The IMDb rating cannot be clicked, and the D-pad never lands on it.
 
 The full chain is in `tests/artifacts/chain14.out`.
+
+## beta.15 (1.3.11-beta.15): source pre-filter by TV model, visible scrollbars
+
+New suite `beta15-codec` (Chromium 79 and 108; the TV year is forced with `localStorage enhancedtv.codecYear`):
+- **C1:** LG 2021 hides DTS-only sources. DTS + AC3 stays. The note gives the count and the year, with a Show button.
+- **C2:** the D-pad reaches the button. Show reveals the sources, Hide hides them again, and the button focus is a ring.
+- **C3:** when every source is DTS-only, nothing is hidden and a warning shows without a button.
+- **C4:** the accent scrollbar rule is present, and the list overflows. Headless Chromium hides scrollbars, so the look is checked on the TV.
+- **C5:** LG 2023 hides nothing.
+- **C6:** when the year is unknown, nothing is hidden.
+
+The test TV runs webOS 6.6, so the app detects it as a 2021 model.
+
+The full chain is in `tests/artifacts/chain15.out`.

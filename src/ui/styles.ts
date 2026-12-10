@@ -157,6 +157,18 @@ html.etv-tv .meta-preview-cxfDT .links-CeqYr .pill-NOEIy { font-size: 1.15rem !i
 html.etv-tv .facts-ScZPy .imdb-RkdxN, html.etv-tv .links-CeqYr .pill-NOEIy { pointer-events: none !important; cursor: default !important; }
 html.etv-tv .facts-ScZPy .imdb-RkdxN:focus, html.etv-tv .links-CeqYr .pill-NOEIy:focus, html.etv-tv .facts-ScZPy .imdb-RkdxN:hover, html.etv-tv .links-CeqYr .pill-NOEIy:hover { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
 
+/* ---- beta.15: visible scrollbars (vertical scroll areas: source list, side panel, pages) in the accent purple, and
+   the codec pre-filter (sources hidden by data-etv-hide, the note and its Show button). */
+html.etv-tv ::-webkit-scrollbar { width: 0.55rem; }
+html.etv-tv ::-webkit-scrollbar-track { background-color: rgba(255, 255, 255, 0.06); border-radius: 0.55rem; }
+html.etv-tv ::-webkit-scrollbar-thumb { background-color: var(--accent-background-color) !important; border-radius: 0.55rem; min-height: 3rem; }
+html.etv-tv .streams-SXFDX .body-uc6EM { padding-right: 0.4rem; }
+html.etv-tv .streams-SXFDX [data-etv-hide] { display: none !important; }
+#etv-codec-note { margin: 1rem 0.4rem 1.2rem; padding: 1rem 1.1rem; border-radius: 1rem; background-color: rgba(255, 255, 255, 0.06); display: flex; align-items: center; gap: 1rem; }
+#etv-codec-note .etv-codec-text { flex: 1; font-size: 1.15rem; line-height: 1.45; opacity: 0.9; }
+#etv-codec-note .etv-codec-btn { flex: none; font: inherit; font-size: 1.15rem; font-weight: 700; color: #1a1408; background-color: rgba(245, 180, 60, 0.85); border: 0; border-radius: 2rem; padding: 0.5rem 1.2rem; cursor: pointer; }
+html:not(.etv-pointer) #etv-codec-note .etv-codec-btn:focus, #etv-codec-note .etv-codec-btn:hover { background-color: #f5b43c; outline: none !important; box-shadow: 0 0 0 0.2rem #fff, 0 0 1.2rem rgba(245, 180, 60, 0.6) !important; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

@@ -1175,7 +1175,7 @@ Everything in §0–§9 still holds unless a line below says **Supersedes**.
 
 ### 10.1 Measured facts this section is based on
 
-Real TV: LG 65NANO85SPA, webOS 6, Chromium 79, 4 cores.
+Real TV: a 2021 LG (webOS 6), Chromium 79, 4 cores.
 
 - **Cold start today** (median of 3, the account has profiles, so stremio-web 6.1.3 shows `user-profiles-container` on launch):
   - DOMContentLoaded at about 4.1–4.5 s. `main.js` is 17.6 MB, of which 6.4 MB is the core WASM inlined as base64.
