@@ -78,7 +78,7 @@ export const TILE_SEL = '[class*="user-profiles-container-"] [class*="profile-"]
 export const FOCUSABLE = TILE_SEL + ',a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[role="radio"],[class*="addon-container"] [class*="button-container"][tabindex="-1"],[class*="horizontal-nav-bar-container"] [class*="button-container"][tabindex="-1"],[class*="floating-nav"] [class*="button-container"][tabindex="-1"],[class*="warning-container"] [class*="actions"] > [class*="button-container"][tabindex="-1"]';
 
 /** Detail-page information shown as links by Stremio (IMDb rating, genre pills): not focus targets on the TV (beta.12). */
-export const INFO_ONLY = '.facts-ScZPy .imdb-RkdxN, .links-r016z .pill-dDgpt';
+export const INFO_ONLY = '.facts-ScZPy .imdb-RkdxN, .links-r016z .pill-dDgpt, .links-CeqYr .pill-NOEIy';
 
 export function focusables(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => isVisible(el) && !el.hasAttribute('data-etv-skip') && !el.matches(INFO_ONLY));

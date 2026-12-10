@@ -4,6 +4,7 @@
 // - No Share on the TV; Trailer, Add to library, Mark as watched, Like and Love stay (beta.13: Like/Love restored).
 // - beta.13: Trailer shows the QR notice for the YouTube link (only an 11-char id), never Stremio's YouTube player
 //   (its iframe API is blocked by the CSP) and never another app.
+// - beta.14: the side info panel (Discover, Library): bigger text, full description, IMDb and genres information only.
 // - beta.13: on a movie page, Back from the source list stays on the movie (focus on its buttons, card hidden).
 import { suite, assert, eq } from '../lib/t.mjs';
 import { shot } from '../lib/browser.mjs';
@@ -114,6 +115,32 @@ await s.check('D6', `(${ENGINE}) movie page: Back on a source stays on the movie
   await back(); await sleep(1500);
   const h2 = await page.evaluate(() => location.hash);
   assert(h2 !== detailHash, 'second Back left the page: ' + h2);
+});
+
+await s.check('D7', `(${ENGINE}) side info panel (Discover): full description in bigger text, same width; IMDb not reachable or clickable`, async () => {
+  await page.evaluate(() => { location.hash = '#/discover'; });
+  await page.waitForFunction(() => document.querySelector('[class*="meta-item-container-"]'), null, { timeout: 30000 });
+  await sleep(2500);
+  await page.evaluate(() => document.querySelector('[class*="meta-item-container-"]').click());
+  await page.waitForFunction(() => document.querySelector('.meta-preview-cxfDT .description-ttBdo'), null, { timeout: 15000 });
+  await sleep(800);
+  const f = await page.evaluate(() => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const d = document.querySelector('.meta-preview-cxfDT .description-ttBdo'); const cs = getComputedStyle(d);
+    const fact = getComputedStyle(document.querySelector('.meta-preview-cxfDT .fact-d6mEo'));
+    const imdb = document.querySelector('.meta-preview-cxfDT .imdb-RkdxN');
+    return { desc: parseFloat(cs.fontSize) / rem, clamp: cs.webkitLineClamp, fact: parseFloat(fact.fontSize) / rem, full: d.scrollHeight <= d.clientHeight + 2, w: document.querySelector('.meta-preview-cxfDT').getBoundingClientRect().width / rem, imdb: imdb ? getComputedStyle(imdb).pointerEvents : 'none' };
+  });
+  assert(f.desc >= 1.25 && f.fact >= 1.35, 'sizes ' + JSON.stringify(f));
+  assert(f.clamp === 'none' || f.clamp === 'unset' || f.clamp === '', 'clamp ' + f.clamp);
+  assert(f.full, 'description cut');
+  assert(f.w < 32, 'panel width changed ' + f.w);
+  eq(f.imdb, 'none', 'imdb pointer');
+  await page.evaluate(() => document.querySelector('.meta-preview-cxfDT .actions-XXeeX [tabindex="0"]').focus());
+  const seen = [];
+  for (const k of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowUp']) { await page.keyboard.press(k); await sleep(250); seen.push(await page.evaluate(() => String((document.activeElement || {}).className || '').slice(0, 30))); }
+  assert(!seen.some((c) => /imdb-|pill-/.test(c)), 'focus visited ' + seen.join(' | '));
+  await shot(page, `beta14-preview-${ENGINE}`);
 });
 
 await s.check('P-no-errors', `(${ENGINE}) no page errors`, async () => { eq(col.errors.length, 0, JSON.stringify(col.errors.slice(0, 3))); });

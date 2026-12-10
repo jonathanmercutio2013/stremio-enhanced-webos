@@ -13,7 +13,7 @@ import { selectConfiguredProfileByName } from './sr11.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]] : acc), []));
 const DEVICE = 'lgtv';
 const OUT = path.resolve(ROOT, String(args.out || 'tools/perf/results/tv-b3-full-1.json'));
-const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.9_all.ipk');
+const RELEASE_IPK = path.join(ROOT, 'dist', 'ipk', APP_ID + '_1.3.10_all.ipk');
 const cli = (n) => path.join(ROOT, 'node_modules', '@webos-tools', 'cli', 'bin', n + '.js');
 const ares = (n, a) => spawnSync(process.execPath, [cli(n), ...a], { encoding: 'utf8', timeout: 120000 });
 const secrets = loadProfileSecrets();

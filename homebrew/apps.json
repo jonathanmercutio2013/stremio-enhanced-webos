@@ -15,18 +15,18 @@
       "manifestUrl": "manifest.json",
       "manifest": {
         "id": "io.unofficial.stremioenhancedtv",
-        "version": "1.3.9",
+        "version": "1.3.10",
         "type": "web",
         "title": "Stremio Enhanced TV (unofficial)",
         "appDescription": "Stremio Enhanced (plugins, themes) ported to LG webOS TVs. Bring your own Stremio account and addons. Unofficial.",
         "iconUri": "https://raw.githubusercontent.com/jonathanmercutio2013/stremio-enhanced-webos/main/webos/icons/largeIcon.png",
         "sourceUrl": "https://github.com/jonathanmercutio2013/stremio-enhanced-webos",
         "rootRequired": false,
-        "ipkUrl": "https://github.com/jonathanmercutio2013/stremio-enhanced-webos/releases/download/v1.3.9-beta.13/io.unofficial.stremioenhancedtv_1.3.9_all.ipk",
+        "ipkUrl": "https://github.com/jonathanmercutio2013/stremio-enhanced-webos/releases/download/v1.3.10-beta.14/io.unofficial.stremioenhancedtv_1.3.10_all.ipk",
         "ipkHash": {
-          "sha256": "6a1f51ac25dc64c6854b843b836a1d14ccb634094dc0c1c0f5c9e68c8e3391c5"
+          "sha256": "6fbda7717698559ba0f9a8409b0537d0534a033701e24e3f1e959297e59c8fe0"
         },
-        "ipkSize": 11704102
+        "ipkSize": 11704296
       },
       "pool": "main",
       "category": "streaming",

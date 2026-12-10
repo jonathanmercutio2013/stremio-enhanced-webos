@@ -147,6 +147,16 @@ html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN, html.etv-tv .hero-xD2Bo .links
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN:focus, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
 html.etv-tv .actions-vSzfT .button-obORB.round-zEvda { display: none !important; }
 
+/* ---- beta.14: side info panel (Discover, Library). Same width; bigger text and the full description, scrolling down
+   inside the panel; IMDb rating and genres are information only. */
+html.etv-tv .meta-preview-cxfDT .description-ttBdo { font-size: 1.3rem !important; line-height: 1.6 !important; -webkit-line-clamp: unset !important; display: block !important; overflow: visible !important; max-height: none !important; color: rgba(255, 255, 255, 0.88) !important; }
+html.etv-tv .meta-preview-cxfDT .facts-eEF3U { font-size: 1.4rem !important; }
+html.etv-tv .meta-preview-cxfDT .facts-eEF3U .fact-d6mEo, html.etv-tv .meta-preview-cxfDT .facts-eEF3U .rating-WUaV1 { font-size: 1.4rem !important; }
+html.etv-tv .meta-preview-cxfDT .links-CeqYr .label-YcLVg { font-size: 1.05rem !important; }
+html.etv-tv .meta-preview-cxfDT .links-CeqYr .pill-NOEIy { font-size: 1.15rem !important; }
+html.etv-tv .facts-ScZPy .imdb-RkdxN, html.etv-tv .links-CeqYr .pill-NOEIy { pointer-events: none !important; cursor: default !important; }
+html.etv-tv .facts-ScZPy .imdb-RkdxN:focus, html.etv-tv .links-CeqYr .pill-NOEIy:focus, html.etv-tv .facts-ScZPy .imdb-RkdxN:hover, html.etv-tv .links-CeqYr .pill-NOEIy:hover { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
+
 /* ---- performance mode: no backdrop blur, no non-essential transitions or animations ---- */
 html.etv-perf *, html.etv-perf *::before, html.etv-perf *::after {
   backdrop-filter: none !important;

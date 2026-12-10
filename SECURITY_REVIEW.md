@@ -637,3 +637,10 @@ Result: PASS.
 - Back on a movie page with focus in the source list moves focus to the movie's buttons and hides the info card. It is local UI only.
 
 Result: PASS.
+
+## beta.14 review
+
+- CSS only, plus one more selector in `INFO_ONLY` (genre pills in the side panel).
+- No new code paths, network or storage.
+
+Result: PASS.

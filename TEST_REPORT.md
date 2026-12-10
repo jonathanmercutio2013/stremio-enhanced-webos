@@ -1160,3 +1160,12 @@ The full regression chain is in `tests/artifacts/chain12.out`.
 On the TV (webOS 6), a YouTube embed probe stayed black, which confirms that an in-app trailer player is not possible.
 
 The full chain is in `tests/artifacts/chain13.out`.
+
+## beta.14 (1.3.10-beta.14): side info panel
+
+New check `beta12-detail` D7 (Discover side panel):
+- Description at 1.3rem or more, no line clamp and not cut. Facts at 1.4rem.
+- The panel width is unchanged.
+- The IMDb rating cannot be clicked, and the D-pad never lands on it.
+
+The full chain is in `tests/artifacts/chain14.out`.
