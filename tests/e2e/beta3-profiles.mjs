@@ -26,10 +26,12 @@ async function waitFocus(max = 1500) {
 const ring = (pg) => pg.evaluate(() => {
   const a = window.__etv.active(); if (!a || a === document.body) return null;
   const cs = getComputedStyle(a);
-  // beta.6: a profile tile shows its ring as a circle around the avatar (avatar-wrapper::before), not as an outline
+  // beta.6/beta.21: a profile tile shows its focus as a circle around the avatar (avatar-wrapper::before), not as an outline
   const aw = a.querySelector('[class*="avatar-wrapper-"]');
   const be = aw ? getComputedStyle(aw, '::before') : null;
-  const circle = be && be.borderTopStyle === 'solid' && parseFloat(be.borderTopWidth) >= 3 ? 'circle ' + be.borderTopWidth + ' ' + be.borderTopColor : null;
+  // beta.21: a solid gold disc behind the avatar (::before filled)
+  const circle = be && be.backgroundColor === 'rgb(245, 180, 60)' ? 'circle disc ' + be.backgroundColor
+    : be && be.borderTopStyle === 'solid' && parseFloat(be.borderTopWidth) >= 3 ? 'circle ' + be.borderTopWidth + ' ' + be.borderTopColor : null;
   return { outline: circle || (cs.outlineStyle + ' ' + cs.outlineWidth), dpad: document.documentElement.classList.contains('etv-dpad') };
 });
 async function fresh(tiles) {

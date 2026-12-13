@@ -42,7 +42,7 @@ await s.check('P2', `(${ENGINE}) picker on screen: the top bar (logo, avatar) is
   eq(await vis(), 'visible', 'bar after');
 });
 
-await s.check('P3', `(${ENGINE}) a poster left "hovered" or "selected" has no ring in D-pad mode; the focused one has the gold ring`, async () => {
+await s.check('P3', `(${ENGINE}) a poster left "hovered" or "selected" has no ring in D-pad mode; the focused one has the gold glow`, async () => {
   const f = await page.evaluate(() => {
     const items = document.querySelectorAll('[class*="meta-item-container-"]');
     items[0].querySelector('a').focus();
@@ -52,7 +52,8 @@ await s.check('P3', `(${ENGINE}) a poster left "hovered" or "selected" has no ri
     items[3].classList.remove('hovered'); items[4].classList.remove('selected');
     return r;
   });
-  assert(f.focused.indexOf(GOLD) >= 0, 'focused ' + f.focused);
+  // beta.21: a gold glow (blurred), not a hard ring
+  assert(/245, 180, 60/.test(f.focused) && !/ 0px 0px 0px [1-9]/.test(' ' + f.focused), 'focused glow ' + f.focused);
   eq(f.hovered, 'none', 'hovered');
   eq(f.selected, 'none', 'selected');
 });
@@ -105,7 +106,7 @@ await s.check('P5', `(${ENGINE}) a poster menu opened with the pointer closes wi
 });
 
 // beta.11: no full-screen button; the player's "more" button and its menu are hidden; sliders show a ring on the handle.
-await s.check('P6', `(${ENGINE}) no full-screen button; player "more" button hidden; a focused slider has no box and a gold ring on its handle`, async () => {
+await s.check('P6', `(${ENGINE}) no full-screen button; player "more" button hidden; a focused slider has no box and a gold-filled handle`, async () => {
   const f = await page.evaluate(() => {
     const fsBtn = Array.from(document.querySelectorAll('.horizontal-nav-bar-container-Y_zvK .buttons-container-Oc5z1 > .button-container-xT9_L:not(.menu-button-container-DtW4v)'));
     const fsShown = fsBtn.filter((b) => getComputedStyle(b).display !== 'none').length;
@@ -117,7 +118,7 @@ await s.check('P6', `(${ENGINE}) no full-screen button; player "more" button hid
     return { focused, fsBtns: fsBtn.length, fsShown, moreShown: getComputedStyle(btns[1]).display, otherShown: getComputedStyle(btns[0]).display, menuShown: getComputedStyle(host.querySelector('.options-menu-container-qlzLt')).display };
   });
   await sleep(300);
-  Object.assign(f, await page.evaluate(() => { const host = document.getElementById('test-player'); const sl = host.querySelector('.slider-container-nJz5F'); return { outline: getComputedStyle(sl).outlineStyle, thumb: getComputedStyle(host.querySelector('.thumb-PiTF5')).boxShadow }; }));
+  Object.assign(f, await page.evaluate(() => { const host = document.getElementById('test-player'); const sl = host.querySelector('.slider-container-nJz5F'); return { outline: getComputedStyle(sl).outlineStyle, thumb: getComputedStyle(host.querySelector('.thumb-PiTF5')).boxShadow, thumbBg: getComputedStyle(host.querySelector('.thumb-PiTF5')).backgroundColor, slBg: getComputedStyle(sl).backgroundColor }; }));
   await page.evaluate(() => document.querySelector('#test-player .control-bar-button-FQUsj').focus());
   await sleep(300);
   Object.assign(f, await page.evaluate(() => { const b = document.querySelector('#test-player .control-bar-button-FQUsj'); const r = { btnBg: getComputedStyle(b).backgroundColor, btnRadius: getComputedStyle(b).borderRadius }; document.getElementById('test-player').remove(); return r; }));
@@ -125,7 +126,8 @@ await s.check('P6', `(${ENGINE}) no full-screen button; player "more" button hid
   eq(f.moreShown, 'none', 'more button'); assert(f.otherShown !== 'none', 'other player buttons stay');
   eq(f.menuShown, 'none', 'options menu');
   eq(f.outline, 'none', 'slider box');
-  assert(f.thumb.indexOf(GOLD) >= 0, 'handle ring ' + f.thumb + ' focused=' + f.focused);
+  // beta.21: the handle is filled gold with a glow; the bar itself is not filled
+  assert(f.thumbBg === GOLD && /245, 180, 60/.test(f.thumb) && !/ 0px 0px 0px [1-9]/.test(' ' + f.thumb) && f.slBg === 'rgba(0, 0, 0, 0)', 'handle fill ' + JSON.stringify(f) + ' focused=' + f.focused);
   eq(f.btnBg, GOLD, 'focused player button'); assert(f.btnRadius === '50%', 'round ' + f.btnRadius);
 });
 

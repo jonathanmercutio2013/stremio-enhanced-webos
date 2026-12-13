@@ -63,8 +63,9 @@ await s.check('C2', `(${ENGINE}) Show (OK on it) reveals them, Hide hides them a
   eq(JSON.stringify(f.vis), JSON.stringify([true, true, true, true, true]), 'all visible');
   assert(/^(Hide|Ocultar)$/.test(f.btn), 'button ' + f.btn);
   await sleep(300);
-  const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { outline: cs.outlineStyle, shadow: cs.boxShadow }; });
-  assert(ring.outline === 'none' && /255, 255, 255/.test(ring.shadow), 'button focus is a ring, not a box ' + JSON.stringify(ring));
+  const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return { outline: cs.outlineStyle, shadow: cs.boxShadow, bg: cs.backgroundColor }; });
+  // beta.21: filled gold, no line (no outline, no hard-edged ring)
+  assert(ring.outline === 'none' && ring.bg === 'rgb(245, 180, 60)' && !/255, 255, 255/.test(ring.shadow) && !/0px 0px 0px [1-9]/.test(ring.shadow), 'button focus is a gold fill, no line ' + JSON.stringify(ring));
   await page.evaluate(() => { const t = document.querySelector('[class*="toast"],[class*="warning-container"]'); if (t) t.style.display = 'none'; });
   await shot(page, `beta15-codec-${ENGINE}`);
   await page.keyboard.press('Enter'); await sleep(500);

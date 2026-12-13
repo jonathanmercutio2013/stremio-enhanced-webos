@@ -23,14 +23,25 @@ export const SETTINGS_STYLE_ID = 'enhanced-settings-style';
 export const TV_CSS = `
 html, body { background: #000; }
 
-/* ---- focus ring: 4px gold outline (the profile ring's colour, used for every focus indicator), 2px offset, only in D-pad mode ---- */
+/* ---- focus: beta.21, no gold lines anywhere. The focused control is FILLED solid gold (#f5b43c) with dark text and a soft
+   glow, like See more and the side menu; only in D-pad mode. Reading boxes ([data-etv-scroll], code, images) get a light
+   gold tint instead of a solid fill. ---- */
 html.etv-dpad :focus:not(body):not(html) {
-  outline: 4px solid #f5b43c !important;
-  outline-offset: 2px !important;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
-  /* the ring must be there on the first frame: no transition on outline / shadow / transform of the focused element */
+  outline: none !important;
+  background-color: #f5b43c !important;
+  background-image: none !important;
+  box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.55) !important;
+  opacity: 1 !important;
+  /* lit on the first frame: no transition on the focused element */
   transition: none !important;
 }
+html.etv-dpad :focus:not(body):not(html):not([class*="meta-item"]):not([class*="slider-container"]):not([data-etv-scroll]):not(.etv-image-holder):not([class*="profile-"]):not([class*="nav-tab-button"]):not([class*="search-input"]), html.etv-dpad :focus:not(body):not(html):not([class*="meta-item"]):not([class*="slider-container"]):not([data-etv-scroll]):not(.etv-image-holder):not([class*="profile-"]):not([class*="nav-tab-button"]):not([class*="search-input"]) *:not(img):not(video) { color: #1a1408 !important; }
+/* the ones above that keep their own look: posters glow, the seek bar lights its thumb, profiles light a disc behind the avatar */
+html.etv-dpad .meta-item-container-Tj0Ib :focus, html.etv-dpad .slider-container-nJz5F:focus, html.etv-dpad .user-profiles-container-llpXq .profile-CVQEQ:focus { background-color: transparent !important; box-shadow: none !important; }
+html.etv-dpad [data-etv-scroll]:focus, html.etv-dpad .etv-image-holder:focus {
+  background-color: rgba(245, 180, 60, 0.16) !important; color: inherit !important; box-shadow: 0 0 1.4rem rgba(245, 180, 60, 0.3) !important;
+}
+html.etv-dpad [data-etv-scroll]:focus *, html.etv-dpad .etv-image-holder:focus * { color: inherit !important; }
 html.etv-dpad .marketplace-item-card:focus-within,
 html.etv-dpad .addon-container-lC5KN:focus-within,
 html.etv-dpad .etv-card:focus-within {
@@ -41,7 +52,7 @@ html.etv-dpad .etv-card:focus-within {
 html.etv-dpad .etv-input:focus { outline-offset: 0 !important; }
 html.etv-pointer :focus { outline: none !important; box-shadow: none; }
 /* Intro terms/privacy links sit at the clip edge of overflow:hidden parents (Chromium 79 cut the ring off): draw it inside */
-html.etv-dpad [class*="intro-container"] a[href]:focus { outline-offset: -4px !important; background: rgba(245, 180, 60, 0.4) !important; box-shadow: inset 0 0 0 3px #f5b43c !important; border-radius: 4px; }
+html.etv-dpad [class*="intro-container"] a[href]:focus { border-radius: 4px; box-shadow: none !important; }
 
 /* ---- sandbox (SPEC 9.3): YouTube trailer iframes are display-only (their links cannot be clicked, D-pad never enters them) ---- */
 html.etv-tv iframe[src*="youtube"], html.etv-tv iframe[src*="youtu.be"] { pointer-events: none !important; }
@@ -57,9 +68,12 @@ html:not(.etv-pointer) .nav-tab-button-container-dYhs0:focus .icon-TzPrK { opaci
 html:not(.etv-pointer) .nav-tab-button-container-dYhs0:focus .label-BCz2f { opacity: 1 !important; color: #f5b43c !important; font-weight: 700; transform: translateY(0.45rem); }
 html.etv-tv .nav-tab-button-container-dYhs0.selected .icon-TzPrK, html.etv-tv .nav-tab-button-container-dYhs0.selected .label-BCz2f { color: #f5b43c; }
 html.etv-dpad .meta-item-container-Tj0Ib .meta-item-link-veMqr:focus, html.etv-dpad .meta-item-container-Tj0Ib :focus { outline: none !important; box-shadow: none !important; }
-html.etv-tv .meta-item-container-Tj0Ib:focus-within .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.active .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.hovered .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.selected .poster-container-qkw48 { box-shadow: 0 0 0 0.25rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.45) !important; }
+html.etv-tv .meta-item-container-Tj0Ib:focus-within .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.active .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.hovered .poster-container-qkw48, html.etv-tv .meta-item-container-Tj0Ib.selected .poster-container-qkw48 { box-shadow: 0 0 1.6rem 0.6rem rgba(245, 180, 60, 0.85) !important; }
 html.etv-dpad .search-bar-container-asfq1 :focus { outline: none !important; box-shadow: none !important; }
-html.etv-tv .search-bar-container-asfq1:focus-within { box-shadow: inset 0 0 0 0.18rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.3); background-image: linear-gradient(90deg, rgba(245, 180, 60, 0.16), rgba(255, 255, 255, 0.06)); }
+html.etv-tv .search-bar-container-asfq1:focus-within { box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.55) !important; background-color: #f5b43c !important; background-image: none !important; }
+html.etv-tv .search-bar-container-asfq1:focus-within, html.etv-tv .search-bar-container-asfq1:focus-within * { color: #1a1408 !important; }
+html.etv-tv .search-bar-container-asfq1:focus-within ::-webkit-input-placeholder { color: rgba(26, 20, 8, 0.7) !important; }
+html.etv-tv .search-bar-container-asfq1 :focus { background-color: transparent !important; box-shadow: none !important; }
 
 /* beta.8: switched-on toggles use the same gold (the theme's green action colour is not used for them on the TV). */
 html.etv-tv .toggle-container-lZfHP.checked .toggle-toOWM { background-color: #f5b43c !important; }
@@ -106,7 +120,7 @@ html.etv-tv .control-bar-container-xsWA7 .control-bar-buttons-menu-container-M6L
 html.etv-tv .options-menu-container-qlzLt { display: none !important; }
 /* beta.11: sliders (seek bar, volume): no box around the bar; the handle (current time) gets the gold ring and grows. */
 html.etv-dpad .slider-container-nJz5F:focus { outline: none !important; box-shadow: none !important; }
-html.etv-tv .slider-container-nJz5F:focus .thumb-PiTF5 { opacity: 1 !important; visibility: visible !important; background-color: #fff !important; box-shadow: 0 0 0 0.3rem #f5b43c, 0 0 1.3rem 0.3rem rgba(245, 180, 60, 0.55) !important; transform: translateX(-50%) scale(1.45) !important; }
+html.etv-tv .slider-container-nJz5F:focus .thumb-PiTF5 { opacity: 1 !important; visibility: visible !important; background-color: #f5b43c !important; box-shadow: 0 0 1.3rem 0.35rem rgba(245, 180, 60, 0.6) !important; transform: translateX(-50%) scale(1.45) !important; }
 html.etv-tv .slider-container-nJz5F:focus .track-after-pUXC0 { background-color: #f5b43c; }
 /* beta.11: player buttons: a gold circle instead of a box. */
 html.etv-dpad .control-bar-container-xsWA7 .control-bar-button-FQUsj:focus { outline: none !important; box-shadow: none !important; }
@@ -125,7 +139,9 @@ html.etv-tv .streams-SXFDX a.stream-gtKed { position: relative; padding: 1rem 3.
 html.etv-tv .streams-SXFDX a.stream-gtKed .name-U5NNK { font-size: 1.45rem !important; font-weight: 700; line-height: 1.3; max-height: none !important; }
 html.etv-tv .streams-SXFDX a.stream-gtKed .description-sgfNX { font-size: 1.2rem !important; line-height: 1.5; max-height: none !important; opacity: 0.95; }
 html.etv-dpad .streams-SXFDX a.stream-gtKed:focus { outline: none !important; }
-html.etv-tv .streams-SXFDX a.stream-gtKed:focus, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover { box-shadow: inset 0 0 0 0.2rem #f5b43c, 0 0 1.2rem rgba(245, 180, 60, 0.3) !important; background-color: rgba(245, 180, 60, 0.1) !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed:focus, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover { box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.5) !important; background-color: #f5b43c !important; background-image: none !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed:focus *, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover * { color: #1a1408 !important; opacity: 1 !important; }
+html.etv-tv .streams-SXFDX a.stream-gtKed:focus::after, html.etv-pointer .streams-SXFDX a.stream-gtKed:hover::after { color: #1a1408; box-shadow: none; background-color: rgba(26, 20, 8, 0.14); }
 html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]::after { content: 'i'; position: absolute; top: 0.9rem; right: 0.9rem; width: 1.7rem; height: 1.7rem; line-height: 1.7rem; text-align: center; border-radius: 50%; font: italic 700 1.1rem Georgia, serif; color: #f5b43c; box-shadow: 0 0 0 0.12rem rgba(245, 180, 60, 0.7); }
 html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]:focus::after { background-color: #f5b43c; color: #1a1408; }
 #etv-stream-info { display: none; position: fixed; z-index: 50; width: 30rem; max-width: 40vw; padding: 1.2rem 1.4rem 1.3rem; border-radius: 1.2rem; background-color: rgba(18, 17, 26, 0.96); border: 1px solid rgba(255, 255, 255, 0.1); border-top: 0.25rem solid #f5b43c; box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.6); color: #fff; pointer-events: none; }
@@ -139,6 +155,9 @@ html.etv-tv .streams-SXFDX a.stream-gtKed[href*="#/player"]:focus::after { backg
    IMDb rating and genre pills are information, not buttons (no focus, no pointer). */
 html.etv-tv .hero-xD2Bo .description-hxlWz { -webkit-line-clamp: 6 !important; max-width: 56rem !important; font-size: 1.7rem !important; line-height: 1.55 !important; color: rgba(255, 255, 255, 0.86) !important; margin-top: 1.6rem !important; }
 html.etv-tv .hero-xD2Bo .more-bY6bx { display: none !important; }
+/* beta.21: the detail column (logo, episode still, facts, description, buttons) never shows a scrollbar; ficha.ts trims the
+   description (6 lines down to 3) until the column fits, so the buttons are not cut at the bottom */
+html.etv-tv .hero-ZcW1c::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr { font-size: 1.55rem !important; line-height: 2rem !important; --imdb-height: 2.6rem; --imdb-size: 4.2rem; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr .fact-d6mEo, html.etv-tv .hero-xD2Bo .facts-BdLyr .rating-WUaV1 { font-size: 1.55rem !important; }
 html.etv-tv .hero-xD2Bo .links-r016z .label-OYVH9 { font-size: 1.05rem !important; line-height: 1.5rem !important; }
@@ -167,7 +186,7 @@ html.etv-tv .streams-SXFDX [data-etv-hide] { display: none !important; }
 #etv-codec-note { margin: 1rem 0.4rem 1.2rem; padding: 1rem 1.1rem; border-radius: 1rem; background-color: rgba(255, 255, 255, 0.06); display: flex; align-items: center; gap: 1rem; }
 #etv-codec-note .etv-codec-text { flex: 1; font-size: 1.15rem; line-height: 1.45; opacity: 0.9; }
 #etv-codec-note .etv-codec-btn { flex: none; font: inherit; font-size: 1.15rem; font-weight: 700; color: #1a1408; background-color: rgba(245, 180, 60, 0.85); border: 0; border-radius: 2rem; padding: 0.5rem 1.2rem; cursor: pointer; }
-html:not(.etv-pointer) #etv-codec-note .etv-codec-btn:focus, #etv-codec-note .etv-codec-btn:hover { background-color: #f5b43c; outline: none !important; box-shadow: 0 0 0 0.2rem #fff, 0 0 1.2rem rgba(245, 180, 60, 0.6) !important; }
+html:not(.etv-pointer) #etv-codec-note .etv-codec-btn:focus, #etv-codec-note .etv-codec-btn:hover { background-color: #f5b43c; outline: none !important; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.6) !important; }
 
 /* ---- beta.16: no Addons section on the TV. Installing addons is left to the web or desktop app (same account). The
    side-menu entry and the "Install addons" button of the source list are hidden; the route itself still works. */
@@ -200,7 +219,8 @@ html.etv-tv .hero-xD2Bo .description-hxlWz { cursor: pointer; }
 #etv-ficha .etv-ficha-h-top { flex: none; margin-top: 1.8rem; }
 #etv-ficha .etv-ficha-desc { flex: 0 1 auto; min-height: 3.4rem; overflow-y: auto; padding: 0.5rem 1.2rem 0.5rem 0.9rem; margin-left: -0.9rem; font-size: 1.5rem; line-height: 1.6; color: rgba(255, 255, 255, 0.9); border-radius: 0.9rem; outline: none; }
 #etv-ficha .etv-ficha-desc p { margin: 0; }
-#etv-ficha .etv-ficha-desc:focus { outline: none !important; box-shadow: 0 0 0 0.2rem rgba(245, 180, 60, 0.9), 0 0 1.4rem rgba(245, 180, 60, 0.25) !important; }
+#etv-ficha .etv-ficha-desc:focus { outline: none !important; background-color: rgba(245, 180, 60, 0.16) !important; color: rgba(255, 255, 255, 0.95) !important; box-shadow: 0 0 1.4rem rgba(245, 180, 60, 0.3) !important; }
+#etv-ficha .etv-ficha-desc:focus * { color: inherit !important; }
 #etv-ficha .etv-ficha-desc::-webkit-scrollbar { width: 0.55rem; }
 #etv-ficha .etv-ficha-desc::-webkit-scrollbar-track { background-color: rgba(255, 255, 255, 0.06); border-radius: 0.55rem; }
 #etv-ficha .etv-ficha-desc::-webkit-scrollbar-thumb { background-color: var(--accent-background-color, #7b5bf5); border-radius: 0.55rem; }
@@ -369,8 +389,8 @@ html.etv-tv .code-modal-j_wR5 .pin-code-cHc1y .input-HMpas { outline: none !impo
    Chromium 79 draws outlines as rectangles. Stremio sets overflow:hidden on every element, so the tile and the avatar wrapper
    get overflow:visible or the ring is clipped to a square. Hover shows it in pointer (Magic Remote) mode. */
 .user-profiles-container-llpXq .profile-CVQEQ { width: 19rem; padding: 1.5rem 1rem; opacity: 0.8; overflow: visible; outline: none !important; box-shadow: none !important; }
-.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz { margin-bottom: 1.8rem; overflow: visible; transition: transform 0.15s ease-out; }
-.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz::before { content: ""; position: absolute; top: -0.7rem; left: -0.7rem; right: -0.7rem; bottom: -0.7rem; border-radius: 50%; border: 0.15rem solid rgba(255, 255, 255, 0.22); pointer-events: none; }
+.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz { margin-bottom: 1.8rem; overflow: visible; isolation: isolate; transition: transform 0.15s ease-out; }
+.user-profiles-container-llpXq .profile-CVQEQ .avatar-wrapper-RF9tz::before { content: ""; z-index: -1; position: absolute; top: -0.7rem; left: -0.7rem; right: -0.7rem; bottom: -0.7rem; border-radius: 50%; border: 0.15rem solid rgba(255, 255, 255, 0.22); pointer-events: none; }
 .user-profiles-container-llpXq .profile-CVQEQ .avatar-o1eb2 { width: 14rem; height: 14rem; border-radius: 50%; border: 0; overflow: hidden; font-size: 5rem; }
 .user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .header-RQ7al { font-size: 1.8rem; font-weight: 600; }
 .user-profiles-container-llpXq .profile-CVQEQ .content-aNTYg .label-xRSMw { display: none; }
@@ -380,7 +400,7 @@ html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw
 html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avatar-wrapper-RF9tz,
 html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz { transform: scale(1.06); }
 html:not(.etv-pointer) .user-profiles-container-llpXq .profile-CVQEQ:focus .avatar-wrapper-RF9tz::before,
-html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz::before { border: 0.35rem solid #f5b43c; box-shadow: 0 0 1.6rem rgba(245, 180, 60, 0.5); }
+html.etv-pointer .user-profiles-container-llpXq .profile-CVQEQ:not(.locked-bfLPw):hover .avatar-wrapper-RF9tz::before { border: 0; background-color: #f5b43c; box-shadow: 0 0 1.6rem rgba(245, 180, 60, 0.55); }
 /* beta.7, minimal: only "Who's watching?", the profiles and the remote hint. Stremio's title text is hidden and the
    question (data-etv-title, set by profiles.ts) is shown instead; the Log out button and the ADMIN label are hidden (Log out
    stays in Settings and in the profile menu). */

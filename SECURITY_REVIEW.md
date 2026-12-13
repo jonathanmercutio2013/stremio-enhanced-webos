@@ -694,6 +694,12 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.21 review
+
+CSS focus styles, plus a layout fit in `ficha.ts` (reads element sizes, sets the description's line clamp). There are no new data, network requests, storage or permissions.
+
+Result: PASS.
+
 ## beta.20 review
 
 CSS only: focus opacity and glow. There are no new data, network requests or permissions.

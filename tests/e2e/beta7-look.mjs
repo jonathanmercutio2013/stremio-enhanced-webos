@@ -121,7 +121,7 @@ await s.check('N4', `(${ENGINE}) side menu: the focused entry has no outline; it
   await shot(page, `beta7-menu-${ENGINE}`);
 });
 
-await s.check('N5', `(${ENGINE}) posters: the focused item has no outline around poster + title; the poster gets the gold ring`, async () => {
+await s.check('N5', `(${ENGINE}) posters: the focused item has no outline around poster + title; the poster gets the gold glow`, async () => {
   await page.evaluate(() => document.querySelectorAll('[class*="meta-item-container-"] a')[1].focus());
   await sleep(page, 300);
   const f = await page.evaluate(() => {
@@ -131,26 +131,28 @@ await s.check('N5', `(${ENGINE}) posters: the focused item has no outline around
   });
   eq(f.outline, 'none');
   eq(f.shadow, 'none');
-  assert(f.ring.indexOf(GOLD) >= 0, 'poster ring ' + f.ring);
+  // beta.21: a gold glow, not a hard ring
+  assert(/245, 180, 60/.test(f.ring) && !/ 0px 0px 0px [1-9]/.test(' ' + f.ring), 'poster glow ' + f.ring);
   assert(f.otherRing.indexOf(GOLD) < 0, 'unfocused poster has a ring: ' + f.otherRing);
   await shot(page, `beta7-poster-${ENGINE}`);
 });
 
-await s.check('N6', `(${ENGINE}) search bar: on focus a gold border and a warm fill, no outline`, async () => {
+await s.check('N6', `(${ENGINE}) search bar: on focus a solid gold fill, no border, no outline`, async () => {
   await page.evaluate(() => document.querySelector('.search-bar-container-asfq1 [class*="search-input-"]').focus());
   await sleep(page, 300);
   const f = await page.evaluate(() => {
     const bar = document.querySelector('.search-bar-container-asfq1'); const a = document.activeElement;
-    return { inside: bar.contains(a), outline: getComputedStyle(a).outlineStyle, shadow: getComputedStyle(bar).boxShadow, bg: getComputedStyle(bar).backgroundImage };
+    return { inside: bar.contains(a), outline: getComputedStyle(a).outlineStyle, shadow: getComputedStyle(bar).boxShadow, bg: getComputedStyle(bar).backgroundImage, bgc: getComputedStyle(bar).backgroundColor };
   });
   eq(f.inside, true);
   eq(f.outline, 'none');
-  assert(f.shadow.indexOf(GOLD + ' 0px 0px 0px') >= 0 && /inset/.test(f.shadow), 'border ' + f.shadow);
-  assert(/linear-gradient/.test(f.bg), 'fill ' + f.bg);
+  // beta.21: filled solid gold, no border line
+  assert(!/inset/.test(f.shadow) && f.shadow.indexOf(GOLD + ' 0px 0px 0px') < 0, 'no border ' + f.shadow);
+  eq(f.bgc, GOLD, 'gold fill');
   await shot(page, `beta7-search-${ENGINE}`);
 });
 
-await s.check('N7', `(${ENGINE}) every focus indicator is gold: the global D-pad ring on a details-page button is gold, never the old teal`, async () => {
+await s.check('N7', `(${ENGINE}) every focus indicator is gold: the global D-pad fill on a details-page button is gold, never the old teal`, async () => {
   await page.evaluate(() => document.querySelectorAll('[class*="meta-item-container-"] a')[1].focus());
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => /#\/detail\//.test(location.hash), null, { timeout: 20000 });
@@ -161,9 +163,10 @@ await s.check('N7', `(${ENGINE}) every focus indicator is gold: the global D-pad
     b.focus();
     const cs = getComputedStyle(b);
     const teal = Array.from(document.styleSheets).some((ss) => { try { return Array.from(ss.cssRules).some((r) => /2ec4b6|46, 196, 182/i.test(r.cssText)); } catch (e) { return false; } });
-    return { outline: cs.outlineStyle + ' ' + cs.outlineColor, teal };
+    return { outline: cs.outlineStyle, bg: cs.backgroundColor, teal };
   });
-  assert(f.outline.indexOf('solid ' + GOLD) === 0, 'ring ' + f.outline);
+  // beta.21: filled gold, no outline
+  assert(f.outline === 'none' && f.bg === GOLD, 'fill ' + JSON.stringify(f));
   eq(f.teal, false, 'a stylesheet still has the old teal');
   const tog = await page.evaluate(() => { const d = document.createElement('div'); d.className = 'toggle-container-lZfHP checked'; d.innerHTML = '<div class="toggle-toOWM"></div>'; document.body.appendChild(d); const c = getComputedStyle(d.firstChild).backgroundColor; d.remove(); return c; });
   eq(tog, GOLD, 'a switched-on toggle is gold');

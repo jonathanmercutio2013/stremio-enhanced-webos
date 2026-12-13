@@ -1226,6 +1226,14 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.21 (1.3.17-beta.21): filled focus, no gold lines; episode column fits
+
+- **`focus-audit`, stricter** (shared check in `tests/lib/fillaudit.mjs`, Chromium 79 and 108): every visible selectable item on Board, Discover, Library, Calendar, Settings, Search and the movie page must be fully opaque, **filled** solid gold, with dark text on the fill, and draw **no gold line** (outline, border, inset or hard-edged ring) on itself, its children, its ::before/::after or a focus-within ancestor. Posters pass with a gold glow, reading boxes with a gold tint. Light text on gold and dark text on a dark background are findings. A negative control (a forced gold outline, forced white text) is caught.
+- **New suite `beta21-fill`:** P1, the player bar, the seek bar and the "Up next" popup (Watch now, Dismiss) with the same check; H1, an episode page with a tall still and a long description fits the column with no scrollbar, the description drops to 3–5 lines, the buttons stay on screen, See more stays, and with more room the lines come back.
+- **Older suites updated to the new look:** `beta15-codec` C2, `beta9-poster` P3/P6, `beta7-look` N5–N7, `beta6-picker` PK2–PK4, `beta3-profiles` PF1a and `nav` (its focus check) asserted the old gold ring; they now assert the fill, the glow or the gold disc, and no line. `nav` AC-N4 counted exactly 36 marketplace cards; the live community registry now has 37, so it checks at least 36 and compares the cleared search with the total.
+- **Result:** full chain in `tests/artifacts/chain21.out`, the updated suites re-run in `tests/artifacts/rerun21.out` and alone: every suite passes on both engines (beta3-profiles keeps its 1 known BLOCKED). Two one-off timing misses (player AC-N5b, PIN focus at 312 ms against 300 ms) passed on the re-run.
+- **On the TV (webOS 6):** a real series episode page fits (description cut to 5 lines, buttons on screen, no scrollbar); a focused source is filled gold, dark text, no outline.
+
 ## beta.20 (1.3.16-beta.20): same intense focus everywhere
 
 New suite `focus-audit` (Chromium 79 and 108):

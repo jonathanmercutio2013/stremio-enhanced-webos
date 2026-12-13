@@ -22,7 +22,9 @@ const tileFacts = (pg, i) => pg.evaluate((i) => {
   const r = av.getBoundingClientRect();
   const be = getComputedStyle(aw, '::before');
   const ts = getComputedStyle(t);
-  return { w: Math.round(r.width), h: Math.round(r.height), radius: getComputedStyle(av).borderTopLeftRadius, ringW: parseFloat(be.borderTopWidth), ringColor: be.borderTopColor,
+  return { w: Math.round(r.width), h: Math.round(r.height), radius: getComputedStyle(av).borderTopLeftRadius, // beta.21: the focused/hovered tile shows a solid gold disc behind the avatar (::before filled, it sticks out by -top px);
+    // unfocused tiles keep the thin neutral border ring
+    ringW: be.backgroundColor === 'rgb(245, 180, 60)' ? -parseFloat(be.top) : parseFloat(be.borderTopWidth), ringColor: be.backgroundColor === 'rgb(245, 180, 60)' ? be.backgroundColor : be.borderTopColor,
     ringContent: be.content, clip: getComputedStyle(aw).overflow + '/' + ts.overflow, outline: ts.outlineStyle, opacity: parseFloat(ts.opacity), rem: parseFloat(getComputedStyle(document.documentElement).fontSize) };
 }, i);
 async function fresh(tiles) {
@@ -42,7 +44,7 @@ await s.check('PK1', `(${ENGINE}) avatars are big circles: 14rem wide and tall (
   eq(f.radius, '50%');
   return `${f.w}x${f.h} px (rem ${f.rem})`;
 });
-await s.check('PK2', `(${ENGINE}) D-pad: the focused tile gets the gold ring around its avatar (::before, >= 4 px), no rectangular outline; others keep a thin neutral ring`, async () => {
+await s.check('PK2', `(${ENGINE}) D-pad: the focused tile gets the solid gold disc behind its avatar (::before, sticks out >= 4 px), no rectangular outline; others keep a thin neutral ring`, async () => {
   await fresh([{ selected: true, label: true }, {}, {}]);
   await dpadMode();
   eq(await tileIndexFocused(page), 0, 'focused tile');

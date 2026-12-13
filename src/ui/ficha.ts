@@ -184,6 +184,21 @@ function syncMore(): void {
   anchor.insertAdjacentElement('afterend', btn);
 }
 
+// ---- beta.21: the detail column must fit without scrolling (an episode adds its still above the title): the description
+// keeps at most 6 lines and loses lines, down to 3, until the column's content fits; See more still opens the full text.
+let fitKey = '';
+function fitHero(): void {
+  const d = document.querySelector<HTMLElement>('.hero-xD2Bo .description-hxlWz');
+  const col = d && d.closest('.hero-ZcW1c') as HTMLElement | null;
+  if (!d || !col) { fitKey = ''; return; }
+  const key = location.hash + '|' + innerHeight + '|' + (d.textContent || '').length + '|' + col.childElementCount + '|' + (col.querySelector('.hero-xD2Bo') as HTMLElement).childElementCount;
+  if (key === fitKey && col.scrollHeight <= col.clientHeight + 1) return;
+  fitKey = key;
+  d.style.removeProperty('-webkit-line-clamp');
+  for (let lines = 5; lines >= 3 && col.scrollHeight > col.clientHeight + 1; lines--) d.style.setProperty('-webkit-line-clamp', String(lines), 'important');
+  if (col.scrollTop && col.scrollHeight <= col.clientHeight + 1) col.scrollTop = 0;
+}
+
 // ---- age rating: out of the genre pills, shown as a badge next to the facts (detail page and side panel)
 const AGE_SPOTS: Array<[string, string, string]> = [
   ['.hero-xD2Bo', '.pill-dDgpt', '.facts-BdLyr'],
@@ -222,9 +237,14 @@ export function installFicha(): void {
   let t: number | null = null;
   new MutationObserver(() => {
     if (t !== null) return;
-    t = window.setTimeout(() => { t = null; syncMore(); syncAge(); }, 200);
+    t = window.setTimeout(() => { t = null; syncMore(); syncAge(); fitHero(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('resize', () => syncMore());
+  window.addEventListener('resize', () => { syncMore(); fitKey = ''; fitHero(); });
+  // the logo and the episode still load after the text: refit when an image in the column finishes
+  document.addEventListener('load', (e) => {
+    const el = e.target as Element | null;
+    if (el && el.tagName === 'IMG' && el.closest && el.closest('.hero-ZcW1c')) { fitKey = ''; fitHero(); }
+  }, true);
   // a click on the (cut) description opens the card too
   document.addEventListener('click', (e) => {
     const d = (e.target as Element | null) && (e.target as Element).closest ? (e.target as Element).closest('.hero-xD2Bo .description-hxlWz') : null;
