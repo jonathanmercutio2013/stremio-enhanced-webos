@@ -106,6 +106,9 @@ function apply(): void {
   body.appendChild(note);
 }
 
+/** The TV facts the source filter found (year from the webOS SDK, Full HD or UHD panel); null = unknown. */
+export function tvFacts(): { year: number | null; uhd: boolean | null } { return { year, uhd }; }
+
 export function installCodecFilter(): void {
   const override = Number(localStorage.getItem('enhancedtv.codecYear') || '') || null; // tests / manual
   const uhdOverride = localStorage.getItem('enhancedtv.codecUhd'); // tests / manual: 'true' | 'false'

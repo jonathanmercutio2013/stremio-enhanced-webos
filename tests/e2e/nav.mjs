@@ -183,6 +183,8 @@ async function gotoEnhPage(id) { await page.evaluate((id) => { location.hash = '
 async function openEnhancedPage(id, waitMs = 1200) {
   const sel = `a[data-enhanced-item="${id}"]`;
   if (!(await page.evaluate(() => location.hash.startsWith('#/settings')))) { await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('[data-enhanced-nav]', { timeout: 15000 }); }
+  // the Enhanced nav group is (re)injected after Settings renders: wait for it even when the route was already Settings
+  await page.waitForSelector('[data-enhanced-nav] a', { timeout: 15000 });
   await page.evaluate(() => document.querySelector('[data-enhanced-nav] a').focus());
   const r = await dpadTo(page, sel, { max: 20 });
   assert(r, 'D-pad cannot reach nav item ' + id);
@@ -284,7 +286,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
 await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
-  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.17/.test(diag), 'diag: ' + diag);
+  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.18/.test(diag), 'diag: ' + diag);
   assert(!/authKey|auth|token|password|email|@/.test(diag.replace(/Enhanced 1\.3\.0/, '')), 'diagnostics contain account-like data: ' + diag);
   await page.evaluate(() => document.getElementById('etv-perf-toggle').focus());
   await ok(page);

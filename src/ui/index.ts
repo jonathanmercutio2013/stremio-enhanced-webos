@@ -12,6 +12,7 @@ import { installPlayer } from './player';
 import { installStreamInfo } from './streaminfo';
 import { installTrailer } from './trailer';
 import { installCodecFilter } from './codecfilter';
+import { installTvPick } from './tvpick';
 import { installFicha } from './ficha';
 import { installSettings } from './settings';
 import { applyUserTheme } from './theme';
@@ -84,6 +85,7 @@ export async function start(core: EnhancedCore): Promise<void> {
   timed('install-stream-info', () => installStreamInfo());
   timed('install-trailer', () => installTrailer());
   timed('install-codec-filter', () => installCodecFilter());
+  timed('install-tv-pick', () => installTvPick());
   timed('install-ficha', () => installFicha());
   installDeepLinks();
 

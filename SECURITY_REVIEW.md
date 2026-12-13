@@ -694,6 +694,15 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.22 review
+
+- **Codec scan:** `tvpick.ts` asks the TV's media pipeline which codecs it decodes (`MediaSource.isTypeSupported`). This is local, with no network request.
+- **Data read and kept:** it reads the text each addon already shows for a source. The only thing stored is the selector choice (`enhancedtv.streamsPick`, `ETV_TV` or `ALL`).
+- **Stremio patch P14:** it only filters and sorts the sources already in the core state, and calls the Enhanced function inside try/catch. Sources that open a web page are never recommended.
+- **Unchanged:** permissions, addons and accounts.
+
+Result: PASS.
+
 ## beta.21 review
 
 CSS focus styles, plus a layout fit in `ficha.ts` (reads element sizes, sets the description's line clamp). There are no new data, network requests, storage or permissions.

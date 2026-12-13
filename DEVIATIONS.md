@@ -159,3 +159,13 @@
 - **B3-BUG-1:** the perf guards in `src/perf.ts` now use the `__ETV_PERF__` define directly (`if (!__ETV_PERF__) return`), so esbuild drops the bodies. The release `enhanced-tv.js` no longer contains `etv.perf.flags`, `resume:refresh`, `profiles-shown` or the other perf marks. What remains is `flag()` compiled to a constant `false` and the `transpileCache` branch in `src/ui/transpile.ts` (Frontend file) behind it: inert, cannot be switched on.
 - **B3-BUG-2:** in this build `window.core` is the transport itself (`window.core.transport` is undefined). The runner digest and the perf `resume:refresh` wrapper use `window.core.transport || window.core`.
 - **B3-BUG-3:** the runner's profile matcher compares the tile's name element (`[class*="header-"]`), not the whole tile text, so a labelled (admin) profile matches. The name stays in Node memory and is never printed.
+
+### Release 1.3.18-beta.22 (stremio-web patch P14)
+
+- **P14 `p14-streams-tv-pick.patch` (`src/routes/Details/Streams/Streams.tsx`).**
+  - **The new choice:** the source list's addon selector gets a "TV recommended" choice (value `ETV_TV`) after "All".
+  - **When it appears:** whenever the Enhanced layer provides `window.EnhancedTV.tvRecommend` and at least one source scores above 0, even with one addon. Before, the selector needed two addons.
+  - **Order:** sources from every addon are sorted by that score (stable, so the addon order breaks ties) and shown in runs labelled with their addon. Section keys now include the run index.
+  - **Memory:** the choice is kept in `localStorage['enhancedtv.streamsPick']`. When a title has no recommended source, "All" is shown.
+  - **Unchanged:** the core, the addons and their results.
+- The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.

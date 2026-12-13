@@ -1226,6 +1226,18 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.22 (1.3.18-beta.22): "TV recommended" source choice from the TV's codec scan
+
+- **Scan on the real TV (webOS 6, `MediaSource.isTypeSupported` / `canPlayType`):**
+  - **Decoded:** HEVC, AV1, VP9, H.264, Dolby Vision (dvhe.05, dvh1.08), E-AC-3, AC-3, AAC, Opus and FLAC.
+  - **Not decoded:** TrueHD (mlpa), DTS (dtsc, dtsh, dtsx) and AC-4.
+- **New suite `beta22-tvpick`** (fixture movie `fxa1` with 9 sources plus a web page; the scan is forced to the TV's report):
+  - **T1:** the selector offers the choice, even with one addon.
+  - **T2:** chosen with the D-pad, the order is DD+ Atmos 4K, DD+ Atmos 1080p, DD+ 5.1, DD 5.1, AAC 5.1, stereo and then no audio named. TrueHD Atmos, DTS-HD and the web page are left out, and the scan note is shown.
+  - **T3:** the choice is remembered, and a title without recommended sources shows All.
+  - **T4:** scoring rules: E-AC-3 JOC counts as Atmos; TrueHD-only is left out while TrueHD + AC3 stays (below); a WEB Atmos source ranks above a REMUX Atmos source.
+- **Result:** see `tests/artifacts/chain22.out`.
+
 ## beta.21 (1.3.17-beta.21): filled focus, no gold lines; episode column fits
 
 - **`focus-audit`, stricter** (shared check in `tests/lib/fillaudit.mjs`, Chromium 79 and 108): every visible selectable item on Board, Discover, Library, Calendar, Settings, Search and the movie page must be fully opaque, **filled** solid gold, with dark text on the fill, and draw **no gold line** (outline, border, inset or hard-edged ring) on itself, its children, its ::before/::after or a focus-within ancestor. Posters pass with a gold glow, reading boxes with a gold tint. Light text on gold and dark text on a dark background are findings. A negative control (a forced gold outline, forced white text) is caught.

@@ -6,6 +6,19 @@ import { ensureWebm, serveMedia } from './media.mjs';
 export const FX_MOVIE = 'fx1';
 export const FX_SERIES = 'fxs1';
 
+// beta.22 fixture sources: [name, title]; the expected "TV recommended" order (LG 2021, UHD) is in tests/e2e/beta22-tvpick.mjs
+export const AUDIO_STREAMS = [
+  ['A Stereo', '1080p WEB-DL AAC 2.0'],
+  ['B DTS only', '2160p BluRay DTS-HD MA 7.1'],
+  ['C DD 5.1', '1080p WEB-DL DD 5.1'],
+  ['D TrueHD Atmos', '2160p BluRay TrueHD Atmos 7.1'],
+  ['E DDP Atmos 4K', '2160p WEB-DL DDP5.1 Atmos'],
+  ['F DDP 5.1', '1080p WEB-DL DD+ 5.1'],
+  ['G No audio info', '1080p WEB-DL'],
+  ['H DDP Atmos 1080', '1080p WEB-DL E-AC3 Atmos'],
+  ['I AAC 5.1', '720p WEB AAC 5.1'],
+];
+
 export async function startFixture() {
   const webm = await ensureWebm();
   const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:06.000\nHello subtitle one\n\n00:00:07.000 --> 00:00:12.000\nSecond cue here\n';
@@ -47,6 +60,8 @@ export async function startFixture() {
       }
       return send({ meta: { id, type: 'movie', name: id === FX_MOVIE ? 'Fixture Movie One' : 'Fixture Movie Two', poster, description: 'Movie fixture', releaseInfo: '2020' } });
     }
+    // beta.22: a movie (fxa1) whose sources name different audio, for the "TV recommended" choice
+    if (/^\/stream\/movie\/fxa1/.test(u)) return send({ streams: AUDIO_STREAMS.map(([name, title]) => ({ name, title, url: media.url('test.webm') })).concat([{ name: 'Fixture Web', title: 'DD+ Atmos 7.1 web page', externalUrl: 'https://example.com/page' }]) });
     if (/^\/stream\//.test(u)) return send({ streams: /fx2/.test(u) ? [{ name: 'Fixture Torrent', title: 'Needs the streaming server', infoHash: '0123456789abcdef0123456789abcdef01234567', fileIdx: 0 }, { name: 'Fixture Broken', title: 'Unplayable url', url: 'http://127.0.0.1:9/broken.webm' }] : streams() });
     if (/^\/subtitles\//.test(u)) return send({ subtitles: [{ id: 'fxsub1', url: media.url('sub1.vtt'), lang: 'eng' }, { id: 'fxsub2', url: media.url('sub2.vtt'), lang: 'spa' }] });
     res.writeHead(404, h); res.end('{}');

@@ -1,0 +1,111 @@
+--- a/src/routes/Details/Streams/Streams.tsx
++++ b/src/routes/Details/Streams/Streams.tsx
+@@ -46,8 +46,8 @@
+     return (
+         <React.Fragment>
+             {
+-                groups.map(({ addon, name, streams }) => (
+-                    <section key={addon.transportUrl} className={styles['group']} aria-label={name}>
++                groups.map(({ addon, name, streams }, groupIndex) => (
++                    <section key={addon.transportUrl + ':' + groupIndex} className={styles['group']} aria-label={name}>
+                         {
+                             showAddonName ?
+                                 <p className={styles['group-label']}>{name}</p>
+@@ -77,6 +77,17 @@
+ };
+ 
+ const ALL_ADDONS_KEY = 'ALL';
++// P14 (Enhanced TV): "TV recommended" choice, scored by the Enhanced layer (window.EnhancedTV.tvRecommend, src/ui/tvpick.ts).
++const TV_PICK_KEY = 'ETV_TV';
++const TV_PICK_STORE = 'enhancedtv.streamsPick';
++const tvPick = (): { score: (stream: any) => number, label: string } | null => {
++    const enhanced = (window as any).EnhancedTV;
++    if (!enhanced || typeof enhanced.tvRecommend !== 'function' || typeof enhanced.tvRecommendLabel !== 'function') return null;
++    return { score: enhanced.tvRecommend, label: String(enhanced.tvRecommendLabel()) };
++};
++const readTvPickChoice = () => {
++    try { return localStorage.getItem(TV_PICK_STORE) === TV_PICK_KEY ? TV_PICK_KEY : ALL_ADDONS_KEY; } catch (e) { return ALL_ADDONS_KEY; }
++};
+ 
+ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
+     const { t } = useTranslation();
+@@ -85,8 +96,31 @@
+     const goBack = useGoBack();
+     const { openVideos } = useEpisodeNavigation();
+     const { groups, loadingCount, total } = useStreamsByAddon(streams);
+-    const [selectedAddon, setSelectedAddon] = useState(ALL_ADDONS_KEY);
+-    const effectiveSelectedAddon = groups.some(({ addon }) => addon.transportUrl === selectedAddon) ? selectedAddon : ALL_ADDONS_KEY;
++    const [selectedAddon, setSelectedAddonState] = useState(readTvPickChoice);
++    const pick = tvPick();
++    const tvGroups = useMemo(() => {
++        if (pick === null) return [];
++        const rows: { addon: any, name: string, stream: any, score: number, order: number }[] = [];
++        groups.forEach(({ addon, name, streams }) => streams.forEach((stream) => {
++            let score = 0;
++            try { score = Number(pick.score(stream)) || 0; } catch (e) { score = 0; }
++            if (score > 0) rows.push({ addon, name, stream, score, order: rows.length });
++        }));
++        rows.sort((x, y) => (y.score - x.score) || (x.order - y.order));
++        const runs: typeof groups = [];
++        rows.forEach(({ addon, name, stream }) => {
++            const last = runs[runs.length - 1];
++            if (last && last.addon.transportUrl === addon.transportUrl) last.streams.push(stream);
++            else runs.push({ addon, name, streams: [stream] });
++        });
++        return runs;
++    }, [groups, pick !== null]);
++    const tvCount = tvGroups.reduce((n, { streams }) => n + streams.length, 0);
++    const setSelectedAddon = useCallback((value: string) => {
++        setSelectedAddonState(value);
++        try { localStorage.setItem(TV_PICK_STORE, value === TV_PICK_KEY ? TV_PICK_KEY : ALL_ADDONS_KEY); } catch (e) { /* private mode */ }
++    }, []);
++    const effectiveSelectedAddon = selectedAddon === TV_PICK_KEY && tvCount > 0 ? TV_PICK_KEY : groups.some(({ addon }) => addon.transportUrl === selectedAddon) ? selectedAddon : ALL_ADDONS_KEY;
+ 
+     const showInstallAddons = !profile || profile.auth === null || (profile.auth?.user?.isNewUser === true && !video?.upcoming);
+ 
+@@ -101,20 +135,24 @@
+     const options = useMemo(() => {
+         return [
+             { value: ALL_ADDONS_KEY, label: t('ALL_ADDONS'), count: total },
++            ...(pick !== null && tvCount > 0 ? [{ value: TV_PICK_KEY, label: pick.label, count: tvCount }] : []),
+             ...groups.map(({ addon, name, streams }) => ({
+                 value: addon.transportUrl,
+                 label: name,
+                 count: streams.length,
+             })),
+         ];
+-    }, [groups, total, t]);
++    }, [groups, total, t, tvCount, pick !== null]);
+ 
+     const visibleGroups = useMemo(() => {
+         return effectiveSelectedAddon === ALL_ADDONS_KEY ?
+             groups
+             :
+-            groups.filter(({ addon }) => addon.transportUrl === effectiveSelectedAddon);
+-    }, [groups, effectiveSelectedAddon]);
++            effectiveSelectedAddon === TV_PICK_KEY ?
++                tvGroups
++                :
++                groups.filter(({ addon }) => addon.transportUrl === effectiveSelectedAddon);
++    }, [groups, tvGroups, effectiveSelectedAddon]);
+ 
+     const groupsRef = useRef<HTMLDivElement>(null);
+     const hasLastUsed = visibleGroups.some(({ streams }) => streams.some((stream) => stream.lastUsed === true));
+@@ -163,7 +201,7 @@
+                     null
+             }
+             {
+-                groups.length > 1 ?
++                groups.length > 1 || (pick !== null && tvCount > 0) ?
+                     isTouch ?
+                         <SegmentedControl
+                             className={styles['addons']}
+@@ -218,7 +256,7 @@
+                             <div ref={groupsRef} className={styles['groups']}>
+                                 <ReadyStreams
+                                     groups={visibleGroups}
+-                                    showAddonName={effectiveSelectedAddon === ALL_ADDONS_KEY}
++                                    showAddonName={effectiveSelectedAddon === ALL_ADDONS_KEY || effectiveSelectedAddon === TV_PICK_KEY}
+                                     playerType={profile.settings.playerType}
+                                     downloadsEnabled={profile.features.downloads}
+                                     video={video}
