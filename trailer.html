@@ -26,23 +26,31 @@
   function q(level) { try { if (player && player.setPlaybackQuality) player.setPlaybackQuality(level); } catch (e) { /* deprecated */ } }
   function quality() { try { return player.getPlaybackQuality(); } catch (e) { return ''; } }
   function levels() { try { return player.getAvailableQualityLevels(); } catch (e) { return []; } }
-  window.onYouTubeIframeAPIReady = function () {
+  var noq = /[?&]noq=1/.test(location.search); // test switch: never ask for a quality
+  function make(startAt) {
+    var vars = { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 };
+    if (!noq) vars.vq = 'hd1080';
+    if (startAt > 0) vars.start = Math.floor(startAt);
     player = new YT.Player('p', {
-      videoId: id, width: '100%', height: '100%',
-      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1, vq: 'hd1080' },
+      videoId: id, width: '100%', height: '100%', playerVars: vars,
       events: {
-        onReady: function (e) { q('hd1080'); e.target.playVideo(); post({ event: 'ready', duration: e.target.getDuration() }); },
+        onReady: function (e) { if (!noq) q('hd1080'); e.target.playVideo(); post({ event: 'ready', duration: e.target.getDuration() }); },
         onPlaybackQualityChange: function (e) { post({ event: 'quality', quality: e.data }); },
-        onStateChange: function (e) { if (e.data === 1) q('hd1080'); post({ event: 'state', state: e.data, time: player.getCurrentTime(), quality: quality() }); },
+        onStateChange: function (e) { if (e.data === 1 && !noq) q('hd1080'); post({ event: 'state', state: e.data, time: player.getCurrentTime(), quality: quality() }); },
         onError: function (e) {
           // Code 5 (HTML5 player error) was seen on webOS 6 in the middle of a trailer. If the trailer already played,
-          // reload it at the same second (at most 3 times) instead of giving up.
-          if (e.data === 5 && lastT > 0 && retries < 3) { retries++; post({ event: 'recover', code: e.data, at: Math.round(lastT), n: retries });
-            try { player.loadVideoById({ videoId: id, startSeconds: Math.max(0, lastT - 1) }); return; } catch (x) { /* fall through */ } }
+          // build a new player that starts at the same second (at most 3 times) instead of giving up.
+          if (e.data === 5 && lastT > 0 && retries < 3) {
+            retries++; post({ event: 'recover', code: e.data, at: Math.round(lastT), n: retries });
+            try { player.destroy(); } catch (x) { /* already gone */ }
+            var box = document.getElementById('p'); if (!box) { box = document.createElement('div'); box.id = 'p'; document.body.appendChild(box); }
+            make(Math.max(0, lastT - 1)); return;
+          }
           post({ event: 'error', code: e.data }); }
       }
     });
-  };
+  }
+  window.onYouTubeIframeAPIReady = function () { make(0); };
   window.addEventListener('message', function (e) {
     if (e.source !== parent || !player || !e.data || typeof e.data.etvCmd !== 'string') return;
     var c = e.data.etvCmd;
