@@ -1226,6 +1226,19 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.23 (1.3.19-beta.23): update notice for the desktop release; upstream 1.3.1 reviewed
+
+- **Upstream Stremio Enhanced v1.3.1 (2026-12-13)** has 26 commits, all reviewed.
+  - **Desktop-only (N/A):** Discord status, PotPlayer/VLC/MPV external players and progress sync, the tray, mpv interpolation / aspect ratio / subtitle size, window, fullscreen, DPI, macOS, Linux, Flatpak, and the dual-GPU fix.
+  - **Keyboard focus on theme and plugin buttons:** already covered by the TV D-pad layer.
+  - **Security fix (mpv command / property allowlist for plugins):** the TV plugin shim was already an allowlist (pause, time-pos, volume, mute, speed; seek, cycle pause, stop).
+  - **Possible later (only if needed on the TV):** the subtitle mojibake repair and gamepad support.
+- **New suite `beta23-update`** (release check stubbed to 9.9.9):
+  - **U1:** the startup notice says it is the desktop version and that the TV app updates through Homebrew Channel. It has three choices, with "Not now" focused.
+  - **U2:** "Don't show for this version" (D-pad) stores `enhancedtv.updateSkip`; after a reload the startup notice stays away, and Check For Updates still shows it.
+  - **U3:** a Spanish profile gets Spanish text.
+- **Result:** see `tests/artifacts/chain23.out`.
+
 ## beta.22 (1.3.18-beta.22): "TV recommended" source choice from the TV's codec scan
 
 - **Scan on the real TV (webOS 6, `MediaSource.isTypeSupported` / `canPlayType`):**

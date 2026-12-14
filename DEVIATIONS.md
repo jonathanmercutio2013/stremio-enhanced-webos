@@ -169,3 +169,12 @@
   - **Memory:** the choice is kept in `localStorage['enhancedtv.streamsPick']`. When a title has no recommended source, "All" is shown.
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
+
+### Release 1.3.19-beta.23 (update notice)
+
+- **Upstream base for the update check:** `BASE_VERSION` and `version.enhanced` are 1.3.1, the last upstream release reviewed for the TV. Its changes are desktop-only; see TEST_REPORT.
+- **The update notice differs from upstream:**
+  - It says the release is the desktop version and that the TV app updates through Homebrew Channel.
+  - It follows the app language (Spanish or English).
+  - It adds "Don't show for this version" (`localStorage['enhancedtv.updateSkip']`), which silences only the startup check; Check For Updates always shows the notice.
+  - "Not now" is focused first.

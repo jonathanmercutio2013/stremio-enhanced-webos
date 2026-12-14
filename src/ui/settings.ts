@@ -52,7 +52,7 @@ const DISABLED_ABOUT: DisabledRow[] = [
   { id: 'F08', label: 'server.js update check', reason: 'There is no local server.js. Stremio Settings already shows the LAN server version.' },
   { id: 'F11', label: 'Chromium switches (PNA, connection limit, QUIC, DNS)', reason: 'WAM accepts no command-line switches. LAN streaming-server requests are verified on the TV (checklist T9).' },
   { id: 'F14', label: 'Window size and position memory', reason: 'The app is always 1920x1080 fullscreen.' },
-  { id: 'F23', label: 'Download and run update installer', reason: 'A web app cannot install an IPK. Updating means rebuilding and running ares-install from a PC.' },
+  { id: 'F23', label: 'Download and run update installer', reason: 'A web app cannot install an IPK. Updates come through Homebrew Channel (or ares-install from a PC).' },
   { id: 'M17', label: 'Plugin API: shell.setShaderPreset', reason: 'No shaders on webOS (P04). It resolves false.' },
   { id: 'M19', label: 'Plugin API: shell.requestThumbnail', reason: 'No thumbnails on webOS (P06). It resolves null.' },
   { id: 'M20', label: 'Plugin API: downloads (15 functions)', reason: 'No user filesystem, folder picker, disk-space API or local library server for web apps. All 15 functions exist and reject with "Downloads are not available on webOS".' },

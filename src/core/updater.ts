@@ -1,4 +1,6 @@
-// Updater (F22): compares the upstream Enhanced release against the base version 1.3.0 (SPEC 1.4, 2.1).
+// Updater (F22): compares the upstream Enhanced release against the last upstream version reviewed for the TV (SPEC 1.4, 2.1).
+// 1.3.1 (2026-12-13) reviewed for beta.23: desktop-only changes (Discord, external players, tray, mpv, windows, Flatpak);
+// its mpv command allowlist is already how the TV plugin shim works (pause/time-pos/volume/mute/speed only).
 import { EnhancedError } from './types';
 import type { Net, Updater } from './types';
 import { isNewerVersion } from './meta';
@@ -6,7 +8,7 @@ import { createLogger } from './log';
 
 const log = createLogger('Updater');
 
-export const BASE_VERSION = '1.3.0';
+export const BASE_VERSION = '1.3.1';
 // CORS-enabled equivalent of the desktop URL (github.com/.../raw/main/version 301-redirects without ACAO)
 export const VERSION_CHECK_URL =
   'https://raw.githubusercontent.com/REVENGE977/stremio-enhanced-community/main/version';

@@ -694,6 +694,14 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.23 review
+
+- **Upstream 1.3.1 security fix** (an allowlist of mpv commands and properties a plugin may use): the TV app was already safe. Its plugin player shim only accepts pause, time-pos, volume, mute and speed, and seek, cycle pause and stop; everything else is a logged no-op.
+- **Update notice:** it now stores one value, `enhancedtv.updateSkip`, the version number the user chose not to see again.
+- **Unchanged:** same requests as before (the upstream version file, and the release notes only when there is an update); permissions, addons and accounts.
+
+Result: PASS.
+
 ## beta.22 review
 
 - **Codec scan:** `tvpick.ts` asks the TV's media pipeline which codecs it decodes (`MediaSource.isTypeSupported`). This is local, with no network request.
