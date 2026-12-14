@@ -325,9 +325,76 @@ function onKeyDownLate(e: KeyboardEvent): void {
   }
 }
 
+// ---- beta.24: Back to a list (Board, Discover, Search, Library) puts the focus on the poster you left from ------------
+// While a list route is on screen, the focused item (not the nav bar) is remembered per route (hash, so each search keeps
+// its own) as its link, the title of its row and its position among the links with that address (a title can sit in
+// two rows). Coming back to that route from a title page or the player, the focus goes back to it as soon as Stremio has
+// drawn it (up to 4 s), unless the user has already pressed a key or focused something else in the content.
+type FocusMark = { href: string; row: string; nth: number };
+const focusMarks = new Map<string, FocusMark>();
+const LIST_ROUTE = /^#?\/?(\?.*)?$|^#\/(discover|search|library)(\/|\?|$)/;
+const FROM_TITLE = /^#\/(detail|player)\//;
+const NAV_BAR = '[class*="vertical-nav-bar"], [class*="horizontal-nav-bar"], nav';
+const routeKey = (): string => location.hash || '#/';
+function rowTitle(el: Element): string {
+  const row = el.closest('[class*="board-row"], [class*="search-row"], [class*="meta-row"]');
+  const t = row && row.querySelector('[class*="header"] [class*="title"], [class*="title-container"], [class*="title"]');
+  return t ? (t.textContent || '').trim() : '';
+}
+function linksTo(href: string): HTMLAnchorElement[] {
+  const root = routeRoot() || document;
+  return Array.from(root.querySelectorAll<HTMLAnchorElement>('a[href]')).filter((x) => x.getAttribute('href') === href && !x.closest(NAV_BAR));
+}
+function markFocus(t: HTMLElement): void {
+  if (!LIST_ROUTE.test(location.hash) || t.closest(NAV_BAR)) return;
+  const a = t.closest<HTMLAnchorElement>('a[href]');
+  const href = a && a.getAttribute('href');
+  if (!a || !href || href === '#' || !(routeRoot() || document).contains(a)) return;
+  focusMarks.set(routeKey(), { href, row: rowTitle(a), nth: Math.max(0, linksTo(href).indexOf(a)) });
+}
+function findMark(m: FocusMark): HTMLElement | null {
+  const same = linksTo(m.href).filter(isVisible);
+  return (m.row ? same.find((x) => rowTitle(x) === m.row) : undefined) || same[m.nth] || same[0] || null;
+}
+let restoreRun = 0;
+// While a restore is waiting for the poster, settleFocus must not put the focus on the nav bar first: that showed the
+// Home item filled gold for a moment before the poster got the focus (seen on the TV).
+let restorePending = false;
+function restoreFocusMark(oldHash: string): void {
+  const m = focusMarks.get(routeKey());
+  const run = ++restoreRun;
+  restorePending = false;
+  if (!m || !FROM_TITLE.test(oldHash)) return;
+  restorePending = true;
+  const key = routeKey();
+  let pressed = false;
+  const onKey = (): void => { pressed = true; };
+  window.addEventListener('keydown', onKey, true);
+  const stop = (): void => {
+    window.removeEventListener('keydown', onKey, true);
+    if (run !== restoreRun) return;
+    restorePending = false;
+    settleFocus(); // gave up or done: make sure something useful has the focus
+  };
+  const t0 = Date.now();
+  const tick = (): void => {
+    if (run !== restoreRun || pressed || routeKey() !== key || modalOpen()) { stop(); return; }
+    const el = findMark(m);
+    const a = activeEl() as HTMLElement | null;
+    if (el && isNavigable(el)) {
+      // only over "nothing useful" or the nav bar item settleFocus put there; never over the user's own choice
+      if (a !== el && (!a || a === document.body || !isNavigable(a) || !!a.closest(NAV_BAR))) el.focus();
+      stop(); return;
+    }
+    if (Date.now() - t0 > 4000) { stop(); return; }
+    setTimeout(tick, 100);
+  };
+  setTimeout(tick, 60);
+}
+
 /** If nothing useful is focused, focus the first focusable of the route (Board: its first nav item). Stremio's invisible file input does not count. */
 export function settleFocus(): void {
-  if (modalOpen() || (window as any).__ETV_UNSUPPORTED__ || inPlayer()) return;
+  if (restorePending || modalOpen() || (window as any).__ETV_UNSUPPORTED__ || inPlayer()) return;
   const a = activeEl() as HTMLElement | null;
   if (!a || a === document.body || !isNavigable(a)) focusFirstInRoute();
 }
@@ -336,6 +403,7 @@ export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
     if (t && t !== document.body && !inPlayer() && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) lastMainFocus = t;
+    if (t && t !== document.body && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) markFocus(t);
   }, true);
   installPlayerNav();
   window.addEventListener('keydown', onKeyDown, true);
@@ -366,8 +434,14 @@ export function installKeys(): void {
   }, true);
 
   // After a route change: if nothing useful is focused, focus the first focusable of the route.
+  // The previous route is tracked here: Stremio's own links and its on-screen Back button change the route through
+  // pushState/replaceState, and the hashchange event our page patch (S05) sends for those has no oldURL.
+  let prevHash = routeKey();
   window.addEventListener('hashchange', () => {
     [120, 450, 1000].forEach((ms) => setTimeout(settleFocus, ms));
+    const old = prevHash;
+    prevHash = routeKey();
+    if (old !== prevHash) restoreFocusMark(old); // the same route twice (S05 plus the browser's own event): keep the first
   });
   // Boot, the profile picker and the PIN screen: profiles.ts (one observer, 90 s cap, never pulls focus back).
   // PIN fields: on-screen 0-9 pad instead of the webOS keyboard (pinpad.ts). Before installProfiles so the PIN screen focuses the pad.

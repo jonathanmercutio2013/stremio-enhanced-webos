@@ -1226,6 +1226,26 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.24 (1.3.20-beta.24): focus comes back to the poster after Back; new icon
+
+- **Bug (seen on the TV):** after opening a title from Home or Search and pressing Back, the focus went to the Home item of the menu, so the user had to walk back down to the row.
+- **Seen on the TV after the first beta.24 build, and fixed:**
+  - Stremio's on-screen Back button (and its links) change the route with pushState; the hashchange our page patch S05 sends for those has no `oldURL`, so the restore did not know it came from a title page. `keys.ts` now tracks the previous route itself.
+  - On the way back, `settleFocus` put the focus on the Home item of the menu for a moment (it showed filled gold) before the poster got it. While a restore is waiting, `settleFocus` now does nothing; when the restore ends or gives up, it runs once.
+  - In Spanish the Home item read "Panel": new JSON patch P15 (`stremio-translations/es-ES.json`, `Board` = `Inicio`).
+- **Fix (`keys.ts`):** on Home, Discover, Library and Search, the app remembers the last focused item (its link, its row title and its position in the row). When the route comes back from a title or the player, it focuses the same link in the same row, then the same position, then the first link. It gives up after 4 s, on any key press, on a route change or when a dialog is open, and it only moves the focus if it is on nothing or on the menu.
+- **New suite `beta24-focusback`** (Chromium 79 and 108):
+  - **F1:** Home, row 1, item 2, Enter, Back: the same poster in the same row is focused.
+  - **F2:** the same from Search results.
+  - **F3:** going to Home from the menu keeps the focus on the menu (nothing is restored).
+  - **F4:** the same as F1 with the on-screen Back button of the title page.
+  - **F1, F2, F4** also assert that no menu item gets the focus while the list route is back (Stremio's own short focus of the search box on the Search route is not a menu item and is not counted).
+  - **Static `P15`:** the bundle names the Board route "Inicio" in Spanish, and "Panel" is gone.
+  - **Negative control:** with the restore turned off, F1 and F2 fail (the focus lands on the Home menu item) and F3 still passes.
+- **New icon:** `tools/make-icons.py` draws the new artwork; the static build suite checks the sizes (80 and 130) and `iconColor` `#1d2027`. The loading screen uses the 130 px icon for its 128 px image.
+- **Result:** final build in `tests/artifacts/chain24c.out`: every suite passes on both engines. Two known timing misses on Chromium 79 (PIN focus 316 ms against 300 ms; player AC-N5b Green key) passed on the re-run (appended there). Earlier runs on the first beta.24 build: `chain24.out` and `chain24b.out`.
+- **On the TV (webOS 6):** the menu reads "Inicio"; a poster in row 2 opened and closed with the on-screen Back button, and one in another row with the remote's Back key: both times the focus came back to the same poster, and no menu item got the focus on the way back. The loading screen shows the new icon.
+
 ## beta.23 (1.3.19-beta.23): update notice for the desktop release; upstream 1.3.1 reviewed
 
 - **Upstream Stremio Enhanced v1.3.1 (2026-12-13)** has 26 commits, all reviewed.

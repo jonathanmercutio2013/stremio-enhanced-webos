@@ -60,7 +60,7 @@
 
   var gate = el('div', 'etv-gate', BASE);
   var img = el('img', null, 'width:128px;height:128px;margin-bottom:28px;');
-  img.setAttribute('src', 'icon.png');
+  img.setAttribute('src', 'largeIcon.png'); // 130px source for the 128px splash (crisp)
   img.setAttribute('alt', '');
   img.onerror = function () { img.style.display = 'none'; };
   gate.appendChild(img);

@@ -1,0 +1,7 @@
+{
+  "description": "P15: in Spanish, Stremio names the Board (home) route 'Panel'. On the TV it is the home screen, so it reads 'Inicio' (asked by the user). Only the es-ES text changes; the build asserts exactly one match.",
+  "file": "node_modules/stremio-translations/es-ES.json",
+  "search": "\t\"Board\": \"Panel\",",
+  "replace": "\t\"Board\": \"Inicio\",",
+  "expectMatches": 1
+}

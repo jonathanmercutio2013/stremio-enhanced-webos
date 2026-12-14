@@ -25,7 +25,7 @@ await s.check('AC-B1', 'npm run build produced the IPK (existing artifact inspec
 
 await s.check('AC-B2a', 'IPK contains appinfo.json with the SPEC 3.7 fields', () => {
   const got = JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8'));
-  const want = { id: APP_ID, version: '1.3.19', vendor: 'Unofficial community build', type: 'web', main: 'index.html', title: 'Stremio Enhanced TV (unofficial)', icon: 'icon.png', largeIcon: 'largeIcon.png', iconColor: '#14202e', resolution: '1920x1080', disableBackHistoryAPI: true, handlesRelaunch: true, transparent: false };
+  const want = { id: APP_ID, version: '1.3.20', vendor: 'Unofficial community build', type: 'web', main: 'index.html', title: 'Stremio Enhanced TV (unofficial)', icon: 'icon.png', largeIcon: 'largeIcon.png', iconColor: '#1d2027', resolution: '1920x1080', disableBackHistoryAPI: true, handlesRelaunch: true, transparent: false };
   eq(got, want);
   return 'appinfo.json equals SPEC 3.7';
 });
@@ -191,6 +191,12 @@ await s.check('SEC-5', 'no Sentry DSN literal in the stremio-web bundle', () => 
   const real = main.match(/https:\/\/[0-9a-f]{20,}@[^"'\s]*sentry[^"'\s]*/g) || [];
   assert(!real.length, 'sentry DSN literal in main.js: ' + real[0]);
   return 'no sentry DSN literal';
+});
+await s.check('P15', 'Spanish: the Board route is named "Inicio", not "Panel" (P15 in the bundle)', () => {
+  const main = fs.readFileSync(path.join(app, 'stremio-web-6.1.3/scripts/main.js'), 'utf8');
+  assert(/Board:"Inicio"|"Board":"Inicio"/.test(main), 'es-ES Board label is not Inicio');
+  assert(!/Board:"Panel"|"Board":"Panel"/.test(main), 'es-ES Board label Panel still in main.js');
+  return 'Board: Inicio';
 });
 await s.check('AC-B-chk', 'run tools/check-build.mjs (backend self-check); output recorded', () => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/check-build.mjs')], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });

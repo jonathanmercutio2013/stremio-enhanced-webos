@@ -170,6 +170,12 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.20-beta.24 (focus restore, icon)
+
+- **Back to a list page restores the focus** to the poster the user opened (Home, Discover, Library, Search). Stremio's own web app leaves the focus to the browser; on the TV it fell on the menu.
+- **Spanish label:** Stremio names the Board route "Panel"; on the TV it reads "Inicio" (JSON patch P15).
+- **New icon** (original artwork, graphite glass with a gold-to-coral "E"); the loading screen uses the 130 px icon.
+
 ### Release 1.3.19-beta.23 (update notice)
 
 - **Upstream base for the update check:** `BASE_VERSION` and `version.enhanced` are 1.3.1, the last upstream release reviewed for the TV. Its changes are desktop-only; see TEST_REPORT.

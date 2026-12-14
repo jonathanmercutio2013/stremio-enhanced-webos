@@ -6,7 +6,12 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.19-beta.23).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.20-beta.24).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+
+> **beta.24:**
+> - **El foco vuelve donde estabas:** al abrir una película o serie desde Inicio, Búsqueda, Descubrir o Biblioteca y pulsar Atrás, el foco regresa al mismo póster en la misma fila, en vez de saltar al ícono de Inicio del menú. Funciona con el botón Atrás del control y con el botón "<" de la pantalla, y el menú ya no parpadea en dorado al volver. No mueve el foco si ya empezaste a moverte con el control.
+> - **"Panel" ahora se llama "Inicio"** (el botón de la casa del menú).
+> - **Ícono nuevo:** una "E" original de tres barras inclinadas (dorado, ámbar, coral) sobre un cuadro de vidrio grafito. La pantalla de carga usa ahora el ícono grande, así se ve nítido.
 
 > **beta.23:**
 > - **Aviso de actualización más claro:** el aviso de una versión nueva de Stremio Enhanced ahora dice que es la versión para PC (sus instaladores no sirven en el TV), que lo que aplique al TV llega en una versión de esta app por Homebrew Channel, y trae "No mostrar para esta versión". Sigue el idioma de la app.
@@ -145,7 +150,7 @@ Necesitas un **TV LG con webOS 6.0 o superior** (modelos de 2021 en adelante) y 
      ```sh
      ares-setup-device -a lgtv -i "username=prisoner" -i "host=IP_DEL_TV" -i "port=9922"
      ares-novacom --device lgtv --getkey          # pide la passphrase
-     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.19_all.ipk
+     ares-install --device lgtv io.unofficial.stremioenhancedtv_1.3.20_all.ipk
      ```
    - **Windows, desde un clon de este repo:** después de `npm install`, ejecuta `instalar-en-tv.cmd`. Pide la IP y la passphrase, instala la app y la abre.
    - **[Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel)** (después de configurarlo no necesitas el PC, e instala las actualizaciones): en Homebrew Channel abre **Settings**, en *Repositories* elige **Add repository** y escribe
@@ -164,7 +169,7 @@ Para salir, presiona Atrás en la pantalla de inicio y elige **Leave**, o usa el
 
 ## Problemas conocidos
 
-- En la lista de apps del TV la versión aparece como `1.3.19` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.3-beta.7`, y una línea *Startup* con los tiempos de arranque.
+- En la lista de apps del TV la versión aparece como `1.3.20` (webOS exige una versión numérica). Settings → Enhanced → TV → Diagnostics muestra la versión exacta, `1.3.3-beta.7`, y una línea *Startup* con los tiempos de arranque.
 - Un arranque en frío en webOS 6 sigue tardando unos 20 segundos. La mayor parte (~14,5 s) es el TV preparando el motor de Stremio, cosa que hace en cada arranque en frío: webOS 6 no guarda WebAssembly ya compilado. Salir con *Leave* o Home lo evita en la siguiente apertura.
 - Algunas pantallas necesitan un servidor de streaming o un mensaje especial del servidor (enlaces de descarga, algunos avisos) y no se pudieron probar de punta a punta.
 - El aviso de actualizaciones solo avisa que salió una versión nueva de Enhanced. La app no se actualiza sola: instala el nuevo IPK de este repo.

@@ -694,6 +694,15 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.24 review
+
+- **Focus restore (`keys.ts`):** keeps, in memory only, the last focused link, row title and position per list page. Nothing is stored, and there are no network requests.
+- **Icon:** new PNG artwork drawn by `tools/make-icons.py`; the loading screen loads the bundled `largeIcon.png`.
+- **Stremio patch P15:** changes one Spanish text in the bundled translations (`Board`: "Inicio").
+- **Unchanged:** permissions, addons and accounts.
+
+Result: PASS.
+
 ## beta.23 review
 
 - **Upstream 1.3.1 security fix** (an allowlist of mpv commands and properties a plugin may use): the TV app was already safe. Its plugin player shim only accepts pause, time-pos, volume, mute and speed, and seek, cycle pause and stop; everything else is a logged no-op.
