@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trailer</title>
+<!-- Stremio Enhanced TV (unofficial): plays one YouTube trailer full screen with the official YouTube IFrame Player API,
+     inside the TV app. It takes only ?v=<11-character video id>, stores nothing, and talks to the app that framed it with
+     postMessage: events out (ready / state / error / status), commands in (play, pause, toggle, seek, status). -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p{position:fixed;left:0;top:0;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+(function () {
+  var m = /[?&]v=([A-Za-z0-9_-]{11})(?:&|$)/.exec(location.search);
+  var id = m && m[1];
+  function post(o) { try { o.etvTrailer = 1; parent.postMessage(o, '*'); } catch (e) { /* not framed */ } }
+  if (!id) { post({ event: 'error', code: 'id' }); return; }
+  var player = null;
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('p', {
+      videoId: id, width: '100%', height: '100%',
+      playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1 },
+      events: {
+        onReady: function (e) { e.target.playVideo(); post({ event: 'ready', duration: e.target.getDuration() }); },
+        onStateChange: function (e) { post({ event: 'state', state: e.data, time: player.getCurrentTime() }); },
+        onError: function (e) { post({ event: 'error', code: e.data }); }
+      }
+    });
+  };
+  window.addEventListener('message', function (e) {
+    if (e.source !== parent || !player || !e.data || typeof e.data.etvCmd !== 'string') return;
+    var c = e.data.etvCmd;
+    if (c === 'play') player.playVideo();
+    else if (c === 'pause') player.pauseVideo();
+    else if (c === 'toggle') { if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo(); }
+    else if (c === 'seek') { var by = Number(e.data.by) || 0; player.seekTo(Math.max(0, player.getCurrentTime() + by), true); }
+    else if (c === 'status') post({ event: 'status', state: player.getPlayerState(), time: player.getCurrentTime(), duration: player.getDuration() });
+  });
+  var tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+})();
+</script>
+</body>
+</html>
