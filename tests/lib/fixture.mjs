@@ -61,6 +61,8 @@ export async function startFixture() {
       return send({ meta: { id, type: 'movie', name: id === FX_MOVIE ? 'Fixture Movie One' : 'Fixture Movie Two', poster, description: 'Movie fixture', releaseInfo: '2020' } });
     }
     // beta.22: a movie (fxa1) whose sources name different audio, for the "TV recommended" choice
+    // beta.25: a movie (fxmany) with 150 sources, for the source list drawn in chunks (P16)
+    if (/^\/stream\/movie\/fxmany/.test(u)) return send({ streams: Array.from({ length: 150 }, (_, i) => ({ name: 'Fixture Many', title: 'Source ' + (i + 1), url: media.url('test.webm') })) });
     if (/^\/stream\/movie\/fxa1/.test(u)) return send({ streams: AUDIO_STREAMS.map(([name, title]) => ({ name, title, url: media.url('test.webm') })).concat([{ name: 'Fixture Web', title: 'DD+ Atmos 7.1 web page', externalUrl: 'https://example.com/page' }]) });
     if (/^\/stream\//.test(u)) return send({ streams: /fx2/.test(u) ? [{ name: 'Fixture Torrent', title: 'Needs the streaming server', infoHash: '0123456789abcdef0123456789abcdef01234567', fileIdx: 0 }, { name: 'Fixture Broken', title: 'Unplayable url', url: 'http://127.0.0.1:9/broken.webm' }] : streams() });
     if (/^\/subtitles\//.test(u)) return send({ subtitles: [{ id: 'fxsub1', url: media.url('sub1.vtt'), lang: 'eng' }, { id: 'fxsub2', url: media.url('sub2.vtt'), lang: 'spa' }] });

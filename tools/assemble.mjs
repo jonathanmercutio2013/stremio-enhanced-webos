@@ -45,6 +45,8 @@ fs.copyFileSync(earlyJs, path.join(app, 'enhanced-tv', 'early-core.js'));
   const wasmBuf = fs.readFileSync(coreWasm);
   if (sha256(wasmBuf) !== pinned) fail('core.wasm sha256 ' + sha256(wasmBuf) + ' differs from tools/core/expected-wasm.sha256 (' + pinned + ')');
   fs.writeFileSync(path.join(app, 'enhanced-tv', 'core.wasm'), wasmBuf);
+  // beta.25: rescue copy, read only if the TV refuses the XHR of core.wasm (early-core.ts). main.js has no inline copy.
+  fs.writeFileSync(path.join(app, 'enhanced-tv', 'core-wasm.js'), 'window.__etvCoreWasmB64="' + wasmBuf.toString('base64') + '";\n');
 }
 
 // Legacy CSS transforms over the FINAL main.css (css-modules hash the class names, so this cannot run inside webpack):

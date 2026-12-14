@@ -170,6 +170,16 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.21-beta.25 (performance)
+
+- **P16, core:**
+  - Upstream inlines the core WASM in main.js as base64. Here main.js has no copy: the core worker gets the Module compiled early by `early-core.js`, or the bytes of `enhanced-tv/core.wasm`.
+  - If `core.wasm` cannot be read at all, `early-core.js` loads `enhanced-tv/core-wasm.js` (the same WASM as base64, a plain script from the app folder, never loaded otherwise) and compiles it.
+  - A `core.wasm` that is readable but damaged (wrong size, random bytes) is not rescued; reinstalling fixes it.
+- **P16, sources:** upstream draws every source of a title at once. Here the first 20 are drawn at once and the rest in idle-time chunks of 40, with the last-used source always among the first drawn.
+- **Image size:** TMDB images asked at their original size are asked at `w1280` (see SECURITY_REVIEW).
+- **Streaming server reload at startup:** upstream reloads the connection 1.5 s after load. Here it is also skipped when the player is open at the moment the reload runs (after the core is ready), not only when it is scheduled.
+
 ### Release 1.3.20-beta.24 (focus restore, icon)
 
 - **Back to a list page restores the focus** to the poster the user opened (Home, Discover, Library, Search). Stremio's own web app leaves the focus to the browser; on the TV it fell on the menu.

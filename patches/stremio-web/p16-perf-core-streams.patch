@@ -1,0 +1,71 @@
+--- a/src/core/createTransport.ts
++++ b/src/core/createTransport.ts
+@@ -47,7 +47,19 @@
+                 );
+             } catch (e) { finish(null, 'compile'); }
+         });
+-        return waitEarly().then((module: any) => {
++        // P16 (beta.25): main.js no longer carries an inline copy of the WASM (6.4 MB of base64 parsed at every launch).
++        // Without the early Module, read the same app file here and let the core worker compile those bytes.
++        const readBytes = (): Promise<any> => new Promise((resolve) => {
++            try {
++                const x = new XMLHttpRequest();
++                x.open('GET', location.href.replace(/[#?].*$/, '').replace(/[^\/]*$/, '') + 'enhanced-tv/core.wasm');
++                x.responseType = 'arraybuffer';
++                x.onload = () => resolve(x.response instanceof ArrayBuffer && x.response.byteLength > 8 ? x.response : null);
++                x.onerror = () => resolve(null);
++                x.send();
++            } catch (e) { resolve(null); }
++        });
++        return waitEarly().then((module: any) => (module ? module : readBytes())).then((module: any) => {
+             const request: Promise<void> = bridge.call(['init'], [module ? Object.assign({}, args, { wasmModule: module }) : args]);
+             const ready = () => { try { info.coreReadyMs = Math.round(performance.now()); } catch (e) { /* ignore */ } };
+             request.then(ready, () => { /* the caller handles the failure */ });
+--- a/src/routes/Details/Streams/Streams.tsx
++++ b/src/routes/Details/Streams/Streams.tsx
+@@ -41,12 +41,34 @@
+     canMarkWatched: boolean,
+ };
+ 
++// P16 (Enhanced TV): render the first sources at once and the rest in idle-time chunks. A title can list 200+ sources;
++// drawing them all in one commit blocked the TV for seconds before the page's buttons appeared. The last-used source
++// is always inside the first chunk so the list can scroll to it.
++const FIRST_STREAMS = 20;
++const MORE_STREAMS = 40;
+ const ReadyStreams = ({ groups, showAddonName, playerType, downloadsEnabled, video, canMarkWatched }: ReadyStreamsProps) => {
+     const streamingServer = useStreamingServer();
++    const totalCount = groups.reduce((n, { streams }) => n + streams.length, 0);
++    let lastUsedAt = -1;
++    groups.reduce((n, { streams }) => { streams.forEach((stream, i) => { if (lastUsedAt < 0 && stream.lastUsed === true) lastUsedAt = n + i; }); return n + streams.length; }, 0);
++    const [limit, setLimit] = useState(FIRST_STREAMS);
++    useEffect(() => {
++        if (limit >= totalCount) return;
++        const w = window as any;
++        const later = typeof w.requestIdleCallback === 'function' ? (cb: () => void) => w.requestIdleCallback(cb, { timeout: 250 }) : (cb: () => void) => setTimeout(cb, 50);
++        const cancel = typeof w.cancelIdleCallback === 'function' ? (id: any) => w.cancelIdleCallback(id) : (id: any) => clearTimeout(id);
++        const id = later(() => setLimit((l) => l + MORE_STREAMS));
++        return () => cancel(id);
++    }, [limit, totalCount]);
++    const shown = Math.max(limit, lastUsedAt + 1);
++    let before = 0;
+     return (
+         <React.Fragment>
+             {
+-                groups.map(({ addon, name, streams }, groupIndex) => (
++                groups.map(({ addon, name, streams: allStreams }, groupIndex) => {
++                    const streams = allStreams.slice(0, Math.max(0, shown - before));
++                    before += allStreams.length;
++                    return streams.length === 0 ? null : (
+                     <section key={addon.transportUrl + ':' + groupIndex} className={styles['group']} aria-label={name}>
+                         {
+                             showAddonName ?
+@@ -70,7 +92,8 @@
+                             ))
+                         }
+                     </section>
+-                ))
++                    );
++                })
+             }
+         </React.Fragment>
+     );

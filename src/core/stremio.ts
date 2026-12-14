@@ -157,9 +157,17 @@ export function createStremioBridge(): StremioBridge {
     },
     reloadStreamingServer(): void {
       // upstream reloadServer(): after TIMEOUTS.SERVER_RELOAD_DELAY (1500 ms)
+      // beta.25: the route is checked again when the reload really happens (after the delay AND after the core is
+      // ready). A reload puts streamingServer.settings in 'Loading', and Stremio's player only starts its video if it is
+      // not Loading when its load effect runs: a reload landing just after a player opened left it without video
+      // (seen with the early core path on Chromium 108; the caller's check only covered the moment it was scheduled).
+      const onPlayer = (): boolean => { try { return location.hash.startsWith('#/player'); } catch { return false; } };
       setTimeout(() => {
-        this_dispatch().then(() => log.info('Stremio streaming server reload requested.'),
-          (e) => log.warn('streaming server reload failed: ' + (e as Error).message));
+        if (onPlayer()) return;
+        whenReady().then(() => {
+          if (onPlayer()) { log.info('Stremio streaming server reload skipped: the player is open.'); return; }
+          return this_dispatch().then(() => log.info('Stremio streaming server reload requested.'));
+        }).catch((e) => log.warn('streaming server reload failed: ' + (e as Error).message));
       }, 1500);
     },
   };

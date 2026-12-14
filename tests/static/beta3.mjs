@@ -21,9 +21,9 @@ const html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
 const wasmFile = path.join(app, 'enhanced-tv', 'core.wasm');
 const ctx = (src, i, a = 160, b = 160) => src.slice(Math.max(0, i - a), i + b).replace(/\s+/g, ' ');
 
-await s.check('B3-ipk', 'the tested IPK is the current build (label from tools/build-tv.mjs, beta.3 or later; appinfo version 1.3.20); sha recorded', () => {
+await s.check('B3-ipk', 'the tested IPK is the current build (label from tools/build-tv.mjs, beta.3 or later; appinfo version 1.3.21); sha recorded', () => {
   const info = JSON.parse(fs.readFileSync(path.join(app, 'appinfo.json'), 'utf8'));
-  eq(info.version, '1.3.20');
+  eq(info.version, '1.3.21');
   const m = /const BUILD_LABEL = '(1\.3\.[0-9]+-beta\.(\d+))'/.exec(fs.readFileSync(path.join(ROOT, 'tools', 'build-tv.mjs'), 'utf8'));
   assert(m && Number(m[2]) >= 3, 'BUILD_LABEL in tools/build-tv.mjs is not 1.3.x-beta.3 or later');
   assert(tv.includes(m[1]), 'build label ' + m[1] + ' not found in enhanced-tv.js');
@@ -33,25 +33,29 @@ await s.check('AC-B2-ext', 'the IPK contains enhanced-tv/early-core.js and enhan
   for (const f of ['early-core.js', 'core.wasm', 'gate.js', 'enhanced-tv.js']) assert(fs.existsSync(path.join(app, 'enhanced-tv', f)), 'missing ' + f);
   return fs.statSync(wasmFile).size + ' bytes core.wasm, early-core.js ' + early.length + ' bytes';
 });
-await s.check('AC-EC5-1', 'core.wasm: sha256 equals tools/core/expected-wasm.sha256 AND the single WASM inlined in main.js (byte-identical); valid wasm magic', () => {
+await s.check('AC-EC5-1', 'core.wasm: sha256 equals tools/core/expected-wasm.sha256; valid wasm magic; main.js inlines NO copy (P16, beta.25)', () => {
   const wb = fs.readFileSync(wasmFile);
   const pinned = fs.readFileSync(path.join(ROOT, 'tools', 'core', 'expected-wasm.sha256'), 'utf8').trim().split(/\s+/)[0];
   eq(sha(wb), pinned, 'core.wasm vs pinned sha');
   eq([...wb.subarray(0, 4)], [0, 0x61, 0x73, 0x6d]);
   const inl = [...main.matchAll(/data:application\/wasm;base64,([A-Za-z0-9+/=]+)/g)].map((m) => Buffer.from(m[1], 'base64'));
-  eq(inl.length, 1, 'inline wasm copies in main.js');
-  eq(sha(inl[0]), sha(wb), 'inline copy vs core.wasm');
-  eq(inl[0].length, wb.length);
+  eq(inl.length, 0, 'inline wasm copies in main.js');
   // the early worker compares only the byte size at runtime: the size constant in early-core.js must be this exact number
   assert(early.includes(String(wb.length)), 'early-core.js does not contain the core.wasm byte size');
-  return `sha ${sha(wb).slice(0, 12)}... ${wb.length} bytes, 1 inline copy identical`;
+  return `sha ${sha(wb).slice(0, 12)}... ${wb.length} bytes, no inline copy`;
 });
 await s.check('AC-EC5-2', 'early-core.js: ES5 (es-check), < 8 KiB, URL suffix and size present, none of http: https: fetch( importScripts eval( new Function, no perf flag read, no DOM access', () => {
   const r = spawnSync(process.execPath, [path.join(TESTS, 'node_modules', 'es-check', 'index.js'), 'es5', 'enhanced-tv/early-core.js'], { encoding: 'utf8', cwd: app });
   assert(r.status === 0, 'es-check es5 failed: ' + (r.stdout + r.stderr).slice(0, 300));
   assert(Buffer.byteLength(early) < 8192, 'early-core.js is ' + Buffer.byteLength(early));
   assert(early.includes('enhanced-tv/core.wasm'), 'no core.wasm path');
-  for (const bad of ['http:', 'https:', 'fetch(', 'importScripts', 'eval(', 'new Function', 'etv.perf.flags', 'noEarlyCore', 'document.', 'localStorage', 'sessionStorage', 'location.hash', 'location.search']) assert(!early.includes(bad), 'early-core.js contains ' + bad);
+  // beta.25 rescue: the only DOM access allowed is adding ONE <script src="enhanced-tv/core-wasm.js"> (app folder) when the
+  // XHR of core.wasm is refused; strip exactly that before the no-DOM rule.
+  const docUses = early.match(/document\.[A-Za-z]+/g) || [];
+  assert(docUses.every((d) => /^document\.(createElement|head|documentElement)$/.test(d)), 'unexpected DOM access in early-core.js: ' + docUses.join(','));
+  assert((early.match(/createElement\(/g) || []).length === 1 && early.includes('"enhanced-tv/core-wasm.js"'), 'rescue script shape');
+  const earlyNoRescue = early.replace(/document\.(createElement|head|documentElement)/g, '');
+  for (const bad of ['http:', 'https:', 'fetch(', 'importScripts', 'eval(', 'new Function', 'etv.perf.flags', 'noEarlyCore', 'document.', 'localStorage', 'sessionStorage', 'location.hash', 'location.search']) assert(!earlyNoRescue.includes(bad), 'early-core.js contains ' + bad);
   assert(!/=>/.test(early), 'arrow function in early-core.js');
   return Buffer.byteLength(early) + ' bytes, ES5, clean';
 });

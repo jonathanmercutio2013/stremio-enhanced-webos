@@ -1226,6 +1226,46 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.25 (1.3.21-beta.25): performance
+
+**Measured on the TV (webOS 6), before and after.** Startup is the median of 3 cold starts with the perf build (`tools/perf/run-tv.mjs --scenario startup`); the other figures are from single reads over CDP.
+
+| What | beta.24 code | beta.25 |
+|---|---|---|
+| First paint | 4.6 s | 4.0 s |
+| DOMContentLoaded (interface up) | 9.5 s | 7.8 s |
+| Long tasks before DOMContentLoaded | 8.8 s | 7.3 s |
+| Core ready | 19.6 s | 18.1 s |
+| Profile screen shown | 21.2 s | 19.6 s |
+| App memory on the Board (`ares-device -r`) | 226 MB | 162 MB |
+| JS heap on the Board | 73 MB | 45 MB |
+| Title page buttons, 1st / 2nd open | 3.65 / 4.30 s | 2.24 / 2.47 s |
+| All ~240 sources drawn (2nd open) | 3.92 s | 3.16 s |
+| Title page background | 3840x2160 | 1280x720 |
+| Decoded images on the title page | 100 MB | 72 MB |
+
+- **Tried on the TV:**
+  - Compiling the 4.8 MB core alone, with the app idle, takes 14.3 s.
+  - A compiled `WebAssembly.Module` cannot be stored in IndexedDB (DataCloneError), so it cannot be cached across launches.
+  - Resuming from the background stays at about 2 s.
+- **Suite `beta25-perf`** (new, both engines):
+  - **P1:** the core starts with no inline WASM.
+  - **P2:** 150 sources are drawn 20 first, then in chunks, all in order; the D-pad goes past the first chunk.
+  - **P3:** a TMDB `original` image is asked as `w1280` through setAttribute and the src property; other URLs are untouched; a failed small image falls back to the original.
+- **Suite `beta3-early-core`:**
+  - **Missing `core.wasm` (AC-EC3a):** the app boots from the rescue copy `core-wasm.js`.
+  - **Wrong size or random bytes:** the reason is recorded and the core failure is reported, since there is no inline copy to fall back on.
+- **Test browsers:**
+  - Desktop Chromium refuses XHR of `file:` URLs from a `file:` page, so the suites boot through the rescue copy `core-wasm.js`, as they booted through the inline copy before.
+  - The early path the TV takes is tested by `beta3-early-core` with `--allow-file-access-from-files`, or by any suite run with `ETV_FILE_ACCESS=1`.
+  - That flag is not the default because on engine 79 request interception leaves the early worker's XHR pending after a reload.
+- **Player start race (fixed in `src/core/stremio.ts`):**
+  - **The race:** Stremio's player starts its video only if `streamingServer.settings` is not `Loading` when its load effect runs.
+  - **The bug:** the startup reload of the streaming server checked the route only when it was scheduled. The reload then waits for the core, so it could land after a player had opened, leaving the player without video. Engine 108 showed this once the suites ran the early core path.
+  - **The fix:** the route is checked again right before the reload.
+  - **Suite `beta21-fill`** waits for that state to settle before opening the player. On Windows, a refused localhost port keeps it `Loading` for about 2 s.
+- **In-app trailers** (YouTube IFrame Player in a frame) were built and tried on the TV, then dropped at the user's request. YouTube showed ads, and its player raised error 5 between 48 and 62 s into the trailer, with or without a quality request. The QR notice of beta.13 stays.
+
 ## beta.24 (1.3.20-beta.24): focus comes back to the poster after Back; new icon
 
 - **Bug (seen on the TV):** after opening a title from Home or Search and pressing Back, the focus went to the Home item of the menu, so the user had to walk back down to the row.

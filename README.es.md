@@ -6,7 +6,13 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.20-beta.24).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.21-beta.25).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+
+> **beta.25 (rendimiento):**
+> - **Arranca más rápido y usa menos memoria:** la app ya no lleva una segunda copia del núcleo de 4.6 MB dentro de su script principal (6.4 MB de texto que se leían en cada arranque). Medido en un TV webOS 6: la interfaz está lista en 7.8 s en vez de 9.5 s y la pantalla de perfiles aparece en 19.6 s en vez de 21.2 s. En el Inicio la app usa 162 MB en vez de 226 MB (LG recomienda menos de 250 MB), así el TV la cierra menos y volver a ella sigue tardando unos 2 s. Una copia aparte del núcleo (`core-wasm.js`) solo se carga si algún TV no deja leer el archivo del núcleo, para que ningún TV se quede sin arrancar.
+> - **Las fichas abren antes:** la lista de fuentes dibuja las primeras 20 al instante y el resto justo después; con 240 fuentes, los botones de la ficha aparecen en unos 2.3 s en vez de 3.7-4.3 s.
+> - **Fondos más livianos:** webOS dibuja las apps a 1920x1080 como máximo, así que las imágenes de TMDB en tamaño original (hasta 3840x2160) se piden a 1280 px de ancho, cerca de una décima parte de la memoria. Si la pequeña falla, carga la original.
+> - Los tráileres siguen abriéndose con código QR (se probó reproducirlos dentro de la app y se descartó: YouTube muestra anuncios y su reproductor insertado fallaba a mitad del tráiler en el TV).
 
 > **beta.24:**
 > - **El foco vuelve donde estabas:** al abrir una película o serie desde Inicio, Búsqueda, Descubrir o Biblioteca y pulsar Atrás, el foco regresa al mismo póster en la misma fila, en vez de saltar al ícono de Inicio del menú. Funciona con el botón Atrás del control y con el botón "<" de la pantalla, y el menú ya no parpadea en dorado al volver. No mueve el foco si ya empezaste a moverte con el control.

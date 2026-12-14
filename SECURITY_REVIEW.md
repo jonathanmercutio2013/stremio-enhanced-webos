@@ -694,6 +694,17 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.25 review
+
+- **`src/ui/imgsize.ts`** wraps `Element.prototype.setAttribute` (for `<img src>` only) and the `HTMLImageElement` `src` setter.
+  - It changes one thing: the path segment `/t/p/original/` of an https URL becomes `/t/p/w1280/`. The host, the query and the rest of the URL stay as they are, so no new host is contacted.
+  - The original URL is kept in `data-etv-orig-src` and restored once if the smaller image fails.
+  - Any error leaves the value untouched.
+- **P16:** with no inline WASM, the core worker gets the early `WebAssembly.Module` or the bytes of the packaged `enhanced-tv/core.wasm`, read by XHR from the app's own folder. Nothing is loaded from the network, and the CSP is unchanged.
+- **Rescue copy:** `enhanced-tv/core-wasm.js` sets one global with the base64 of the same WASM. It is loaded only when the XHR of `core.wasm` fails; the global is deleted right after use. `check-build` asserts that it decodes byte-identical to the pinned `core.wasm` and that `index.html` never loads it.
+
+Result: PASS.
+
 ## beta.24 review
 
 - **Focus restore (`keys.ts`):** keeps, in memory only, the last focused link, row title and position per list page. Nothing is stored, and there are no network requests.

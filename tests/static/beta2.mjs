@@ -14,7 +14,7 @@ const ctx = (src, i, a = 90, b = 70) => src.slice(Math.max(0, i - a), i + b).rep
 
 await s.check('B-ipk', 'tested IPK carries a beta build label (beta.2 pin retired in beta.3; the beta.3 suite records the sha)', () => {
   const info = JSON.parse(fs.readFileSync(path.join(ex.appDir, 'appinfo.json'), 'utf8'));
-  eq(info.version, '1.3.20');
+  eq(info.version, '1.3.21');
   assert(/1\.3\.[0-9]+-beta\.\d/.test(tv), 'build label 1.3.x-beta.N not found in enhanced-tv.js');
   return 'sha256 ' + crypto.createHash('sha256').update(fs.readFileSync(IPK)).digest('hex').slice(0, 12) + '... appinfo ' + info.version;
 });
@@ -33,13 +33,14 @@ await s.check('AC-SB8c', 'main.js: location.href is assigned once (Downloads ite
   eq(hrefs.length, 1, 'location.href assignments');
   // P11 (SEC-B2-1): the only assignment is guarded: it runs only when the target starts with '#', otherwise EnhancedTV.openExternal
   const site = ctx(main, hrefs[0].index, 160, 400);
-  assert(/"#"===A\.charAt\(0\)\)window\.location\.href=A;else\{var I=window\.EnhancedTV;I&&"function"==typeof I\.openExternal/.test(site), 'unexpected href site: ' + site);
+  // minifier names change between builds (beta.25: P16 shifted them): match the shape, not the letters
+  assert(/"#"===(\w+)\.charAt\(0\)\)window\.location\.href=\1;else\{var (\w+)=window\.EnhancedTV;\2&&"function"==typeof \2\.openExternal/.test(site), 'unexpected href site: ' + site);
   const calls = [...main.matchAll(/location\.(assign|replace)\(/g)].map((m) => ctx(main, m.index, 40, 70));
   const known = [
     /window\.location\.replace\("#\/"\)/,                         // ServicesToaster: profile switched
     /window\.location\.replace\("#\/settings\/manage-profiles\//,   // useFormActions
-    /i\.location\.assign\(B\)/,                                   // history library: pushState DataCloneError fallback
-    /I\.location\.replace\(T\):I\.location\.assign\(T\)/,         // react-router: absolute URL on another origin (stremio-web only navigates to hash routes)
+    /\w+\.location\.assign\(\w+\)/,                                   // history library: pushState DataCloneError fallback
+    /(\w+)\.location\.replace\((\w+)\):\1\.location\.assign\(\2\)/,         // react-router: absolute URL on another origin (stremio-web only navigates to hash routes)
   ];
   const unknown = calls.filter((c) => !known.some((k) => k.test(c)));
   assert(unknown.length === 0, 'unclassified navigation call sites: ' + unknown.join(' || '));

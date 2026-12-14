@@ -29,8 +29,15 @@ const ETV_SHIM = `(function(){
   D.querySelectorAll = function(s){ var l = qa.call(this, s); if (this !== document) return l; var r = root(); if (!r) return l; var out = Array.prototype.slice.call(l); try { out = out.concat(Array.prototype.slice.call(r.querySelectorAll(strip(s)))); } catch (x) {} return out; };
 })();`;
 
+// beta.25: by default the test browser cannot XHR file:// from a file:// page (desktop Chromium), so the early worker
+// reports 'xhr' and the app boots from the rescue copy enhanced-tv/core-wasm.js (before P16: from the inline copy).
+// The early path the TV takes is covered by beta3-early-core (its own --allow-file-access-from-files) or with
+// ETV_FILE_ACCESS=1. Not the default: on engine 79, request interception leaves the early worker's XHR pending after a
+// reload (45 s timeout), which breaks suites that route requests and reload.
+const FILE_ACCESS = '--allow-file-access-from-files';
 export async function launch(opts = {}) {
-  const browser = ENGINE === '79' ? await launch79({ args: opts.args }) : await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...(opts.args || [])] });
+  const args = [...(process.env.ETV_FILE_ACCESS ? [FILE_ACCESS] : []), ...(opts.args || [])];
+  const browser = ENGINE === '79' ? await launch79({ args }) : await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, userAgent: opts.userAgent, deviceScaleFactor: 1 });
   await context.addInitScript(ETV_SHIM);
   if (opts.initScript) await context.addInitScript(opts.initScript);

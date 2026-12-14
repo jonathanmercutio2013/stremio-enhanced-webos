@@ -1,8 +1,11 @@
 // Early core compile (SPEC 10.2). Loaded right after gate.js, before any heavy script. Starts a Blob worker that reads
 // enhanced-tv/core.wasm (an app file) by XHR, compiles it and posts the WebAssembly.Module back. The core transport (P12)
 // hands that Module to the core worker (P13), so the core is instantiated, not compiled. Any failure rejects the promise
-// and the core falls back to its inline WASM. ES5 style on purpose (esbuild target es5, no lowering needed).
-// Never throws, never blocks, never touches the DOM. No importScripts / fetch / eval / network.
+// and P12/P16 hand the core worker the bytes of core.wasm instead (main.js has no inline copy since beta.25).
+// beta.25 rescue: if the file cannot be READ by XHR at all (a webOS build that refuses file XHR), the same WASM is
+// loaded from enhanced-tv/core-wasm.js (base64, a plain <script> from the app folder, only in that case) and compiled
+// here. ES5 style on purpose (esbuild target es5, no lowering needed).
+// Never throws, never blocks. No importScripts / fetch / eval / network; the DOM is touched only by the rescue.
 declare var __ETV_CORE_WASM_BYTES__: number;
 declare var __ETV_PERF__: boolean | undefined;
 
@@ -35,6 +38,29 @@ declare var __ETV_PERF__: boolean | undefined;
       'WebAssembly.compile(b).then(function(m){postMessage({module:m,readMs:t1-t0,compileMs:performance.now()-t1,bytes:b.byteLength})},' +
       'function(){postMessage({error:"compile"})})};' +
       'x.onerror=function(){postMessage({error:"xhr"})};x.send();';
+    var rescue = function (resolve: (m: unknown) => void, reject: (e: Error) => void): void {
+      try {
+        var t0 = now();
+        var s = document.createElement('script');
+        s.src = 'enhanced-tv/core-wasm.js';
+        s.onerror = function () { reject(new Error('xhr')); };
+        s.onload = function () {
+          try {
+            var b64 = win.__etvCoreWasmB64; try { delete win.__etvCoreWasmB64; } catch (x) { win.__etvCoreWasmB64 = null; }
+            var bin = typeof b64 === 'string' ? atob(b64) : '';
+            if (bin.length !== __ETV_CORE_WASM_BYTES__) { info.reason = 'size'; reject(new Error('size')); return; }
+            var bytes = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            var t1 = now();
+            WebAssembly.compile(bytes).then(function (m) {
+              info.rescue = 'script'; info.readMs = t1 - t0; info.compileMs = now() - t1; info.moduleAtMs = now(); info.wasmBytes = bytes.length;
+              resolve(m);
+            }, function () { info.reason = 'compile'; reject(new Error('compile')); });
+          } catch (x) { reject(new Error('xhr')); }
+        };
+        (document.head || document.documentElement).appendChild(s);
+      } catch (x) { reject(new Error('xhr')); }
+    };
     var worker: Worker | null = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     var settled = false;
     var doReject: (e: Error) => void = function () { /* replaced below */ };
@@ -53,7 +79,7 @@ declare var __ETV_PERF__: boolean | undefined;
         } else {
           var code = d.error === 'xhr' || d.error === 'size' || d.error === 'compile' ? d.error : 'compile';
           info.reason = code;
-          reject(new Error(code));
+          if (code === 'xhr') rescue(resolve, reject); else reject(new Error(code));
         }
       };
       worker!.onerror = function () {
@@ -62,7 +88,7 @@ declare var __ETV_PERF__: boolean | undefined;
         try { worker!.terminate(); } catch (x) { /* ignore */ }
         worker = null;
         info.reason = 'xhr';
-        reject(new Error('xhr'));
+        rescue(resolve, reject);
       };
     });
     coreModule.catch(function () { /* never an unhandled rejection */ });
@@ -75,5 +101,5 @@ declare var __ETV_PERF__: boolean | undefined;
       info.reason = 'timeout';
       doReject(new Error('timeout'));
     });
-  } catch (e) { /* the core falls back to the inline copy */ }
+  } catch (e) { /* P12/P16: the core worker gets the file's bytes instead */ }
 })();

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, WEB, DIST, fail, log, run } from './lib.mjs';
+import { ROOT, WEB, DIST, PERF_BUILD, fail, log, run } from './lib.mjs';
 import { assertChromium79Wasm, inlinedWasm, sha256 } from './core-check.mjs';
 
 const app = path.join(DIST, 'app');
@@ -78,22 +78,29 @@ const main = fs.readFileSync(path.join(app, 'stremio-web-6.1.3', 'scripts', 'mai
 if (main.includes('scripts/worker.js')) fail('AC-B3: worker is referenced by file URL');
 if (/fetch\(["'`]file:/.test(main)) fail('AC-B3: fetch of file:');
 
-// B-WASM / min target webOS 6 (Chromium 79): the wasm inlined in main.js must validate under the Chromium 79 feature set
-// (no reference-types / multi-value), contain no externref, and the gate must carry the webOS 6 floor.
+// B-WASM / min target webOS 6 (Chromium 79): enhanced-tv/core.wasm must validate under the Chromium 79 feature set
+// (no reference-types / multi-value), contain no externref, and the gate must carry the webOS 6 floor. Since beta.25 (P16)
+// main.js carries NO inline copy of the WASM: the core worker gets the early Module or the file's bytes.
 const wasms = inlinedWasm(main);
-if (wasms.length !== 1) fail('B-WASM: expected exactly 1 inlined wasm module in main.js, found ' + wasms.length);
-const sum = await assertChromium79Wasm(wasms[0], 'main.js wasm');
-log('B-WASM ok (inlined core wasm ' + (sum.bytes / 1048576).toFixed(2) + ' MiB, no externref/reference-types/multi-value, validates under the Chromium 79 feature set)');
+if (wasms.length !== 0) fail('B-WASM: main.js must not inline the core wasm (P16), found ' + wasms.length + ' copies');
+if (/AGFzbQEAAAA[A-Za-z0-9+/=]{100000,}/.test(main)) fail('B-WASM: a large base64 wasm is still inside main.js');
+const sum = await assertChromium79Wasm(fs.readFileSync(path.join(app, 'enhanced-tv', 'core.wasm')), 'core.wasm');
+log('B-WASM ok (core.wasm ' + (sum.bytes / 1048576).toFixed(2) + ' MiB, not inlined in main.js, no externref/reference-types/multi-value, validates under the Chromium 79 feature set)');
 if (main.includes('externref')) fail('B-WASM: "externref" appears in main.js (glue still uses the externref table)');
-// B3-1 (SPEC 10.2.2): early core compile. core.wasm is the pinned build, byte-identical to the inlined copy.
+// B3-1 (SPEC 10.2.2): early core compile. core.wasm is the pinned build (the only copy since P16).
 {
   const wasmFile = path.join(app, 'enhanced-tv', 'core.wasm');
   if (!fs.existsSync(wasmFile)) fail('B3-1: enhanced-tv/core.wasm missing');
   const wb = fs.readFileSync(wasmFile);
   const pinned = fs.readFileSync(path.join(ROOT, 'tools', 'core', 'expected-wasm.sha256'), 'utf8').trim().split(/\s+/)[0];
   if (sha256(wb) !== pinned) fail('B3-1: core.wasm sha256 differs from tools/core/expected-wasm.sha256');
-  if (sha256(wb) !== sha256(wasms[0])) fail('B3-1: core.wasm differs from the WASM inlined in main.js');
   await assertChromium79Wasm(wb, 'core.wasm');
+  // beta.25 rescue copy (early-core.ts, only when the XHR of core.wasm is refused): byte-identical once decoded
+  const rescueFile = path.join(app, 'enhanced-tv', 'core-wasm.js');
+  if (!fs.existsSync(rescueFile)) fail('B3-1: enhanced-tv/core-wasm.js (rescue copy) missing');
+  const rm = /^window\.__etvCoreWasmB64="([A-Za-z0-9+/=]+)";\n?$/.exec(fs.readFileSync(rescueFile, 'utf8'));
+  if (!rm || sha256(Buffer.from(rm[1], 'base64')) !== sha256(wb)) fail('B3-1: core-wasm.js does not decode to core.wasm');
+  if (fs.readFileSync(path.join(app, 'index.html'), 'utf8').includes('core-wasm.js')) fail('B3-1: core-wasm.js must not be loaded by index.html');
   const earlyFile = path.join(app, 'enhanced-tv', 'early-core.js');
   if (!fs.existsSync(earlyFile)) fail('B3-1: enhanced-tv/early-core.js missing');
   const ec = fs.readFileSync(earlyFile, 'utf8');
@@ -109,7 +116,8 @@ if (main.includes('externref')) fail('B-WASM: "externref" appears in main.js (gl
   const facade = fs.readFileSync(path.join(ROOT, 'src', 'core', 'facade.ts'), 'utf8');
   if (/minimize|startupInfo/.test(facade)) fail('B3-1: src/core/facade.ts mentions minimize or startupInfo (SEC-3)');
   // SEC-B3-3: the release carries no perf-only code (flags, transpile cache)
-  for (const bad of ['etv.perf.flags', 'etv.tc.']) if (tvSrcEarly.includes(bad) || ec.includes(bad)) fail('B3: release contains perf-only code (' + bad + ')');
+  // (the perf build in dist-perf carries them on purpose: the check applies to the release only)
+  if (!PERF_BUILD) for (const bad of ['etv.perf.flags', 'etv.tc.']) if (tvSrcEarly.includes(bad) || ec.includes(bad)) fail('B3: release contains perf-only code (' + bad + ')');
   // SEC-B3-7: the notices list the Rust crates compiled into core.wasm
   {
     const n = fs.readFileSync(path.join(app, 'THIRD_PARTY_NOTICES.txt'), 'utf8');
@@ -121,7 +129,7 @@ if (main.includes('externref')) fail('B-WASM: "externref" appears in main.js (gl
   // B3-BUG-5: handlesRelaunch:true means the app must activate itself on webOSRelaunch
   { const i = tvSrcEarly.indexOf('webOSRelaunch'); const seg = i < 0 ? '' : tvSrcEarly.slice(i, i + 700);
     if (!seg.includes('.activate()')) fail('B3-BUG-5: enhanced-tv.js does not call activate() in the webOSRelaunch handler'); }
-  log('B3-1 ok (core.wasm pinned and byte-identical to the inline copy, early-core.js ' + Buffer.byteLength(ec) + ' bytes es5, P12/P13 present, facade clean)');
+  log('B3-1 ok (core.wasm pinned, core-wasm.js rescue copy identical, early-core.js ' + Buffer.byteLength(ec) + ' bytes es5, P12/P13 present, facade clean)');
 }
 const gateJs = fs.readFileSync(path.join(app, 'enhanced-tv', 'gate.js'), 'utf8');
 if (gateJs.includes('if (!supportsWasmExternref())') || gateJs.includes('Chromium 108+')) fail('gate.js still has the Chromium 108 externref gate');

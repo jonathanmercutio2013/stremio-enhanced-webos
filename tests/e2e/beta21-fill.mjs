@@ -21,6 +21,15 @@ await s.check('P1', `(${ENGINE}) player bar, menus and the Up next popup: filled
   await page.evaluate(() => { location.hash = '#/detail/series/fxs1/fxs1:1:1'; });
   await page.waitForSelector('a[href^="#/player/"]', { timeout: 30000 });
   await sleep(1500);
+  // Stremio's player starts its video only if streamingServer.settings is not 'Loading' when its load effect runs; the
+  // startup reload of the streaming server keeps it Loading ~2 s on Windows (refused localhost port). Wait it out, as a
+  // person would never open a stream in that window.
+  for (let i = 0; i < 100; i++) {
+    const st = await page.evaluate(async () => { try { const ss = await window.services.core.transport.getState('streaming_server'); return ss.settings ? ss.settings.type : 'none'; } catch (e) { return 'none'; } });
+    if (st !== 'Loading') break;
+    await sleep(200);
+  }
+  await sleep(300);
   await page.evaluate(() => document.querySelector('a[href^="#/player/"]').focus());
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => location.hash.startsWith('#/player'), null, { timeout: 20000 });

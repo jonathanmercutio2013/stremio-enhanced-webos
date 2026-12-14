@@ -43,8 +43,18 @@ await page.waitForTimeout(1500);
 
 const idbAll = () => page.evaluate(() => new Promise((res, rej) => { const r = indexedDB.open('enhancedtv'); r.onsuccess = () => { const db = r.result; const t = db.transaction('mods', 'readonly').objectStore('mods').getAll(); t.onsuccess = () => res(t.result); t.onerror = () => rej(t.error); }; r.onerror = () => rej(r.error); }));
 const idbPut = (rec) => page.evaluate((rec) => new Promise((res, rej) => { const r = indexedDB.open('enhancedtv'); r.onsuccess = () => { const db = r.result; const tx = db.transaction('mods', 'readwrite'); tx.objectStore('mods').put(rec); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); }), rec);
-const reload = async () => { await page.reload({ waitUntil: 'load' }); await waitBoard(page); await page.waitForTimeout(2500); };
-const gotoEnh = async (id) => { await page.evaluate((id) => { location.hash = '#/settings/enhanced/' + id; }, id); await page.waitForSelector(`#enhanced[data-show="${id}"]`, { state: 'attached', timeout: 20000 }); await page.waitForTimeout(1200); };
+// beta.25: on engine 79 the harness's request interception leaves the early worker's XHR pending after a reload, so the
+// core starts through P12's 45 s timeout and the bytes fallback (no inline copy since P16). Wait for the core itself.
+const reload = async () => { await page.reload({ waitUntil: 'load' }); await waitBoard(page); await page.waitForFunction(() => window.__etvEarly && typeof window.__etvEarly.coreReadyMs === 'number', null, { timeout: 70000 }); await page.waitForTimeout(2500); };
+const gotoEnh = async (id) => {
+  await page.evaluate((id) => { location.hash = '#/settings/enhanced/' + id; }, id);
+  try { await page.waitForSelector(`#enhanced[data-show="${id}"]`, { state: 'attached', timeout: 20000 }); }
+  catch (e) {
+    const d = await page.evaluate(() => ({ hash: location.hash, enh: (document.getElementById('enhanced') || {}).outerHTML ? document.getElementById('enhanced').getAttribute('data-show') : null, nav: !!document.querySelector('[data-enhanced-nav]'), early: window.__etvEarly, overlay: Array.from(document.querySelectorAll('[data-etv-overlay]')).map((x) => x.id), body: document.body.innerText.slice(0, 200) })).catch((x) => String(x));
+    throw new Error(e.message.slice(0, 80) + ' DIAG ' + JSON.stringify(d).slice(0, 700));
+  }
+  await page.waitForTimeout(1200);
+};
 const press = async (sel) => { const f = await page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return false; e.scrollIntoView({ block: 'center' }); e.focus(); return __etv.active() === e; }, sel); assert(f, 'cannot focus ' + sel); await ok(page); };
 const focusText = () => page.evaluate(() => (__etv.active().textContent || '').trim());
 const installFromUrl = async (kind, url) => {

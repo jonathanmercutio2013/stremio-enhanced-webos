@@ -6,7 +6,13 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.20-beta.24).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.21-beta.25).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+
+> **beta.25 (performance):**
+> - **Faster start, less memory:** the app no longer carries a second copy of the 4.6 MB core inside its main script (6.4 MB of text read at every launch). Measured on a webOS 6 TV: the interface is up in 7.8 s instead of 9.5 s, and the profile screen appears in 19.6 s instead of 21.2 s. The app uses 162 MB on the Board instead of 226 MB (LG recommends under 250 MB), so the TV closes it less often and coming back stays a ~2 s resume. A separate copy of the core (`core-wasm.js`) is loaded only if a TV refuses to read the core file, so no TV is left without a working start.
+> - **Title pages open sooner:** the source list draws the first 20 sources at once and the rest right after, so the page's buttons appear in about 2.3 s instead of 3.7-4.3 s with 240 sources.
+> - **Smaller backgrounds:** webOS draws apps at 1920x1080 at most, so TMDB images sent at their original size (up to 3840x2160) are asked at 1280 px wide, about a tenth of the memory. If the smaller one fails, the original loads.
+> - Trailers keep opening as a QR code (in-app YouTube trailers were tried and dropped: YouTube shows ads and its embedded player failed mid-trailer on the TV).
 
 > **beta.24:**
 > - **Focus comes back where you were:** after opening a movie or series from Home, Search, Discover or Library and pressing Back, the focus returns to the same poster in the same row, instead of jumping to the Home icon in the menu. This works with the remote's Back key and with the on-screen Back button, and the menu no longer flashes gold on the way back. It does not move the focus if you already started moving with the remote.

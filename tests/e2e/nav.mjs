@@ -185,7 +185,13 @@ async function openEnhancedPage(id, waitMs = 1200) {
   if (!(await page.evaluate(() => location.hash.startsWith('#/settings')))) { await page.evaluate(() => { location.hash = '#/settings'; }); await page.waitForSelector('[data-enhanced-nav]', { timeout: 15000 }); }
   // the Enhanced nav group is (re)injected after Settings renders: wait for it even when the route was already Settings
   await page.waitForSelector('[data-enhanced-nav] a', { timeout: 15000 });
-  await page.evaluate(() => document.querySelector('[data-enhanced-nav] a').focus());
+  // the group can be re-injected right after it appears (beta.25: Settings now renders with the early core path, as on
+  // the TV): retry the focus until an element that is still attached takes it
+  for (let i = 0; i < 20; i++) {
+    const done = await page.evaluate(() => { const a = document.querySelector('[data-enhanced-nav] a'); if (!a) return false; a.focus(); return document.activeElement === a; });
+    if (done) break;
+    await page.waitForTimeout(150);
+  }
   const r = await dpadTo(page, sel, { max: 20 });
   assert(r, 'D-pad cannot reach nav item ' + id);
   await ok(page);
@@ -198,7 +204,8 @@ async function openEnhancedPage(id, waitMs = 1200) {
 
 for (const id of ['themes', 'plugins', 'marketplace', 'player', 'tv', 'about']) {
   await s.check('AC-N2-' + id, `Settings > Stremio Enhanced > ${id}: reachable by D-pad, shown alone, every control focusable (D-pad) with visible ring`, async () => {
-    const vis = await openEnhancedPage(id, id === 'marketplace' ? 9000 : 1200);
+    // themes/plugins re-render once their registry data arrives: let that settle before walking the controls
+    const vis = await openEnhancedPage(id, id === 'marketplace' ? 9000 : id === 'themes' || id === 'plugins' ? 5000 : 1200);
     await shot(page, 'N2-' + id);
     const v = await visitedByDpad(id);
     const ring = await ringState(page);
@@ -286,7 +293,7 @@ await s.check('AC-N2-act-player', 'Player page: aspect-ratio option list opens (
 await s.check('AC-N2-act-tv', 'TV page: scale list, perf toggle, diagnostics (no account data), "Close app completely" -> its own confirm (beta.3)', async () => {
   await openEnhancedPage('tv');
   const diag = await page.evaluate(() => document.getElementById('etv-diag').textContent);
-  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.20/.test(diag), 'diag: ' + diag);
+  assert(/Chromium \(user agent\): (79|108)/.test(diag) && /App version: 1\.3\.21/.test(diag), 'diag: ' + diag);
   assert(!/authKey|auth|token|password|email|@/.test(diag.replace(/Enhanced 1\.3\.0/, '')), 'diagnostics contain account-like data: ' + diag);
   await page.evaluate(() => document.getElementById('etv-perf-toggle').focus());
   await ok(page);

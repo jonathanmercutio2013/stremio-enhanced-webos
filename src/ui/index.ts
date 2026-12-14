@@ -12,6 +12,7 @@ import { installPlayer } from './player';
 import { installStreamInfo } from './streaminfo';
 import { installTrailer } from './trailer';
 import { installCodecFilter } from './codecfilter';
+import { installImageSizeCap } from './imgsize';
 import { installTvPick } from './tvpick';
 import { installFicha } from './ficha';
 import { installSettings } from './settings';
@@ -56,6 +57,7 @@ function overrideOpenExternal(): void {
 export function installEarly(core: EnhancedCore): void {
   setCore(core);
   installSandbox();
+  installImageSizeCap(); // beta.25: TMDB 'original' images asked at w1280 (webOS draws 1920x1080 at most)
   installApiPolyfills();
   if (!document.getElementById(TV_STYLE_ID)) {
     (document.head || document.documentElement).appendChild(h('style', { id: TV_STYLE_ID, text: TV_CSS + NOGAP_CSS }));

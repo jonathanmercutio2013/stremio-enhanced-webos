@@ -151,10 +151,42 @@ async function fallbackCase(id, title, variant, wantReason, { stubFirst = false,
     } finally { await browser.close(); }
   });
 }
-await fallbackCase('AC-EC3a', 'core.wasm deleted from a copy of the app: reason xhr', 'missing', 'xhr');
-await fallbackCase('AC-EC3b', 'core.wasm truncated by 1 byte: reason size, nothing compiled by the early worker', 'truncated', 'size');
-await fallbackCase('AC-EC3b2', 'core.wasm with 1 extra byte: reason size', 'wrongsize-plus1', 'size');
-await fallbackCase('AC-EC3c', 'core.wasm replaced by random bytes of the same size: reason compile', 'random', 'compile');
+// beta.25 (P16): main.js no longer carries an inline copy of the WASM, so a damaged or missing core.wasm in the installed
+// app cannot be rescued any more (only a corrupted install does that; reinstalling fixes it). What still holds: the early
+// worker reports the right reason, nothing hangs, and the core's failure is reported (no silent wait).
+async function damagedCase(id, title, variant, wantReason) {
+  await s.check(id, `(${ENGINE}) ${title}`, async () => {
+    const app = await appCopy(variant);
+    const { browser, context } = await launch({ args: FLAG, initScript: SCALE1 });
+    try {
+      const { page, col } = await openAt(context, app.url, { board: false });
+      const t0 = Date.now();
+      let st = {};
+      while (Date.now() - t0 < 30000) { st = await startupInfoRaw(page); if (st.path) break; await page.waitForTimeout(250); }
+      eq(st.path, 'fallback'); eq(st.reason, wantReason, 'reason');
+      let failed = false;
+      while (Date.now() - t0 < 30000 && !failed) { failed = col.console.some((m) => /Failed to initialize core/.test(m.text)); if (!failed) await page.waitForTimeout(250); }
+      assert(failed, 'the core failure was not reported: ' + JSON.stringify(col.console.filter((m) => m.type === 'error').map((m) => m.text.slice(0, 120))).slice(0, 400));
+      return 'reason ' + st.reason + ', core failure reported after ' + (Date.now() - t0) + ' ms';
+    } finally { await browser.close(); }
+  });
+}
+// beta.25 rescue: when core.wasm cannot be read at all (here: deleted), early-core.ts loads enhanced-tv/core-wasm.js and
+// compiles that, so the app still boots through the early path.
+await s.check('AC-EC3a', `(${ENGINE}) core.wasm deleted from a copy of the app: the rescue copy (core-wasm.js) is compiled and the app boots`, async () => {
+  const app = await appCopy('missing');
+  const { browser, context } = await launch({ args: FLAG, initScript: SCALE1 });
+  try {
+    const { page, col } = await openAt(context, app.url, { timeout: 120000 });
+    const e = await page.evaluate(() => { const x = window.__etvEarly || {}; return { path: x.path, reason: x.reason, rescue: x.rescue || null, b64Left: typeof window.__etvCoreWasmB64 }; });
+    eq(e.path, 'early'); eq(e.rescue, 'script', 'rescue'); eq(e.b64Left, 'undefined', 'base64 global removed after use');
+    assert(clean(col), errs(col));
+    return JSON.stringify(e);
+  } finally { await browser.close(); }
+});
+await damagedCase('AC-EC3b', 'core.wasm truncated by 1 byte: reason size; the core failure is reported', 'truncated', 'size');
+await damagedCase('AC-EC3b2', 'core.wasm with 1 extra byte: reason size; the core failure is reported', 'wrongsize-plus1', 'size');
+await damagedCase('AC-EC3c', 'core.wasm replaced by random bytes of the same size: reason compile; the core failure is reported', 'random', 'compile');
 await fallbackCase('AC-EC3d', 'early worker never answers: timeout after ~45 s from the transport init, early worker terminated BEFORE the fallback compile, app does not hang', 'stub', 'timeout', { stubFirst: true, waitMs: 1500 });
 dropAppCopies();
 
