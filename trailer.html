@@ -16,6 +16,8 @@
 (function () {
   var m = /[?&]v=([A-Za-z0-9_-]{11})(?:&|$)/.exec(location.search);
   var id = m && m[1];
+  var lastT = 0, retries = 0; // last playback second seen while playing; recoveries after error 5
+  setInterval(function () { try { if (player && player.getPlayerState && player.getPlayerState() === 1) lastT = player.getCurrentTime() || lastT; } catch (e) { /* not ready */ } }, 1000);
   function post(o) { try { o.etvTrailer = 1; parent.postMessage(o, '*'); } catch (e) { /* not framed */ } }
   if (!id) { post({ event: 'error', code: 'id' }); return; }
   var player = null;
@@ -32,7 +34,12 @@
         onReady: function (e) { q('hd1080'); e.target.playVideo(); post({ event: 'ready', duration: e.target.getDuration() }); },
         onPlaybackQualityChange: function (e) { post({ event: 'quality', quality: e.data }); },
         onStateChange: function (e) { if (e.data === 1) q('hd1080'); post({ event: 'state', state: e.data, time: player.getCurrentTime(), quality: quality() }); },
-        onError: function (e) { post({ event: 'error', code: e.data }); }
+        onError: function (e) {
+          // Code 5 (HTML5 player error) was seen on webOS 6 in the middle of a trailer. If the trailer already played,
+          // reload it at the same second (at most 3 times) instead of giving up.
+          if (e.data === 5 && lastT > 0 && retries < 3) { retries++; post({ event: 'recover', code: e.data, at: Math.round(lastT), n: retries });
+            try { player.loadVideoById({ videoId: id, startSeconds: Math.max(0, lastT - 1) }); return; } catch (x) { /* fall through */ } }
+          post({ event: 'error', code: e.data }); }
       }
     });
   };
