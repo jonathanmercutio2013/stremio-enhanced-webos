@@ -6,8 +6,16 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.21-beta.25).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.22-beta.26).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.26 (Resume button):**
+> - **"Resume" now shows whenever a title has saved progress.** Before, it showed only now and then, for two reasons:
+>   - Stremio 6.1.3 shows it for a movie only when the metadata addon lists the movie as a video, and most do not.
+>   - Debrid addons give a new link each time, so the source played last no longer matched today's list.
+> - **How it finds the source now:** it looks for the same one again (same torrent file, the same file name, or the same name from the same addon), and the "last used" tag comes back with it.
+> - **When it is not there:** it resumes with the link Stremio saved. With nothing saved on this TV (watched on another device), it uses the source "TV recommended" ranks first.
+> - **In every case** playback starts at the saved time.
+>
 > **beta.25 (performance):**
 > - **Faster start, less memory:** the app no longer carries a second copy of the 4.6 MB core inside its main script (6.4 MB of text read at every launch). Measured on a webOS 6 TV: the interface is up in 7.8 s instead of 9.5 s, and the profile screen appears in 19.6 s instead of 21.2 s. The app uses 162 MB on the Board instead of 226 MB (LG recommends under 250 MB), so the TV closes it less often and coming back stays a ~2 s resume. A separate copy of the core (`core-wasm.js`) is loaded only if a TV refuses to read the core file, so no TV is left without a working start.
 > - **Title pages open sooner:** the source list draws the first 20 sources at once and the rest right after, so the page's buttons appear in about 2.3 s instead of 3.7-4.3 s with 240 sources.

@@ -694,6 +694,16 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.26 review
+
+- **What P17 reads.**
+  - It reads `localStorage['streams']`, the core's own saved last streams on this TV, in place.
+  - Nothing is written, sent or logged.
+  - A parse error or an unexpected shape returns the list unchanged.
+- **What it changes.** It copies one stream object of today's list with `lastUsed: true`. URLs are not touched.
+- **Which links play.** A recovered source plays today's link from the addon. The fallbacks play links the core built: its continue-watching deep link, or a stream already in the list.
+- **New requests.** None.
+
 ## beta.25 review
 
 - **`src/ui/imgsize.ts`** wraps `Element.prototype.setAttribute` (for `<img src>` only) and the `HTMLImageElement` `src` setter.

@@ -1,0 +1,170 @@
+--- a/src/routes/Details/Details.tsx
++++ b/src/routes/Details/Details.tsx
+@@ -31,6 +31,7 @@
+ import type { ScrollMemory } from './Videos';
+ import Streams from './Streams';
+ import Live from './Live';
++import useLastUsedFallback from './useLastUsedFallback';
+ import Placeholder from './Placeholder';
+ import Panel from './Panel';
+ import Message from 'stremio/components/Message';
+@@ -173,7 +174,15 @@
+     const canMarkWatched = video !== null && details.libraryItem?.state.video_id === video.id && details.libraryItem.state.duration > 0;
+     const [season, setSeason] = useSeason();
+     const actions = useDetailsActions(metaItem, details.libraryItem);
+-    const primary = usePrimaryAction(metaItem, video, details.libraryItem, details.streams, canMarkWatched);
++    // P17: recover the last used source when the addon's link changed since it was played
++    const detailsStreams = useLastUsedFallback(details.streams, metaItem?.id ?? null, streamPath?.id ?? null);
++    // P17: a movie whose metadata addon lists no video for it (most do not) got no Resume button at all; the primary
++    // action sees the movie itself as its video (the other consumers of `video` are unchanged)
++    const resumeVideo = useMemo(() => {
++        if (video !== null || streamPath === null || metaItem === null || metaItem.type !== 'movie') return video;
++        return { id: streamPath.id, released: (metaItem as any).released ?? null } as unknown as Video;
++    }, [video, streamPath, metaItem]);
++    const primary = usePrimaryAction(metaItem, resumeVideo, details.libraryItem, detailsStreams, canMarkWatched);
+     const originPath = useMemo(() => getStoredOrigin(), [getStoredOrigin]);
+     const leave = useGoBack(originPath);
+     const { fromVideos, openEpisode } = useEpisodeNavigation();
+@@ -189,7 +198,7 @@
+     useExternalPlayerCallback({ type, id, videoId }, details);
+     useContentGamepadNavigation(contentRef, GAMEPAD_HANDLER_ID);
+     useHeroCollapse(rootRef, contentRef, isMobile && live.channel === null);
+-    const streams = useDirectEpisode(video, videoId, metaItem, details.streams);
++    const streams = useDirectEpisode(video, videoId, metaItem, detailsStreams);
+ 
+     const onEpisodeSearch = useCallback((season: number, episode: number) => {
+         const nextVideoId = encodeURIComponent(`${id}:${season}:${episode}`);
+--- a/src/routes/Details/usePrimaryAction.ts
++++ b/src/routes/Details/usePrimaryAction.ts
+@@ -30,7 +30,25 @@
+             :
+             null;
+     }, [video, streams]);
+-    const { href, target, download, play } = useStreamPlay(lastUsed, profile.settings.playerType, { videoId: video?.id, videoReleased: video?.released, canMarkWatched });
++    // P17: with no source flagged and no stream saved on this TV (e.g. watched on another device), resume with the source
++    // the "TV recommended" choice ranks first (P14, scored by the Enhanced layer from what this TV decodes); Stremio's
++    // player starts any source of this video at the saved time. Without that score, the first source of the list.
++    const firstReady = useMemo(() => {
++        if (video === null) return null;
++        const all = streams.flatMap((resource) => resource.content.type === 'Ready' ? resource.content.content : []);
++        const enhanced = (window as any).EnhancedTV;
++        if (!enhanced || typeof enhanced.tvRecommend !== 'function') return all[0] ?? null;
++        let best: Stream | null = null;
++        let bestScore = 0;
++        all.forEach((stream) => {
++            let score = 0;
++            try { score = Number(enhanced.tvRecommend(stream)) || 0; } catch (e) { score = 0; }
++            if (score > bestScore) { best = stream; bestScore = score; }
++        });
++        return best;
++    }, [video, streams]);
++    const playStream = lastUsed ?? (resumeHref === null ? firstReady : null);
++    const { href, target, download, play } = useStreamPlay(playStream, profile.settings.playerType, { videoId: video?.id, videoReleased: video?.released, canMarkWatched });
+     const { openEpisode } = useEpisodeNavigation();
+ 
+     return useMemo(() => {
+@@ -40,7 +58,19 @@
+ 
+         if (video !== null) {
+             const minutes = getMinutesLeft(libraryItem, video.id);
+-            if (minutes === null || lastUsed === null) {
++            if (minutes === null) {
++                return null;
++            }
++            // P17: no source of today's list matches the one played; resume with the stream Stremio saved, the same
++            // link its "Continue watching" row plays
++            if (lastUsed === null && resumeHref !== null) {
++                return {
++                    label: t('LIBRARY_RESUME'),
++                    sublabel: t('CONTINUE_WATCHING_TIME_LEFT', { minutes }),
++                    href: resumeHref,
++                };
++            }
++            if (playStream === null) {
+                 return null;
+             }
+ 
+@@ -67,7 +97,7 @@
+             href: resumeHref,
+             onClick: resumeHref === null ? () => openEpisode(current.deepLinks.metaDetailsStreams) : undefined,
+         };
+-    }, [metaItem, video, libraryItem, lastUsed, href, target, download, play, resumeHref, openEpisode, t]);
++    }, [metaItem, video, libraryItem, lastUsed, playStream, href, target, download, play, resumeHref, openEpisode, t]);
+ };
+ 
+ export default usePrimaryAction;
+--- /dev/null
++++ b/src/routes/Details/useLastUsedFallback.ts
+@@ -0,0 +1,72 @@
++// P17 (beta.26, Stremio Enhanced for webOS): the "Resume" button and the "last used" tag need a stream flagged
++// lastUsed by the core, which compares the stream saved when it was played with today's list. Debrid addons hand out a
++// new link each time, so the saved stream rarely equals today's one and the button only showed now and then. When no
++// stream is flagged, this finds the same source in today's list: same torrent file, or the same file name, or the same
++// name and description, from the addon it was played with first. It only reads the core's saved streams
++// (localStorage 'streams'); nothing is written.
++
++import { useMemo } from 'react';
++
++const norm = (s: any): string => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '');
++const fileOf = (s: any): string => norm(s && s.behaviorHints && s.behaviorHints.filename);
++const sizeOf = (s: any): number | null => (s && s.behaviorHints && typeof s.behaviorHints.videoSize === 'number' ? s.behaviorHints.videoSize : null);
++
++const savedStream = (metaId: string, videoId: string): any => {
++    try {
++        const raw = window.localStorage.getItem('streams');
++        if (!raw) return null;
++        const items = JSON.parse(raw)?.items;
++        if (!Array.isArray(items)) return null;
++        const hit = items.find((p: any) => Array.isArray(p) && p[0] && p[0].metaId === metaId && p[0].videoId === videoId);
++        return hit && hit[1] && hit[1].stream ? hit[1] : null;
++    } catch (e) {
++        return null;
++    }
++};
++
++const sameTorrent = (a: any, b: any): boolean => typeof a.infoHash === 'string' && a.infoHash.length > 0 &&
++    a.infoHash.toLowerCase() === String(b.infoHash || '').toLowerCase() && (a.fileIdx ?? null) === (b.fileIdx ?? null);
++const sameFile = (a: any, b: any): boolean => {
++    const f = fileOf(a);
++    if (f.length === 0 || f !== fileOf(b)) return false;
++    const sa = sizeOf(a); const sb = sizeOf(b);
++    return sa === null || sb === null || sa === sb;
++};
++const sameLabel = (a: any, b: any): boolean => norm(a.name).length > 0 && norm(a.name) === norm(b.name) &&
++    norm(a.description ?? a.title) === norm(b.description ?? b.title);
++
++const useLastUsedFallback = (streams: MetaDetails['streams'], metaId: string | null, videoId: string | null): MetaDetails['streams'] => {
++    return useMemo(() => {
++        if (!metaId || !videoId || !Array.isArray(streams)) return streams;
++        const ready = (r: any): any[] => (r && r.content && r.content.type === 'Ready' && Array.isArray(r.content.content) ? r.content.content : []);
++        if (streams.some((r: any) => ready(r).some((s: any) => s.lastUsed === true))) return streams;
++        const saved = savedStream(metaId, videoId);
++        if (saved === null) return streams;
++        const st = saved.stream;
++        const fromAddon = (r: any): boolean => !!(r && r.addon && r.addon.transportUrl === saved.streamTransportUrl);
++        // first rule that finds a stream wins; inside a rule, the addon it was played with goes first
++        const rules: ((s: any) => boolean)[] = [
++            (s) => sameTorrent(st, s),
++            (s) => sameFile(st, s),
++            (s) => sameLabel(st, s),
++        ];
++        const order = streams.map((r: any, i: number) => i).sort((x: number, y: number) => Number(fromAddon(streams[y])) - Number(fromAddon(streams[x])));
++        for (let k = 0; k < rules.length; k++) {
++            // the label rule is only trusted inside the same addon (another addon may reuse labels like "4K")
++            const groups = k === 2 ? order.filter((i: number) => fromAddon(streams[i])) : order;
++            for (const gi of groups) {
++                const list = ready(streams[gi]);
++                const at = list.findIndex(rules[k]);
++                if (at >= 0) {
++                    return streams.map((r: any, i: number) => (i !== gi ? r : {
++                        ...r,
++                        content: { ...r.content, content: list.map((s: any, j: number) => (j === at ? { ...s, lastUsed: true } : s)) },
++                    })) as MetaDetails['streams'];
++                }
++            }
++        }
++        return streams;
++    }, [streams, metaId, videoId]);
++};
++
++export default useLastUsedFallback;

@@ -1226,6 +1226,21 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.26 (1.3.22-beta.26): Resume button
+
+- **Root causes, found on the TV:**
+  - **No video for the movie.** A movie with saved progress (65% watched) had no "Resume": its metadata addon lists no videos for movies. Upstream's primary action needs `video`.
+  - **No source flagged.** The core flagged no source as last used: the saved stream's debrid link differs from today's, but the same file name is in the list.
+- **Suite `beta26-resume`, both engines, 4/4:**
+  - **R1:** play source 7 for 3 s. Progress is saved, with tag and button.
+  - **R2:** the saved link is changed as debrid does. The tag stays on source 7 and the button still shows.
+  - **R3:** the saved source is gone from the list. No tag; the button uses the saved stream.
+  - **R4:** nothing saved on the device. The button plays the TV-recommended source, starting at the saved 3 s.
+- **On the TV (kids profile, as the user allowed):**
+  - "Reanudar · Quedan 98 min" showed on a movie that had no button before.
+  - Pressing it played the movie from the saved time (0:34 and 1:01).
+  - The first attempt, using the first source of the list, hit "El vídeo no es compatible". The fallback now uses the "TV recommended" pick, which played.
+
 ## beta.25 (1.3.21-beta.25): performance
 
 **Measured on the TV (webOS 6), before and after.** Startup is the median of 3 cold starts with the perf build (`tools/perf/run-tv.mjs --scenario startup`); the other figures are from single reads over CDP.

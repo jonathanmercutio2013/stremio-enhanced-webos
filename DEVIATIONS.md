@@ -170,6 +170,17 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.22-beta.26 (Resume button)
+
+- **P17 (`useLastUsedFallback.ts`, `Details.tsx`, `usePrimaryAction.ts`):**
+  - **Movie as its own video.** Upstream shows the primary "Resume" action for a movie only when `metaItem.videos` contains the movie. Most metadata addons send no videos for movies, so the primary action now treats the movie itself as its video. Other users of `video` are unchanged.
+  - **Recovering the last used source.** Upstream relies on the core's `lastUsed` flag: the saved stream must equal one of today's. When nothing is flagged, P17 reads the core's saved stream for this title from `localStorage['streams']` (read only) and flags the same source in today's list. It tries, in order:
+    1. the same infoHash + fileIdx;
+    2. the same `behaviorHints.filename` (and size, when both have one);
+    3. the same name + description, only within the addon it was played with.
+  - **No match.** Resume uses the continue-watching player link the core already builds from the saved stream.
+  - **Nothing saved.** Resume uses the stream that P14's "TV recommended" scores highest; without that score, the first stream.
+
 ### Release 1.3.21-beta.25 (performance)
 
 - **P16, core:**
