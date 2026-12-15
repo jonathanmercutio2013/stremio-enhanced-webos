@@ -170,6 +170,11 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.23-beta.27 (Resume button focus)
+
+- **Initial focus on a title page.** Upstream leaves the focus to the browser (on the TV it lands on the Back button). Here, when the page has a primary "Resume" action, `keys.ts` focuses it as soon as Stremio draws it (up to 12 s after the route change). It does not when a key was pressed since the route change, in pointer mode, with a modal or Stremio menu open, or when the focus is on anything other than the Back button, the nav bar or nothing.
+- **Resume button look.** Upstream fills the primary action with the theme's action colour at all times. On the TV it is a gold outline with gold text while not focused, and filled gold with a halo when focused, like every other focused control. To keep the halo from being cut, the title page's left column starts 1.5rem further left with 1.5rem more left padding, so its content does not move.
+
 ### Release 1.3.22-beta.26 (Resume button)
 
 - **P17 (`useLastUsedFallback.ts`, `Details.tsx`, `usePrimaryAction.ts`):**

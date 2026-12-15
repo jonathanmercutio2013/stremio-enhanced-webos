@@ -1226,6 +1226,21 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.27 (1.3.23-beta.27): Resume button focus
+
+- **What the user saw:** "Reanudar" was always filled gold, the same look as a focused control, while the focus was really on the Back button (also filled gold). Two gold buttons, and no way to tell which one OK would press.
+- **Suite `beta26-resume`, both engines, now 5/5.** New **R5:**
+  - The page, opened without a key press, puts the focus on Resume: background `rgb(245, 180, 60)`, with the gold halo.
+  - ArrowRight leaves it. Its background is then `rgba(245, 180, 60, 0.12)`, with gold text and an inset gold ring.
+  - ArrowLeft goes back to it.
+- **On the TV (kids profile):**
+  - Opening "La leyenda de Klaus" put the focus on "Reanudar · Quedan 97 min" within 1.5 s.
+  - With the focus elsewhere, it shows the outline look.
+  - OK resumed at the saved time (1:20).
+  - Back from the player landed on "Reanudar" again.
+  - The halo was cut on the left by the column's clip at first; with the column fix it shows whole, and the description stays at the same place and width (49 px, 700 px).
+- **Full chain** (`tests/artifacts/chain27.out`): 33 e2e runs on Chromium 79 and 108, all pass. The only BLOCKED check is the usual AC-PF5 (real account, opt-in). Static suites 39/39.
+
 ## beta.26 (1.3.22-beta.26): Resume button
 
 - **Root causes, found on the TV:**

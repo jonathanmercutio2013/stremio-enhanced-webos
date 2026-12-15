@@ -694,6 +694,12 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.27 review
+
+Only focus handling (`keys.ts`: one timer per title page that focuses an existing button) and CSS (`styles.ts`) changed. Nothing new reads or stores data, makes network requests or needs permissions.
+
+Result: PASS.
+
 ## beta.26 review
 
 - **What P17 reads.**

@@ -68,7 +68,28 @@ await s.check('R2', `(${ENGINE}) the saved link changed (as debrid links do): so
   return JSON.stringify(v);
 });
 
-await s.check('R3', `(${ENGINE}) the source is gone from today's list: no tag, Resume still shows (Stremio's saved stream)`, async () => {
+await s.check('R5', `(${ENGINE}) beta.27: the title page opens on Resume (filled gold with a halo); away from it, Resume is a gold outline, not filled`, async () => {
+  // R2 just opened the page without a key press: the Resume button must have taken the focus from the Back button
+  try { await page.waitForFunction(() => { const p = document.querySelector('[class*="actions-"] [class*="play-button-"]'); return p && document.activeElement === p; }, null, { timeout: 8000, polling: 150 }); }
+  catch (e) { throw new Error('Resume not focused; active: ' + await page.evaluate(() => { const a = document.activeElement; return a ? a.tagName + '.' + String(a.className).slice(0, 60) : 'none'; })); }
+  const style = () => page.evaluate(() => { const p = document.querySelector('[class*="actions-"] [class*="play-button-"]'); const cs = getComputedStyle(p); return { focused: document.activeElement === p, bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow }; });
+  const on = await style();
+  eq(on.bg, 'rgb(245, 180, 60)', 'focused background');
+  assert(/rgba\(245, 180, 60, 0\.65\)/.test(on.shadow), 'focused halo: ' + on.shadow);
+  await page.keyboard.press('ArrowRight');
+  await sleep(400);
+  const off = await style();
+  assert(!off.focused, 'focus did not move');
+  eq(off.bg, 'rgba(245, 180, 60, 0.12)', 'unfocused background (outline look)');
+  eq(off.color, 'rgb(245, 180, 60)', 'unfocused text');
+  assert(/inset/.test(off.shadow), 'unfocused gold ring: ' + off.shadow);
+  await page.keyboard.press('ArrowLeft');
+  await sleep(400);
+  eq((await style()).focused, true, 'ArrowLeft back to Resume');
+  return 'focused ' + JSON.stringify(on) + ' | unfocused ' + JSON.stringify(off);
+});
+
+await s.check('R3',`(${ENGINE}) the source is gone from today's list: no tag, Resume still shows (Stremio's saved stream)`, async () => {
   assert(await editSaved("delete st.title; st.description = 'Source 999';"), 'no saved stream');
   await reload();
   await openDetail();

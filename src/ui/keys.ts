@@ -399,6 +399,39 @@ export function settleFocus(): void {
   if (!a || a === document.body || !isNavigable(a)) focusFirstInRoute();
 }
 
+// ---- beta.27: a title page opens on its Resume button ------------------------------------------------------------------
+// Stremio draws the Resume button only when there is saved progress, once the library item and the sources have loaded
+// (1-6 s on the TV); until then the focus sits on the page's Back button. As soon as the button is on screen it gets the
+// focus, the way Netflix, Prime Video and Disney+ open a title on Resume, so OK resumes at once. Never over the user's own
+// choice: not after a key press, not in pointer mode, not with a modal or menu open, and only from the Back button, the nav
+// bar or nothing useful.
+const TITLE_ROUTE = /^#\/detail\//;
+const RESUME_BUTTON = '[class*="actions-vSzfT"] [class*="play-button-"]';
+let resumeRun = 0;
+function focusResumeOnTitle(): void {
+  const run = ++resumeRun;
+  if (!TITLE_ROUTE.test(location.hash)) return;
+  const key = routeKey();
+  let pressed = false;
+  const onKey = (e: KeyboardEvent): void => { if (e.isTrusted) pressed = true; };
+  window.addEventListener('keydown', onKey, true);
+  const stop = (): void => window.removeEventListener('keydown', onKey, true);
+  const t0 = Date.now();
+  const tick = (): void => {
+    if (run !== resumeRun || pressed || routeKey() !== key || Date.now() - t0 > 12000) { stop(); return; }
+    if (modalOpen() || stremioOverlayOpen() || document.documentElement.classList.contains('etv-pointer')) { stop(); return; }
+    const btn = (routeRoot() || document).querySelector<HTMLElement>(RESUME_BUTTON);
+    if (btn && isNavigable(btn) && isVisible(btn)) {
+      const a = activeEl() as HTMLElement | null;
+      const unchosen = !a || a === document.body || !isNavigable(a) || !!a.closest('[class*="back-button-container"]') || !!a.closest(NAV_BAR);
+      if (a !== btn && unchosen) btn.focus({ preventScroll: true });
+      stop(); return;
+    }
+    setTimeout(tick, 150);
+  };
+  setTimeout(tick, 150);
+}
+
 export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
@@ -441,7 +474,10 @@ export function installKeys(): void {
     [120, 450, 1000].forEach((ms) => setTimeout(settleFocus, ms));
     const old = prevHash;
     prevHash = routeKey();
-    if (old !== prevHash) restoreFocusMark(old); // the same route twice (S05 plus the browser's own event): keep the first
+    if (old !== prevHash) {
+      restoreFocusMark(old); // the same route twice (S05 plus the browser's own event): keep the first
+      focusResumeOnTitle();
+    }
   });
   // Boot, the profile picker and the PIN screen: profiles.ts (one observer, 90 s cap, never pulls focus back).
   // PIN fields: on-screen 0-9 pad instead of the webOS keyboard (pinpad.ts). Before installProfiles so the PIN screen focuses the pad.

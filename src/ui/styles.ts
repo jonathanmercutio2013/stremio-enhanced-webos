@@ -165,6 +165,20 @@ html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { font-size: 1.2rem !important;
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt { pointer-events: none !important; cursor: default !important; }
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN:focus, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
 html.etv-tv .actions-vSzfT .button-obORB.round-zEvda { display: none !important; }
+/* beta.27: the Resume button (title page) looks like See more until it has the focus: a gold outline, gold text and a light
+   gold tint, so "filled gold" always means "this is where you are". Focused it is filled gold with a stronger halo and grows a
+   little; keys.ts gives it the focus when the page opens (Netflix, Prime Video and Disney+ open a title on Resume). */
+html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) { background-color: rgba(245, 180, 60, 0.12) !important; color: #f5b43c !important; box-shadow: inset 0 0 0 0.16rem rgba(245, 180, 60, 0.75) !important; backdrop-filter: blur(5px); }
+html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) * { color: #f5b43c !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) .separator-HJ8eC { background-color: rgba(245, 180, 60, 0.5) !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) .sublabel-l3dKZ { opacity: 0.9; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE { transition: none !important; }
+/* the detail column clips at its padding box, 0.5rem left of the buttons: it starts 1.5rem further left with 1.5rem more padding
+   (and 1.5rem more max width), so the halo is not cut and nothing in the column moves */
+html.etv-tv .hero-ZcW1c { margin-left: -1.5rem !important; padding-left: 2rem !important; max-width: calc(50rem + 0.5rem + 3.5rem + 1.5rem) !important; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover { background-color: #f5b43c !important; color: #1a1408 !important; box-shadow: 0 0 0 0.3rem rgba(245, 180, 60, 0.35), 0 0 2.2rem 0.7rem rgba(245, 180, 60, 0.65) !important; transform: scale(1.04); transform-origin: left center; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus *, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover * { color: #1a1408 !important; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus .separator-HJ8eC, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover .separator-HJ8eC { background-color: rgba(26, 20, 8, 0.4) !important; }
 
 /* ---- beta.14: side info panel (Discover, Library). Same width; bigger text and the full description, scrolling down
    inside the panel; IMDb rating and genres are information only. */

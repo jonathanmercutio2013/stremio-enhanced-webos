@@ -6,8 +6,12 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.22-beta.26).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.23-beta.27).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.27 (Resume button focus):**
+> - **A title page opens on "Resume"** when the title has saved progress, as Netflix, Prime Video and Disney+ do on a TV: press OK and it plays from where you left off. Coming back from the player also lands on it. It never moves the focus after you press a key, use the pointer or open a menu.
+> - **Filled gold now always means "you are here".** "Resume" is a gold outline while the focus is elsewhere; with the focus it is filled gold with a halo.
+>
 > **beta.26 (Resume button):**
 > - **"Resume" now shows whenever a title has saved progress.** Before, it showed only now and then, for two reasons:
 >   - Stremio 6.1.3 shows it for a movie only when the metadata addon lists the movie as a video, and most do not.
