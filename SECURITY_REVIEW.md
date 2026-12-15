@@ -694,6 +694,14 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.28 review
+
+- **P18** changes only how element positions are scaled: a hidden 10 px probe element is added to the page and removed once, to measure. Nothing is stored or sent.
+- **`styles.ts`:** CSS only.
+- Nothing new reads data, makes network requests or needs permissions.
+
+Result: PASS.
+
 ## beta.27 review
 
 Only focus handling (`keys.ts`: one timer per title page that focuses an existing button) and CSS (`styles.ts`) changed. Nothing new reads or stores data, makes network requests or needs permissions.

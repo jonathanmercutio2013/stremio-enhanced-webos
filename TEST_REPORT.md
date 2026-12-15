@@ -1226,6 +1226,24 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.28 (1.3.24-beta.28): title page buttons
+
+- **What the user saw:**
+  - The name of "Add to library" and the other round buttons showed far above them, in the middle of the description.
+  - Resume's halo ran into "Add to library".
+  - With the Magic Remote, Resume sometimes stayed green.
+- **Measured on the TV:**
+  - The interface zoom is 1.25 on `<html>`.
+  - A `zoom: 2` probe of 10 px reports 10 px wide, so this engine's rects are already unzoomed.
+  - The button's top was at 772 px; the tooltip's top was placed at 575 px, which is 772 / 1.25 minus the tooltip.
+  - With P18 the tooltip ends 15 px above the button, centred on it.
+- **Suite `beta26-resume`, both engines, now 7/7:**
+  - **R5:** the focused halo value is updated.
+  - **R6** (new): at the TV's 1.25 scale, the tooltip of "Add to library" ends 0-24 px above it and is centred within 4 px. The icon buttons are 4rem tall (60 px), and the gap after Resume is 33-47 px.
+  - **R7** (new): with the pointer, Resume is gold under the pointer and the outline once the pointer leaves, while it keeps the focus. It is never green.
+- **On the TV (kids profile):** the screenshots show the bigger buttons, the halo clear of "Add to library", and "Añadir a la biblioteca" right over its button.
+- **Full chain** (`tests/artifacts/chain28.out`, full rebuild with P18): 33 e2e runs on Chromium 79 and 108, all pass. The only BLOCKED check is the usual AC-PF5 (real account, opt-in). Static suites 39/39.
+
 ## beta.27 (1.3.23-beta.27): Resume button focus
 
 - **What the user saw:** "Reanudar" was always filled gold, the same look as a focused control, while the focus was really on the Back button (also filled gold). Two gold buttons, and no way to tell which one OK would press.

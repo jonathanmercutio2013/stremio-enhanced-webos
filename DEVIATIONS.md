@@ -170,6 +170,14 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.24-beta.28 (title page buttons)
+
+- **P18 `p18-interface-rect-zoom.patch` (`src/common/interfaceScale.ts`).**
+  - **The bug:** upstream's `getInterfaceRect` divides `getBoundingClientRect()` by the CSS zoom of the interface scale (P8). That is right only where the engine reports rects with the zoom applied (standardized CSS zoom, Chromium 128+). The TV's Chromium 79, and the 87-108 of later webOS TVs, report unzoomed CSS pixels already. With the TV's 1.25 scale, tooltips landed a fifth of the way above their button (in the middle of the description), and the other users of this function (the action menu, the TV guide's scroll) were off the same way.
+  - **The fix:** P18 measures once, with a hidden probe at `zoom: 2`, whether rects include the zoom, and divides only when they do.
+- **Title page buttons (`styles.ts`).** On the TV they are 4rem tall instead of 3.5rem, with bigger icons and text and 2.25rem after the primary button. Tooltips are 1.1rem.
+- **Resume button states.** The gold outline is now its look in every state but D-pad focus and pointer hover. With the Magic Remote the focus stays on the button after the pointer leaves it, and upstream's `:focus` colour (the theme's action colour, green) showed then.
+
 ### Release 1.3.23-beta.27 (Resume button focus)
 
 - **Initial focus on a title page.** Upstream leaves the focus to the browser (on the TV it lands on the Back button). Here, when the page has a primary "Resume" action, `keys.ts` focuses it as soon as Stremio draws it (up to 12 s after the route change). It does not when a key was pressed since the route change, in pointer mode, with a modal or Stremio menu open, or when the focus is on anything other than the Back button, the nav bar or nothing.

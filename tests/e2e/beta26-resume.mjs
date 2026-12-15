@@ -75,7 +75,7 @@ await s.check('R5', `(${ENGINE}) beta.27: the title page opens on Resume (filled
   const style = () => page.evaluate(() => { const p = document.querySelector('[class*="actions-"] [class*="play-button-"]'); const cs = getComputedStyle(p); return { focused: document.activeElement === p, bg: cs.backgroundColor, color: cs.color, shadow: cs.boxShadow }; });
   const on = await style();
   eq(on.bg, 'rgb(245, 180, 60)', 'focused background');
-  assert(/rgba\(245, 180, 60, 0\.65\)/.test(on.shadow), 'focused halo: ' + on.shadow);
+  assert(/rgba\(245, 180, 60, 0\.6\)/.test(on.shadow), 'focused halo: ' + on.shadow);
   await page.keyboard.press('ArrowRight');
   await sleep(400);
   const off = await style();
@@ -87,6 +87,55 @@ await s.check('R5', `(${ENGINE}) beta.27: the title page opens on Resume (filled
   await sleep(400);
   eq((await style()).focused, true, 'ArrowLeft back to Resume');
   return 'focused ' + JSON.stringify(on) + ' | unfocused ' + JSON.stringify(off);
+});
+
+await s.check('R6', `(${ENGINE}) beta.28: at the TV's 1.25 scale (CSS zoom), an icon button's name (tooltip) sits right over it (P18), and Resume's halo leaves room for Add to library`, async () => {
+  // the TV's default UI scale; this engine reports getBoundingClientRect() without the zoom, as the TV's Chromium does
+  const prevScale = await page.evaluate(() => { const v = localStorage.getItem('enhancedtv.uiScale'); localStorage.setItem('enhancedtv.uiScale', '1.25'); window.EnhancedTV.reapplyScale(); return v; });
+  await sleep(800);
+  await page.evaluate(() => document.querySelector('[class*="actions-"] [class*="play-button-"]').focus());
+  await sleep(300);
+  await page.keyboard.press('ArrowRight');
+  await sleep(600);
+  const m = await page.evaluate(() => {
+    const a = document.activeElement;
+    const tip = Array.from(document.querySelectorAll('.tooltips-items-container > *')).find((x) => x.classList.contains('active'));
+    const p = document.querySelector('[class*="actions-"] [class*="play-button-"]').getBoundingClientRect();
+    const r = a.getBoundingClientRect();
+    const t = tip ? tip.getBoundingClientRect() : null;
+    return { cls: String(a.className).slice(0, 40), btn: { l: r.left, t: r.top, w: r.width, h: r.height }, tip: t ? { l: t.left, t: t.top, w: t.width, h: t.height, txt: tip.textContent } : null, gap: r.left - p.right, scale: getComputedStyle(document.documentElement).getPropertyValue('--interface-scale').trim() };
+  });
+  assert(/toggle-button/.test(m.cls), 'focus is not on Add to library: ' + m.cls);
+  assert(m.tip, 'no tooltip shown');
+  const below = m.btn.t - (m.tip.t + m.tip.h);
+  assert(below >= 0 && below <= 24, 'tooltip is ' + Math.round(below) + ' px above its button: ' + JSON.stringify(m));
+  const centre = (m.tip.l + m.tip.w / 2) - (m.btn.l + m.btn.w / 2);
+  assert(Math.abs(centre) <= 4, 'tooltip off centre by ' + Math.round(centre) + ' px');
+  assert(m.btn.h >= 55, 'icon buttons are ' + m.btn.h + ' px tall (4rem expected)');
+  assert(m.gap >= 28, 'gap after Resume is ' + Math.round(m.gap) + ' px');
+  eq(m.scale, '1.25', 'interface scale');
+  await page.evaluate((v) => { if (v === null) localStorage.removeItem('enhancedtv.uiScale'); else localStorage.setItem('enhancedtv.uiScale', v); window.EnhancedTV.reapplyScale(); }, prevScale);
+  await sleep(800);
+  return JSON.stringify(m);
+});
+
+await s.check('R7', `(${ENGINE}) beta.28: with the pointer, Resume is gold under the pointer and the gold outline once it leaves (never Stremio's green)`, async () => {
+  const box = await page.evaluate(() => { const r = document.querySelector('[class*="actions-"] [class*="play-button-"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(box.x - 300, box.y - 300);
+  await page.mouse.move(box.x, box.y, { steps: 5 });
+  await sleep(500);
+  const st = () => page.evaluate(() => { const p = document.querySelector('[class*="actions-"] [class*="play-button-"]'); return { pointer: document.documentElement.classList.contains('etv-pointer'), focused: document.activeElement === p, bg: getComputedStyle(p).backgroundColor }; });
+  const over = await st();
+  assert(over.pointer, 'not in pointer mode');
+  eq(over.bg, 'rgb(245, 180, 60)', 'background under the pointer');
+  await page.mouse.move(box.x, box.y - 250, { steps: 5 });
+  await sleep(500);
+  const away = await st();
+  eq(away.bg, 'rgba(245, 180, 60, 0.12)', 'background after the pointer left (focused: ' + away.focused + ')');
+  // back to the D-pad for the next checks
+  await page.keyboard.press('ArrowDown');
+  await sleep(300);
+  return 'over ' + JSON.stringify(over) + ' | away ' + JSON.stringify(away);
 });
 
 await s.check('R3',`(${ENGINE}) the source is gone from today's list: no tag, Resume still shows (Stremio's saved stream)`, async () => {

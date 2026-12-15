@@ -6,8 +6,13 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.23-beta.27).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.24-beta.28).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.28 (title page buttons):**
+> - **Button names show right over their button.** With the TV's interface scale, the name of "Add to library", "Watched", "Like" and the other round buttons appeared far above, in the middle of the description. The same fix puts other pop-up menus in their place.
+> - **Bigger buttons, like the leading streaming apps on a TV:** one row, all the same height, with bigger icons and text, and more space after "Resume" so its halo does not run into "Add to library".
+> - **No more green "Resume" with the Magic Remote:** after the pointer leaves it, it goes back to the gold outline.
+>
 > **beta.27 (Resume button focus):**
 > - **A title page opens on "Resume"** when the title has saved progress, as Netflix, Prime Video and Disney+ do on a TV: press OK and it plays from where you left off. Coming back from the player also lands on it. It never moves the focus after you press a key, use the pointer or open a menu.
 > - **Filled gold now always means "you are here".** "Resume" is a gold outline while the focus is elsewhere; with the focus it is filled gold with a halo.

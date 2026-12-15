@@ -6,8 +6,13 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.23-beta.27).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.24-beta.28).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.28 (botones de la ficha):**
+> - **El nombre de cada botón sale justo encima de él.** Con la escala de interfaz del TV, el nombre de "Añadir a la biblioteca", "Visto", "Me gusta" y los demás botones redondos salía muy arriba, en medio de la descripción. El mismo arreglo pone en su sitio otros menús emergentes.
+> - **Botones más grandes, como en las principales apps de streaming en un TV:** una sola fila, todos de la misma altura, con íconos y texto más grandes, y más espacio después de "Reanudar" para que su halo no se monte sobre "Añadir a la biblioteca".
+> - **"Reanudar" ya no se pone verde con el Magic Remote:** cuando el puntero sale de él, vuelve al borde dorado.
+>
 > **beta.27 (foco en Reanudar):**
 > - **La ficha abre con el foco en "Reanudar"** cuando el título tiene progreso guardado, como Netflix, Prime Video y Disney+ en un TV: presionas OK y sigue donde quedaste. Al volver del reproductor también queda ahí. Nunca mueve el foco si ya presionaste una tecla, usas el puntero o abriste un menú.
 > - **Relleno dorado ahora siempre significa "estás aquí".** "Reanudar" se ve con borde dorado mientras el foco está en otro lado; con el foco se rellena de dorado con un halo.

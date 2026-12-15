@@ -166,19 +166,38 @@ html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN, html.etv-tv .hero-xD2Bo .links
 html.etv-tv .hero-xD2Bo .facts-BdLyr .imdb-RkdxN:focus, html.etv-tv .hero-xD2Bo .links-r016z .pill-dDgpt:focus { outline: none !important; box-shadow: none !important; background-color: transparent !important; }
 html.etv-tv .actions-vSzfT .button-obORB.round-zEvda { display: none !important; }
 /* beta.27: the Resume button (title page) looks like See more until it has the focus: a gold outline, gold text and a light
-   gold tint, so "filled gold" always means "this is where you are". Focused it is filled gold with a stronger halo and grows a
-   little; keys.ts gives it the focus when the page opens (Netflix, Prime Video and Disney+ open a title on Resume). */
-html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) { background-color: rgba(245, 180, 60, 0.12) !important; color: #f5b43c !important; box-shadow: inset 0 0 0 0.16rem rgba(245, 180, 60, 0.75) !important; backdrop-filter: blur(5px); }
-html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) * { color: #f5b43c !important; }
-html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) .separator-HJ8eC { background-color: rgba(245, 180, 60, 0.5) !important; }
-html.etv-tv .actions-vSzfT .play-button-UgPyE:not(:focus) .sublabel-l3dKZ { opacity: 0.9; }
-html.etv-tv .actions-vSzfT .play-button-UgPyE { transition: none !important; }
+   gold tint, so "filled gold" always means "this is where you are". Focused it is filled gold with a halo and grows a little;
+   keys.ts gives it the focus when the page opens (Netflix, Prime Video and Disney+ open a title on Resume).
+   beta.28: the outline is the look in every state but "D-pad focus" and "pointer over it": with the Magic Remote the focus stays
+   on the button after the pointer leaves it, and Stremio's own :focus colour (green) showed then. */
+html.etv-tv .actions-vSzfT .play-button-UgPyE { background-color: rgba(245, 180, 60, 0.12) !important; color: #f5b43c !important; box-shadow: inset 0 0 0 0.16rem rgba(245, 180, 60, 0.75) !important; backdrop-filter: blur(5px); transition: none !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE * { color: #f5b43c !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE .separator-HJ8eC { background-color: rgba(245, 180, 60, 0.5) !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE .sublabel-l3dKZ { opacity: 0.9; }
 /* the detail column clips at its padding box, 0.5rem left of the buttons: it starts 1.5rem further left with 1.5rem more padding
    (and 1.5rem more max width), so the halo is not cut and nothing in the column moves */
 html.etv-tv .hero-ZcW1c { margin-left: -1.5rem !important; padding-left: 2rem !important; max-width: calc(50rem + 0.5rem + 3.5rem + 1.5rem) !important; }
-html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover { background-color: #f5b43c !important; color: #1a1408 !important; box-shadow: 0 0 0 0.3rem rgba(245, 180, 60, 0.35), 0 0 2.2rem 0.7rem rgba(245, 180, 60, 0.65) !important; transform: scale(1.04); transform-origin: left center; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover { background-color: #f5b43c !important; color: #1a1408 !important; box-shadow: 0 0 0 0.25rem rgba(245, 180, 60, 0.35), 0 0 1.6rem 0.35rem rgba(245, 180, 60, 0.6) !important; transform: scale(1.04); transform-origin: left center; }
 html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus *, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover * { color: #1a1408 !important; }
-html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus .separator-HJ8eC, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover .separator-HJ8eC { background-color: rgba(26, 20, 8, 0.4) !important; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus .separator-HJ8eC, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover .separator-HJ8eC { background-color: rgba(26, 20, 8, 0.4) !important; opacity: 1; }
+html.etv-dpad .actions-vSzfT .play-button-UgPyE:focus .sublabel-l3dKZ, html.etv-pointer .actions-vSzfT .play-button-UgPyE:hover .sublabel-l3dKZ { opacity: 0.85; }
+/* beta.28: the title page's buttons read from the couch, like the leading streaming apps on a TV (one row, every button the same
+   height, round icon buttons with their name over the one you are on): 4rem tall instead of 3.5rem, bigger icons and text,
+   brighter icons, and a wider gap after Resume so its halo does not run into Add to library. */
+html.etv-tv .actions-vSzfT .play-button-UgPyE { height: 4rem !important; padding: 0 2rem !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE .icon-dC7F4 { width: 1.6rem !important; height: 1.6rem !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE .label-mgEau, html.etv-tv .actions-vSzfT .play-button-UgPyE .sublabel-l3dKZ { font-size: 1.15rem !important; }
+html.etv-tv .actions-vSzfT .play-button-UgPyE .sublabel-l3dKZ { max-width: 16rem !important; }
+html.etv-tv .actions-vSzfT .primary-M9z8y { margin-right: 2.25rem !important; }
+html.etv-tv .actions-vSzfT .button-obORB, html.etv-tv .actions-vSzfT .group-HhJHU { height: 4rem !important; }
+html.etv-tv .actions-vSzfT .button-obORB .icon-S_5aa { width: 1.6rem !important; height: 1.6rem !important; opacity: 1; }
+html.etv-tv .actions-vSzfT .button-obORB .label-OHDbz { font-size: 1.1rem !important; }
+html.etv-tv .actions-vSzfT .toggle-button-DCx8o { --glyph: 1.75rem !important; --icon-opacity: 0.95; width: 4rem !important; height: 4rem !important; }
+html.etv-tv .actions-vSzfT .rate-button-CqORj { width: 4rem !important; height: 4rem !important; }
+html.etv-tv .actions-vSzfT .rate-button-CqORj .glyph-ENjdo { width: 1.75rem !important; height: 1.75rem !important; }
+html.etv-tv .actions-vSzfT .rate-button-CqORj .icon-ylGkT { opacity: 0.95; }
+/* beta.28: tooltips (the name of an icon button) in a size you can read from the couch; P18 puts them right over their button */
+html.etv-tv .tooltip-container-Qpse8 { height: auto !important; min-height: 2.6rem; padding: 0.35rem 1.1rem !important; font-size: 1.1rem !important; font-weight: 600; white-space: nowrap; pointer-events: none; }
 
 /* ---- beta.14: side info panel (Discover, Library). Same width; bigger text and the full description, scrolling down
    inside the panel; IMDb rating and genres are information only. */

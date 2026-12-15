@@ -1,0 +1,33 @@
+--- a/src/common/interfaceScale.ts
++++ b/src/common/interfaceScale.ts
+@@ -21,10 +21,29 @@
+ 
+ const getInterfaceScale = () => cssScale;
+ 
++// P18: only engines with standardized CSS zoom (Chromium 128+) report getBoundingClientRect() with the zoom applied. Older
++// ones (webOS 6 has Chromium 79, later webOS TVs 87-108) already report unzoomed CSS pixels, so dividing again put tooltips
++// and menus far above their button (a fifth of the way at the TV's 1.25 scale). Measured once, with a zoomed probe.
++let rectsZoomed: boolean | null = null;
++const rectsIncludeZoom = (): boolean => {
++    if (rectsZoomed !== null) return rectsZoomed;
++    try {
++        const probe = document.createElement('div');
++        probe.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:10px;visibility:hidden;pointer-events:none;zoom:2';
++        document.body.appendChild(probe);
++        rectsZoomed = probe.getBoundingClientRect().width > 15;
++        document.body.removeChild(probe);
++        return rectsZoomed;
++    } catch (e) {
++        return true;
++    }
++};
++
+ // Pointer coordinates include CSS zoom; positioned UI uses unzoomed CSS pixels.
+ const getInterfaceRect = (element: Element) => {
+     const { x, y, width, height } = element.getBoundingClientRect();
+-    return new DOMRect(x / cssScale, y / cssScale, width / cssScale, height / cssScale);
++    const k = rectsIncludeZoom() ? cssScale : 1;
++    return new DOMRect(x / k, y / k, width / k, height / k);
+ };
+ 
+ const scaleMediaQuery = (query: string, scale = cssScale) => query.replace(
