@@ -1,0 +1,183 @@
+--- a/src/routes/Details/useLastUsedFallback.ts
++++ b/src/routes/Details/useLastUsedFallback.ts
+@@ -11,7 +11,7 @@
+ const fileOf = (s: any): string => norm(s && s.behaviorHints && s.behaviorHints.filename);
+ const sizeOf = (s: any): number | null => (s && s.behaviorHints && typeof s.behaviorHints.videoSize === 'number' ? s.behaviorHints.videoSize : null);
+ 
+-const savedStream = (metaId: string, videoId: string): any => {
++export const savedStream = (metaId: string, videoId: string): any => {
+     try {
+         const raw = window.localStorage.getItem('streams');
+         if (!raw) return null;
+@@ -23,6 +23,14 @@
+         return null;
+     }
+ };
++
++// P19 (beta.29): what plays only through a streaming server (the TV has none unless the user set a LAN server in
++// Stremio's settings): a torrent or magnet link, and a link whose addon asks for headers the server adds (proxyHeaders).
++// A notWebReady link plays without a server here: with no server URL stremio-video loads it straight into WebOsVideo,
++// whose canPlayStream accepts every stream (only HTMLVideo, behind the server, refuses notWebReady).
++export const needsServer = (s: any): boolean => !!s && (typeof s.infoHash === 'string' ||
++    (typeof s.url === 'string' && s.url.startsWith('magnet:')) ||
++    !!(s.behaviorHints && s.behaviorHints.proxyHeaders && typeof s.behaviorHints.proxyHeaders === 'object'));
+ 
+ const sameTorrent = (a: any, b: any): boolean => typeof a.infoHash === 'string' && a.infoHash.length > 0 &&
+     a.infoHash.toLowerCase() === String(b.infoHash || '').toLowerCase() && (a.fileIdx ?? null) === (b.fileIdx ?? null);
+--- a/src/routes/Details/usePrimaryAction.ts
++++ b/src/routes/Details/usePrimaryAction.ts
+@@ -3,10 +3,12 @@
+ import { useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { useModelState, useProfile } from 'stremio/common';
++import useStreamingServer from 'stremio/common/useStreamingServer';
+ import type { PrimaryAction } from './Actions';
+ import useStreamPlay from './Streams/useStreamPlay';
+ import useEpisodeNavigation from './useEpisodeNavigation';
+ import { getEpisodeLabel, getMinutesLeft } from 'stremio/common/format';
++import { needsServer, savedStream } from './useLastUsedFallback';
+ 
+ type ContinueWatchingPreview = {
+     items: { _id: string, state: { videoId: string | null }, deepLinks: LibraryItemDeepLinks }[],
+@@ -15,6 +17,11 @@
+ const usePrimaryAction = (metaItem: MetaItemMetaDetails | null, video: Video | null, libraryItem: LibraryItem | null, streams: MetaDetails['streams'], canMarkWatched: boolean): PrimaryAction | null => {
+     const { t } = useTranslation();
+     const profile = useProfile();
++    // P19 (beta.29): without a streaming server a torrent cannot play ("streaming server not available"). Resume then
++    // skips a torrent source and plays the best direct or debrid source; the player starts any source of this video at
++    // the saved time. With a LAN server ready, nothing changes.
++    const streamingServer = useStreamingServer() as any;
++    const serverUp = streamingServer?.settings?.type === 'Ready';
+     const continueWatching = useModelState({ model: 'continue_watching_preview', action: null }) as ContinueWatchingPreview;
+     const resumeHref = useMemo(() => {
+         return profile.settings.playerType === null ?
+@@ -26,16 +33,26 @@
+         return video !== null ?
+             streams
+                 .flatMap((resource) => resource.content.type === 'Ready' ? resource.content.content : [])
+-                .find((stream) => stream.lastUsed === true) ?? null
++                .find((stream) => stream.lastUsed === true && (serverUp || !needsServer(stream))) ?? null
+             :
+             null;
+-    }, [video, streams]);
++    }, [video, streams, serverUp]);
++    // P19: the stream Stremio saved (the one the "Continue watching" link plays) is a torrent and there is no server
++    const savedNeedsServer = useMemo(() => {
++        const metaId = metaItem?.id;
++        const videoId = libraryItem?.state.video_id;
++        if (serverUp || typeof metaId !== 'string' || typeof videoId !== 'string') return false;
++        const saved = savedStream(metaId, videoId);
++        return saved !== null && needsServer(saved.stream);
++    }, [serverUp, metaItem?.id, libraryItem?.state.video_id]);
++    const usableResumeHref = savedNeedsServer ? null : resumeHref;
+     // P17: with no source flagged and no stream saved on this TV (e.g. watched on another device), resume with the source
+     // the "TV recommended" choice ranks first (P14, scored by the Enhanced layer from what this TV decodes); Stremio's
+     // player starts any source of this video at the saved time. Without that score, the first source of the list.
+     const firstReady = useMemo(() => {
+         if (video === null) return null;
+-        const all = streams.flatMap((resource) => resource.content.type === 'Ready' ? resource.content.content : []);
++        const all = streams.flatMap((resource) => resource.content.type === 'Ready' ? resource.content.content : [])
++            .filter((stream) => serverUp || !needsServer(stream));
+         const enhanced = (window as any).EnhancedTV;
+         if (!enhanced || typeof enhanced.tvRecommend !== 'function') return all[0] ?? null;
+         let best: Stream | null = null;
+@@ -46,8 +63,8 @@
+             if (score > bestScore) { best = stream; bestScore = score; }
+         });
+         return best;
+-    }, [video, streams]);
+-    const playStream = lastUsed ?? (resumeHref === null ? firstReady : null);
++    }, [video, streams, serverUp]);
++    const playStream = lastUsed ?? (usableResumeHref === null ? firstReady : null);
+     const { href, target, download, play } = useStreamPlay(playStream, profile.settings.playerType, { videoId: video?.id, videoReleased: video?.released, canMarkWatched });
+     const { openEpisode } = useEpisodeNavigation();
+ 
+@@ -63,11 +80,11 @@
+             }
+             // P17: no source of today's list matches the one played; resume with the stream Stremio saved, the same
+             // link its "Continue watching" row plays
+-            if (lastUsed === null && resumeHref !== null) {
++            if (lastUsed === null && usableResumeHref !== null) {
+                 return {
+                     label: t('LIBRARY_RESUME'),
+                     sublabel: t('CONTINUE_WATCHING_TIME_LEFT', { minutes }),
+-                    href: resumeHref,
++                    href: usableResumeHref,
+                 };
+             }
+             if (playStream === null) {
+@@ -94,10 +111,11 @@
+         return {
+             label: episode !== null ? `${t('LIBRARY_RESUME')} ${episode}` : t('LIBRARY_RESUME'),
+             sublabel: t('CONTINUE_WATCHING_TIME_LEFT', { minutes }),
+-            href: resumeHref,
+-            onClick: resumeHref === null ? () => openEpisode(current.deepLinks.metaDetailsStreams) : undefined,
++            // P19: a saved torrent with no server opens the episode's sources instead
++            href: usableResumeHref,
++            onClick: usableResumeHref === null ? () => openEpisode(current.deepLinks.metaDetailsStreams) : undefined,
+         };
+-    }, [metaItem, video, libraryItem, lastUsed, playStream, href, target, download, play, resumeHref, openEpisode, t]);
++    }, [metaItem, video, libraryItem, lastUsed, playStream, href, target, download, play, usableResumeHref, openEpisode, t]);
+ };
+ 
+ export default usePrimaryAction;
+--- a/src/routes/Details/Streams/Streams.tsx
++++ b/src/routes/Details/Streams/Streams.tsx
+@@ -20,6 +20,7 @@
+ import OfflineNotice from './OfflineNotice';
+ import Stream from './Stream';
+ import useStreamsByAddon from './useStreamsByAddon';
++import { needsServer } from '../useLastUsedFallback';
+ import styles from './Streams.less';
+ 
+ type Props = {
+@@ -121,10 +122,15 @@
+     const { groups, loadingCount, total } = useStreamsByAddon(streams);
+     const [selectedAddon, setSelectedAddonState] = useState(readTvPickChoice);
+     const pick = tvPick();
++    // P19 (beta.29): without a streaming server the TV cannot play torrents or links that need the server's headers, so
++    // the TV pick leaves them out
++    const pickServer = useStreamingServer() as any;
++    const serverUp = pickServer?.settings?.type === 'Ready';
+     const tvGroups = useMemo(() => {
+         if (pick === null) return [];
+         const rows: { addon: any, name: string, stream: any, score: number, order: number }[] = [];
+         groups.forEach(({ addon, name, streams }) => streams.forEach((stream) => {
++            if (!serverUp && needsServer(stream)) return;
+             let score = 0;
+             try { score = Number(pick.score(stream)) || 0; } catch (e) { score = 0; }
+             if (score > 0) rows.push({ addon, name, stream, score, order: rows.length });
+@@ -137,7 +143,7 @@
+             else runs.push({ addon, name, streams: [stream] });
+         });
+         return runs;
+-    }, [groups, pick !== null]);
++    }, [groups, pick !== null, serverUp]);
+     const tvCount = tvGroups.reduce((n, { streams }) => n + streams.length, 0);
+     const setSelectedAddon = useCallback((value: string) => {
+         setSelectedAddonState(value);
+--- a/src/routes/Player/Player.js
++++ b/src/routes/Player/Player.js
+@@ -55,6 +55,13 @@
+ const SUBTITLES_SHEET_QUERY = `(orientation: portrait) and (max-width: ${screenSizes.minimum})`;
+ const SUBTITLES_PANEL_QUERY = `(orientation: landscape) and (max-width: ${screenSizes.xsmall}) and (max-height: ${screenSizes['phone-landscape-size']})`;
+ 
++// P19 (beta.29, Enhanced TV): the TV has no streaming server unless one is set in Settings; say what to do instead of the
++// bare "streaming server not available"
++const torrentNoServerMessage = (language) => /^(es|spa)([-_]|$)/i.test(typeof language === 'string' ? language : '') ?
++    'Esta fuente es un torrent y necesita un servidor de streaming, que el TV no tiene. Elige una fuente directa o de debrid, o pon en Ajustes \u2192 Streaming la URL de un servidor de Stremio de tu red.'
++    :
++    'This source is a torrent and needs a streaming server, which the TV does not have. Pick a direct or debrid source, or set the URL of a Stremio server on your network in Settings \u2192 Streaming.';
++
+ const Player = () => {
+     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
+     const urlParams = React.useMemo(() => ({
+@@ -1110,7 +1117,7 @@
+                         stream={video.state.stream}
+                         {...error}
+                         message={isTorrent && streamingServerOffline
+-                            ? t('SETTINGS_SERVER_UNAVAILABLE')
++                            ? torrentNoServerMessage(settings.interfaceLanguage)
+                             : t('PLAYER_VIDEO_ERROR_' + error.code, { defaultValue: error.message })}
+                     />
+                     :

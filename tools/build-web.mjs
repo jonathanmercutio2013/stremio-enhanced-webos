@@ -26,10 +26,10 @@ for (const f of walk(WEB, [], (n) => n === 'node_modules')) {
   }
 }
 
-// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11,P12,P14,P16,P17,P18 in NUMERIC order (P12 sits on top of P5; a string sort puts p12 before p5)
+// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11,P12,P14,P16,P17,P18,P19 in NUMERIC order (P12 sits on top of P5; a string sort puts p12 before p5)
 const pNum = (f) => { const m = /^p(\d+)/.exec(f); if (!m) fail('patch file without a P number: ' + f); return parseInt(m[1], 10); };
 const patches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.patch')).sort((x, y) => pNum(x) - pNum(y));
-if (patches.length !== 12) fail('expected 12 patch files, found ' + patches.length);
+if (patches.length !== 13) fail('expected 13 patch files, found ' + patches.length);
 for (const p of patches) {
   // normalize the patch's line endings into a temp copy (autocrlf checkouts)
   const tmp = path.join(WORK, p);

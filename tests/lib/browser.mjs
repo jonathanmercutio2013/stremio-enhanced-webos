@@ -35,11 +35,17 @@ const ETV_SHIM = `(function(){
 // ETV_FILE_ACCESS=1. Not the default: on engine 79, request interception leaves the early worker's XHR pending after a
 // reload (45 s timeout), which breaks suites that route requests and reload.
 const FILE_ACCESS = '--allow-file-access-from-files';
+// Stremio's servers push seasonal promo pop-ups (EventModal; a Christmas catalog since mid-December 2026) to every fresh
+// guest. A user closes it once and Stremio remembers; each suite starts a fresh browser, so it closes it the same way
+// (the pop-up's own close button) as soon as it shows, and the D-pad checks start on the page under test.
+const NO_PROMO = "(function(){var go=function(){var b=document.querySelector('[class*=\"event-modal-\"] [class*=\"close-button-container\"]');if(b)b.click();};"
+  + "var arm=function(){if(!document.body){setTimeout(arm,50);return;}new MutationObserver(go).observe(document.body,{childList:true,subtree:true});go();};arm();})();";
 export async function launch(opts = {}) {
   const args = [...(process.env.ETV_FILE_ACCESS ? [FILE_ACCESS] : []), ...(opts.args || [])];
   const browser = ENGINE === '79' ? await launch79({ args }) : await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, userAgent: opts.userAgent, deviceScaleFactor: 1 });
   await context.addInitScript(ETV_SHIM);
+  if (!opts.keepPromo) await context.addInitScript(NO_PROMO);
   if (opts.initScript) await context.addInitScript(opts.initScript);
   return { browser, context };
 }

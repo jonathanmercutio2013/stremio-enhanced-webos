@@ -63,6 +63,9 @@ export async function startFixture() {
     // beta.22: a movie (fxa1) whose sources name different audio, for the "TV recommended" choice
     // beta.25: a movie (fxmany) with 150 sources, for the source list drawn in chunks (P16)
     if (/^\/stream\/movie\/fxmany/.test(u)) return send({ streams: Array.from({ length: 150 }, (_, i) => ({ name: 'Fixture Many', title: 'Source ' + (i + 1), url: media.url('test.webm') })) });
+    // beta.29: a movie (fxtor) with a torrent, a direct source, a link that needs the server's headers and a notWebReady
+    // link, for Resume and "TV recommended" without a streaming server (P19)
+    if (/^\/stream\/movie\/fxtor/.test(u)) return send({ streams: [{ name: 'Fixture Torrent 4K', title: '2160p WEB-DL DDP5.1 Atmos', infoHash: '89abcdef0123456789abcdef0123456789abcdef', fileIdx: 0 }, { name: 'Fixture Direct', title: '1080p WEB-DL DD 5.1', url: media.url('test.webm') }, { name: 'Fixture Proxy', title: '2160p WEB-DL DDP5.1 Atmos HDR', url: media.url('test.webm'), behaviorHints: { proxyHeaders: { request: { 'User-Agent': 'fixture' } } } }, { name: 'Fixture NWR', title: '1080p WEB-DL AAC 2.0', url: media.url('test.webm'), behaviorHints: { notWebReady: true } }] });
     if (/^\/stream\/movie\/fxa1/.test(u)) return send({ streams: AUDIO_STREAMS.map(([name, title]) => ({ name, title, url: media.url('test.webm') })).concat([{ name: 'Fixture Web', title: 'DD+ Atmos 7.1 web page', externalUrl: 'https://example.com/page' }]) });
     if (/^\/stream\//.test(u)) return send({ streams: /fx2/.test(u) ? [{ name: 'Fixture Torrent', title: 'Needs the streaming server', infoHash: '0123456789abcdef0123456789abcdef01234567', fileIdx: 0 }, { name: 'Fixture Broken', title: 'Unplayable url', url: 'http://127.0.0.1:9/broken.webm' }] : streams() });
     if (/^\/subtitles\//.test(u)) return send({ subtitles: [{ id: 'fxsub1', url: media.url('sub1.vtt'), lang: 'eng' }, { id: 'fxsub2', url: media.url('sub2.vtt'), lang: 'spa' }] });

@@ -1226,6 +1226,23 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.29 (1.3.25-beta.29): Resume with torrent sources
+
+- **What the user saw:** a movie's "Resume" button and its "last used" source both failed with "streaming server not available".
+- **Found on the TV (read only):** the source saved as last used was a torrent from a P2P addon, and the TV has no streaming server (`streaming_server.settings` is `Err`). 189 of that title's 251 sources were torrents. Stremio's player shows that message for any torrent while the server is offline.
+- **Checked in the code:** the player starts any source of the same video at the saved time (`libraryItem.state.video_id` equals the stream request's id), so Resume can use another source. With no server URL, stremio-video loads `stream.url` straight into WebOsVideo, which accepts `notWebReady` links. Links with `proxyHeaders` need the server.
+- **New suite `beta29-torrent`, both engines, 4/4.** The fixture movie `fxtor` has a torrent, a direct link, a link with `proxyHeaders` and a `notWebReady` link, with no server running.
+  - **T1:** with the saved stream turned into the torrent, the torrent keeps the "last used" tag; Resume shows the time left and points at the direct link, not the torrent nor the higher-ranked `proxyHeaders` link.
+  - **T2:** Resume starts the direct link at the saved time (3.1 s).
+  - **T3:** playing the torrent shows the new message (source is a torrent, the TV has no server, pick a direct or debrid source or set a LAN server).
+  - **T4:** "TV recommended" lists the direct and `notWebReady` links only, although the scorer ranks the torrent (104) and the `proxyHeaders` link (105.5).
+- **`beta26-resume`:** 7/7 on both engines.
+- **Test harness:** since mid-December 2026 Stremio's servers push a Christmas promo pop-up (EventModal) to every fresh guest, which kept the D-pad suites inside the pop-up (beta24-focusback, focus-audit, beta22-tvpick failed). `launch()` now closes it with its own close button when it shows, as a user does once.
+- **Full chain** (`chain29.out`, finished in `chain29b.out`): the first run was cut by an internet outage after 26 of its 33 runs. With the connection back, its failed suites and the ones it had not reached were run. Final result: every suite FAIL 0; the only BLOCKED is AC-PF5 (opt-in, needs a real account).
+  - `nav` (108) and `beta7-look` (both engines) had failed with no posters on screen during the outage; they pass unchanged with a connection.
+  - `beta22-tvpick` failed on both engines for a real change: when the source selector opens, the focus now moves by itself to the current option (it stayed on the selector until beta.28, with the same harness). The test pressed Down a fixed number of times; it now goes to the "All" option itself. 4/4 on both engines.
+- **On the TV:** installed and started to the profile screen. Resume from a torrent was not repeated there, only on the fixture.
+
 ## beta.28 (1.3.24-beta.28): title page buttons
 
 - **What the user saw:**

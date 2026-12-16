@@ -694,6 +694,14 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.29 review
+
+- **P19** reads `localStorage['streams']` through P17's existing reader (in place, nothing written, sent or logged) and the core's `streaming_server` state. It only chooses among links the core and the addons already provide; it builds no URL.
+- **Player message:** fixed text, no data in it.
+- Nothing new makes network requests or needs permissions.
+
+Result: PASS.
+
 ## beta.28 review
 
 - **P18** changes only how element positions are scaled: a hidden 10 px probe element is added to the page and removed once, to measure. Nothing is stored or sent.

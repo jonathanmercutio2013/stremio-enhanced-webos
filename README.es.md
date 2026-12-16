@@ -6,8 +6,13 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.24-beta.28).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.25-beta.29).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.29 (Reanudar con fuentes torrent):**
+> - **"Reanudar" ya no falla con "el servidor de transmisión no está disponible".** El TV no tiene servidor de streaming, así que las fuentes torrent (las que los addons P2P marcan como torrent) no pueden reproducirse en él. Cuando la última fuente usada fue un torrent, "Reanudar" ahora reproduce la mejor fuente directa o de debrid, desde donde quedaste. La etiqueta de "último usado" se queda en el torrent, porque esa fue la fuente que usaste.
+> - **"Recomendado TV" solo muestra lo que el TV puede reproducir:** mientras no haya servidor de streaming deja fuera las fuentes torrent y los enlaces que necesitan que el servidor les agregue cabeceras. Los enlaces marcados como "no listos para web" se quedan, porque el reproductor propio del TV sí los reproduce.
+> - **Un mensaje claro en una fuente torrent:** dice que la fuente necesita un servidor de streaming y qué hacer: elegir una fuente directa o de debrid, o poner en Ajustes → Streaming la dirección de un servidor de Stremio de tu red. Con ese servidor puesto, los torrents se reproducen y nada de lo anterior cambia.
+>
 > **beta.28 (botones de la ficha):**
 > - **El nombre de cada botón sale justo encima de él.** Con la escala de interfaz del TV, el nombre de "Añadir a la biblioteca", "Visto", "Me gusta" y los demás botones redondos salía muy arriba, en medio de la descripción. El mismo arreglo pone en su sitio otros menús emergentes.
 > - **Botones más grandes, como en las principales apps de streaming en un TV:** una sola fila, todos de la misma altura, con íconos y texto más grandes, y más espacio después de "Reanudar" para que su halo no se monte sobre "Añadir a la biblioteca".

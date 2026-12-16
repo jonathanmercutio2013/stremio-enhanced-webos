@@ -33,7 +33,12 @@ await s.check('T1', `(${ENGINE}) the selector offers "TV recommended", even with
   const opts = await page.evaluate(() => Array.from(document.querySelectorAll('[role="listbox"] [class*="option"]')).map((o) => o.textContent.trim()));
   assert(opts.length === 3 && LABEL.test(opts[1]), 'options ' + JSON.stringify(opts));
   await shot(page, `beta22-menu-${ENGINE}`);
-  await page.keyboard.press('ArrowDown'); await sleep(250); await page.keyboard.press('Enter'); await sleep(600); // choose All: closes the menu
+  // choose All: closes the menu. The list opens with the focus on the selector or already on the current option
+  // (the popup's own autofocus, seen since beta.29), so go by the option, not by a fixed number of presses.
+  const onAll = () => page.evaluate(() => { const a = document.activeElement; return !!a && a === document.querySelector('[role="listbox"] [role="option"]'); });
+  for (let i = 0; i < 4 && !(await onAll()); i++) { await page.keyboard.press('ArrowDown'); await sleep(250); }
+  assert(await onAll(), 'D-pad did not reach the All option');
+  await page.keyboard.press('Enter'); await sleep(600);
 });
 
 await s.check('T2', `(${ENGINE}) chosen with the D-pad: only sources the TV plays, Atmos in DD+ first, a note with the scan`, async () => {

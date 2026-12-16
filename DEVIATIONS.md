@@ -170,6 +170,15 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.25-beta.29 (Resume with torrent sources)
+
+- **P19 `p19-torrent-without-server.patch`** (`usePrimaryAction.ts`, `useLastUsedFallback.ts`, `Streams/Streams.tsx`, `Player/Player.js`). A stream needs a server when it has an `infoHash`, a `magnet:` URL, or `behaviorHints.proxyHeaders` (only the server adds those headers). `notWebReady` alone does not count: with no server URL, stremio-video 0.3.0 picks `withVideoParams(withHTMLSubtitles(WebOsVideo))` and loads `stream.url` directly, and `WebOsVideo.canPlayStream` accepts every stream (only `HTMLVideo.canPlayStream`, used behind `withStreamingServer`, refuses `notWebReady`). "No server" means `streaming_server.settings.type` is not `Ready` (on the TV it is `Err` unless a LAN server is set).
+  - **Resume:** upstream resumes with the stream flagged `lastUsed`, else the continue-watching deep link (the stream saved on this device). Without a server, a stream that needs one is skipped in either place, and Resume plays the best direct source of today's list (P17's TV-recommended pick, with those streams left out). The player starts any source of the same video at the saved time (`libraryItem.state.video_id` equals the stream request's id). For a series, a saved torrent opens the episode's sources instead.
+  - **TV recommended (P14):** without a server, streams that need one are left out of the list.
+  - **Player error:** upstream shows `SETTINGS_SERVER_UNAVAILABLE` for a torrent with the server offline. Here the message says the source is a torrent, that the TV has no server, and what to do (Spanish or English, from the interface language).
+  - **Side effect:** opening the source selector with the D-pad now puts the focus on the current option (the pop-up's own autofocus), where it used to stay on the selector until the first Down.
+  - **Unchanged:** the "last used" tag in the list, and everything when a server is `Ready`.
+
 ### Release 1.3.24-beta.28 (title page buttons)
 
 - **P18 `p18-interface-rect-zoom.patch` (`src/common/interfaceScale.ts`).**

@@ -6,8 +6,13 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.24-beta.28).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.25-beta.29).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.29 (Resume with torrent sources):**
+> - **"Resume" no longer fails with "streaming server not available".** The TV has no streaming server, so torrent sources (the ones marked as torrents by P2P addons) cannot play on it. When the last source you used was a torrent, "Resume" now plays the best direct or debrid source instead, from where you left off. The "last used" tag stays on the torrent, because that is the source you used.
+> - **"TV recommended" only lists what the TV can play:** while there is no streaming server it leaves out torrent sources and links that need the server to add headers. Links marked "not web ready" stay, because the TV's own player plays them.
+> - **A clear message on a torrent source:** it says the source needs a streaming server and what to do: pick a direct or debrid source, or set the address of a Stremio server on your network in Settings → Streaming. With such a server set, torrents play and nothing above changes.
+>
 > **beta.28 (title page buttons):**
 > - **Button names show right over their button.** With the TV's interface scale, the name of "Add to library", "Watched", "Like" and the other round buttons appeared far above, in the middle of the description. The same fix puts other pop-up menus in their place.
 > - **Bigger buttons, like the leading streaming apps on a TV:** one row, all the same height, with bigger icons and text, and more space after "Resume" so its halo does not run into "Add to library".
