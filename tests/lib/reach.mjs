@@ -9,7 +9,7 @@ export const SIG_FN = `(function(){
   var vis = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
   var id = a.tagName + '.' + String(a.className).replace(/-[\\w-]{5}\\b/g, '').replace(/\\b(selected|active|focused|checked)\\b/g, '').replace(/\\s+/g, ' ').trim().slice(0, 40) + '|' + (a.getAttribute('title') || a.getAttribute('href') || '').slice(0, 30) + '|' + (a.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 24);
   var scrolled = 0;
-  return { sig: id + '@' + Math.round(r.x / 8) + ',' + Math.round(r.y / 8), vis: vis, label: id, ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 || cs.boxShadow !== 'none' };
+  return { sig: id + '@' + Math.round(r.x / 8) + ',' + Math.round(r.y / 8), vis: vis, label: id, ring: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 || cs.boxShadow !== 'none' || (/slider-container/.test(String(a.className)) && !!a.querySelector('[class*="thumb-"]') && getComputedStyle(a.querySelector('[class*="thumb-"]')).boxShadow !== 'none') /* beta.11: the bar marks its handle */ };
 })()`;
 
 export const readFocus = (page) => page.evaluate(SIG_FN);

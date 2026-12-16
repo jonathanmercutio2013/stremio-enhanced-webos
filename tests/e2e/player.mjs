@@ -143,10 +143,10 @@ await suiteFor('html', { initScript: SCALE1 }, async ({ page, col }) => {
     await remote(page, 'PLAY'); await page.waitForTimeout(400);
     v = await vstate(page); assert(!v.paused, 'second Play must not toggle');
     const t0 = (await vstate(page)).t;
-    await remote(page, 'FF'); await page.waitForTimeout(700);
+    await remote(page, 'FF'); await page.waitForTimeout(1500);
     const t1 = (await vstate(page)).t;
     assert(t1 > t0 + 4, `FF did not seek forward: ${t0} -> ${t1}`);
-    await remote(page, 'RW'); await page.waitForTimeout(700);
+    await remote(page, 'RW'); await page.waitForTimeout(1500);
     const t2 = (await vstate(page)).t;
     assert(t2 < t1 - 4, `RW did not seek backward: ${t1} -> ${t2}`);
     // OK toggles when controls hidden

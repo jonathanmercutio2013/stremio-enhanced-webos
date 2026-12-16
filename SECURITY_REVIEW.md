@@ -694,6 +694,12 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.31 review
+
+- **P21** listens to a window event (`etv-seek`) that only moves the playback position, within the limits of the video. There are no new network requests, stored data or permissions.
+
+Result: PASS.
+
 ## beta.30 review
 
 - **P20** writes `localStorage['enhancedtv.tracks']`: account id, title and episode ids, and for each the subtitle's name, its addon's own id, language, delay, the video's file name and the audio track. No link and no addon URL is stored (checked by `beta30-subtitles` L4). It stays on the TV: nothing sends or logs it.

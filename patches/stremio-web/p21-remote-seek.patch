@@ -1,0 +1,377 @@
+--- a/src/components/Slider/Slider.js
++++ b/src/components/Slider/Slider.js
+@@ -6,6 +6,7 @@
+ const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
+ const useAnimationFrame = require('stremio/common/useAnimationFrame');
+ const useLiveRef = require('stremio/common/useLiveRef');
++const { getInterfaceRect, getInterfaceScale } = require('stremio/common/interfaceScale');
+ const { MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
+ const styles = require('./styles');
+ 
+@@ -28,8 +29,10 @@
+             return 0;
+         }
+ 
+-        const { x: sliderX, width: sliderWidth } = sliderContainerRef.current.getBoundingClientRect();
+-        const thumbStart = Math.min(Math.max(mouseX - sliderX, 0), sliderWidth);
++        // P21: pointer coordinates include the interface scale and, on the TV's Chromium, element rects do not: a click on
++        // the middle of the bar went to 70% of it at the TV's 1.25 scale
++        const { x: sliderX, width: sliderWidth } = getInterfaceRect(sliderContainerRef.current);
++        const thumbStart = Math.min(Math.max(mouseX / getInterfaceScale() - sliderX, 0), sliderWidth);
+         const value = (thumbStart / sliderWidth) * (maximumValueRef.current - minimumValueRef.current) + minimumValueRef.current;
+         const normalizedValue = stepValueRef.current ? parseFloat((Math.round(value / stepValueRef.current) * stepValueRef.current).toFixed(2)) : value;
+         return normalizedValue;
+--- a/src/routes/Player/Player.js
++++ b/src/routes/Player/Player.js
+@@ -358,6 +358,9 @@
+     }, [canSeek, seekStart, seekEnd, video.state.duration, video.state.manifest]);
+     const {
+         time: keyboardSeekTime,
++        remoteStart: remoteSeekStart,
++        seekByRemote,
++        commitRemote: commitRemoteSeek,
+         seekBy: seekByKeyboard,
+         seekTo: onSeekRequested,
+         cancel: cancelKeyboardSeek,
+@@ -378,6 +381,26 @@
+         setImmersed(false);
+         seekByKeyboard(offset);
+     }, [canSeek, seekByKeyboard]);
++    // P21: steps from the TV remote (the Enhanced layer's key handling) and from the control bar's back/forward buttons
++    const onSeekStep = React.useCallback((direction, held) => {
++        if (!canSeek) return;
++        setImmersed(false);
++        setImmersedDebounced(true);
++        seekByRemote(direction, held === true, settings.seekTimeDuration);
++    }, [canSeek, seekByRemote, settings.seekTimeDuration]);
++    React.useEffect(() => {
++        const onRemoteSeek = ({ detail }) => {
++            if (detail.action === 'commit') commitRemoteSeek();
++            else if (detail.action === 'cancel') cancelKeyboardSeek();
++            else if (!menusOpen) onSeekStep(detail.direction, detail.held);
++        };
++        window.addEventListener('etv-seek', onRemoteSeek);
++        return () => window.removeEventListener('etv-seek', onRemoteSeek);
++    }, [menusOpen, onSeekStep, commitRemoteSeek, cancelKeyboardSeek]);
++    const seekPreview = remoteSeekStart !== null && keyboardSeekTime !== null ?
++        { time: keyboardSeekTime, delta: keyboardSeekTime - remoteSeekStart, pending: true }
++        :
++        null;
+     const overlayHidden = React.useMemo(() => {
+         return keyboardSeekTime === null && immersed && !casting && video.state.paused !== null && !video.state.paused && !menusOpen;
+     }, [keyboardSeekTime, immersed, casting, video.state.paused, menusOpen]);
+@@ -1192,6 +1215,9 @@
+                 onUnmuteRequested={onUnmuteRequested}
+                 onVolumeChangeRequested={onVolumeChangeRequested}
+                 onSeekRequested={onSeekRequested}
++                onSeekStep={onSeekStep}
++                seekStep={settings.seekTimeDuration}
++                seekPreview={seekPreview}
+                 onToggleOptionsMenu={toggleOptionsMenu}
+                 shellCastSupported={shellCastSupported}
+                 onToggleCastDevicesMenu={toggleCastDevicesMenu}
+--- a/src/routes/Player/useKeyboardSeek.ts
++++ b/src/routes/Player/useKeyboardSeek.ts
+@@ -21,12 +21,22 @@
+ const PREVIEW_TIME = 1500;
+ const HOLD_ACCELERATION = 1.05;
+ const MAX_HOLD_STEP = 0.1;
++// P21: seeking with the TV remote. Presses add up and the video jumps once, this long after the last one (each jump
++// reloads the stream). Holding the key moves once per tick, faster the longer it is held.
++const REMOTE_COMMIT_TIME = 800;
++const REMOTE_TICK = 200;
++const REMOTE_STEPS = [[1500, 0], [4000, 30000], [Infinity, 60000]];
++const REMOTE_MAX_STEP = 0.02;
++const REMOTE_END_MARGIN = 10000;
+ 
+ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking }: Props) => {
+     const [target, setTarget] = useState<number | null>(null);
+     const targetRef = useRef<number | null>(null);
+     const pendingRef = useRef(false);
+     const holdStepRef = useRef<number | null>(null);
++    const remoteHoldRef = useRef<{ direction: number, since: number, last: number } | null>(null);
++    const remoteStartRef = useRef<number | null>(null);
++    const [remoteStart, setRemoteStart] = useState<number | null>(null);
+     const timeRef = useLiveRef(time);
+     const durationRef = useLiveRef(duration);
+     const minimumRef = useLiveRef(minimum ?? 0);
+@@ -64,9 +74,59 @@
+             reset();
+         }
+     }, DEBOUNCE_TIME), []);
++    const endRemote = useCallback(() => {
++        remoteHoldRef.current = null;
++        remoteStartRef.current = null;
++        setRemoteStart(null);
++    }, []);
++    const commitRemote = useCallback(() => {
++        remoteCommit.cancel();
++        if (remoteStartRef.current === null) return;
++        endRemote();
++        if (pendingRef.current) {
++            commit();
++            commit.flush();
++        }
++    }, []);
++    const remoteCommit = useCallback(debounce(() => commitRemote(), REMOTE_COMMIT_TIME), []);
++    const seekByRemote = useCallback((direction: number, held: boolean, offset: number) => {
++        if (timeRef.current === null) return;
++
++        reset.cancel();
++        commit.cancel();
++        remoteCommit();
++
++        const now = performance.now();
++        const hold = remoteHoldRef.current;
++        let step = offset;
++        if (held && hold !== null && hold.direction === direction) {
++            if (now - hold.last < REMOTE_TICK) return;
++            hold.last = now;
++            step = Math.max(offset, REMOTE_STEPS.find(([until]) => now - hold.since < until)![1]);
++        } else {
++            remoteHoldRef.current = { direction, since: now, last: now };
++        }
++
++        const from = targetRef.current ?? timeRef.current;
++        const duration = durationRef.current;
++        if (duration !== null && !isNaN(duration) && duration > 0) {
++            step = Math.min(step, Math.max(offset, duration * REMOTE_MAX_STEP));
++            // never past the end by accident: that would mark the title as watched or start the next episode
++            if (direction > 0 && duration > 6 * REMOTE_END_MARGIN) {
++                step = Math.max(0, Math.min(step, duration - REMOTE_END_MARGIN - from));
++            }
++        }
++        if (remoteStartRef.current === null) {
++            remoteStartRef.current = from;
++            setRemoteStart(from);
++        }
++        move(direction * step);
++    }, []);
+     const cancel = useCallback(() => {
+         const active = pendingRef.current;
+         stopHold();
++        remoteCommit.cancel();
++        endRemote();
+         commit.cancel();
+         reset.cancel();
+         targetRef.current = null;
+@@ -78,6 +138,8 @@
+     }, []);
+     const flush = useCallback(() => {
+         stopHold();
++        remoteCommit.cancel();
++        endRemote();
+         if (pendingRef.current) {
+             commit();
+         }
+@@ -86,6 +148,7 @@
+     }, []);
+     const release = useCallback(() => {
+         stopHold();
++        if (remoteStartRef.current !== null) return; // the remote's own timer commits
+         if (pendingRef.current) {
+             commit();
+             requestAnimationFrame(commit.flush);
+@@ -118,6 +181,7 @@
+     useLayoutEffect(() => {
+         return () => {
+             stopHold();
++            remoteCommit.cancel();
+             commit.cancel();
+             reset.cancel();
+         };
+@@ -125,6 +189,9 @@
+ 
+     return {
+         time: target,
++        remoteStart,
++        seekByRemote,
++        commitRemote,
+         seekBy,
+         seekTo,
+         cancel,
+--- a/src/routes/Player/ControlBar/ControlBar.js
++++ b/src/routes/Player/ControlBar/ControlBar.js
+@@ -16,6 +16,29 @@
+     contain: 'video-scale-fit',
+     cover: 'video-scale-crop',
+     fill: 'video-scale-stretch'
++};
++
++// P21: back / forward by Stremio's own "seek key" duration, next to play
++const SeekStepButton = ({ direction, step, onSeekStep }) => {
++    const seconds = Math.round(step / 1000);
++    const onClick = React.useCallback(() => onSeekStep(direction), [direction, onSeekStep]);
++    return (
++        <Button className={classnames(styles['control-bar-button'], 'etv-seek-button')} title={`${direction < 0 ? '−' : '+'}${seconds} s`} tabIndex={-1} onClick={onClick}>
++            <svg className={styles['icon']} viewBox={'0 0 48 48'} fill={'none'} aria-hidden={'true'}>
++                <g transform={direction > 0 ? 'translate(48 0) scale(-1 1)' : undefined} stroke={'currentColor'} strokeWidth={'3.6'} strokeLinecap={'round'} strokeLinejoin={'round'}>
++                    <path d={'M13 12.5A18 18 0 1 1 6 26'} />
++                    <path d={'M21 5l-8.5 7.5L21 20'} />
++                </g>
++                <text x={'24'} y={'32.5'} textAnchor={'middle'} fontSize={'16'} fontWeight={'700'} fill={'currentColor'}>{seconds}</text>
++            </svg>
++        </Button>
++    );
++};
++
++SeekStepButton.propTypes = {
++    direction: PropTypes.number.isRequired,
++    step: PropTypes.number.isRequired,
++    onSeekStep: PropTypes.func.isRequired,
+ };
+ 
+ const ControlBar = React.forwardRef(({
+@@ -42,6 +65,9 @@
+     onUnmuteRequested,
+     onVolumeChangeRequested,
+     onSeekRequested,
++    onSeekStep,
++    seekStep,
++    seekPreview,
+     onToggleSubtitlesMenu,
+     onToggleAudioMenu,
+     onToggleSpeedMenu,
+@@ -146,6 +172,7 @@
+                 duration={duration}
+                 buffered={buffered}
+                 onSeekRequested={onSeekRequested}
++                seekPreview={seekPreview}
+                 introOutro={introOutro}
+                 playbackSpeed={playbackSpeed}
+                 live={live}
+@@ -156,9 +183,11 @@
+                 buffering={buffering}
+             />
+             <div className={styles['control-bar-buttons-container']}>
++                {seekable && !live ? <SeekStepButton direction={-1} step={seekStep} onSeekStep={onSeekStep} /> : null}
+                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
+                     <Icon className={styles['icon']} name={typeof paused !== 'boolean' || paused ? 'play' : 'pause'} />
+                 </Button>
++                {seekable && !live ? <SeekStepButton direction={1} step={seekStep} onSeekStep={onSeekStep} /> : null}
+                 {
+                     nextVideo !== null ?
+                         <Button className={classnames(styles['control-bar-button'])} title={t('PLAYER_NEXT_VIDEO')} tabIndex={-1} onClick={onNextVideoButtonClick}>
+@@ -278,6 +307,9 @@
+     onUnmuteRequested: PropTypes.func,
+     onVolumeChangeRequested: PropTypes.func,
+     onSeekRequested: PropTypes.func,
++    onSeekStep: PropTypes.func,
++    seekStep: PropTypes.number,
++    seekPreview: PropTypes.object,
+     onToggleSubtitlesMenu: PropTypes.func,
+     onToggleAudioMenu: PropTypes.func,
+     onToggleSpeedMenu: PropTypes.func,
+--- a/src/routes/Player/ControlBar/SeekBar/SeekBar.js
++++ b/src/routes/Player/ControlBar/SeekBar/SeekBar.js
+@@ -7,7 +7,7 @@
+ const debounce = require('lodash.debounce');
+ const { useTranslation } = require('react-i18next');
+ const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
+-const { getInterfaceScale } = require('stremio/common/interfaceScale');
++const { getInterfaceRect, getInterfaceScale } = require('stremio/common/interfaceScale');
+ const { Button, Slider } = require('stremio/components');
+ const formatTime = require('./formatTime');
+ const { default: TimeLabel } = require('./TimeLabel');
+@@ -15,7 +15,14 @@
+ 
+ const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
+ 
+-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering }) => {
++// P21: "-30 s", "+2:30": how far the preview is from where the seek began
++const formatDelta = (delta) => {
++    const seconds = Math.round(Math.abs(delta) / 1000);
++    const sign = delta < 0 ? '−' : '+';
++    return seconds < 60 ? `${sign}${seconds} s` : `${sign}${formatTime(seconds * 1000).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
++};
++
++const SeekBar = ({ seekPreview, className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering }) => {
+     const { t } = useTranslation();
+     const minimum = live && seekable ? liveTiming.start : 0;
+     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
+@@ -41,10 +48,9 @@
+             return;
+         }
+ 
+-        const { x, y, width } = sliderRef.current.getBoundingClientRect();
+-        const position = Math.min(Math.max((event.clientX - x) / width, 0), 1);
+-        const scale = getInterfaceScale();
+-        setHover({ time: minimum + position * (maximum - minimum), x: (x + position * width) / scale, y: y / scale });
++        const { x, y, width } = getInterfaceRect(sliderRef.current);
++        const position = Math.min(Math.max((event.clientX / getInterfaceScale() - x) / width, 0), 1);
++        setHover({ time: minimum + position * (maximum - minimum), x: x + position * width, y });
+     }, [disabled, minimum, maximum]);
+     const onMouseLeave = React.useCallback(() => {
+         setHover(null);
+@@ -73,6 +79,8 @@
+             resetTimeDebounced.cancel();
+         };
+     }, []);
++    // P21: a big label over the handle while seeking with the remote, the buttons or by dragging
++    const preview = disabled || live ? null : seekPreview ? seekPreview : seekTime !== null ? { time: seekTime, delta: null, pending: false } : null;
+     return (
+         <div className={classnames(className, styles['seek-bar-container'], { 'active': seekTime !== null })}>
+             <div className={styles['label']}>
+@@ -112,6 +120,19 @@
+                     introOutro={introOutro}
+                 />
+                 {
++                    preview !== null ?
++                        <div
++                            className={classnames(styles['seek-preview'], 'etv-seek-preview')}
++                            data-pending={preview.pending}
++                            style={{ left: `${Math.min(Math.max((preview.time - minimum) / (maximum - minimum) * 100, 5), 95)}%` }}
++                        >
++                            {formatTime(preview.time)}
++                            {preview.delta ? <span className={styles['seek-delta']}>{formatDelta(preview.delta)}</span> : null}
++                        </div>
++                        :
++                        null
++                }
++                {
+                     hover !== null && seekTime === null && !disabled ?
+                         ReactDOM.createPortal(
+                             <div className={styles['seek-tooltip']} style={{ left: `${hover.x}px`, top: `${hover.y}px` }}>
+@@ -133,6 +154,7 @@
+ };
+ 
+ SeekBar.propTypes = {
++    seekPreview: PropTypes.shape({ time: PropTypes.number, delta: PropTypes.number, pending: PropTypes.bool }),
+     className: PropTypes.string,
+     time: PropTypes.number,
+     duration: PropTypes.number,
+--- a/src/routes/Player/ControlBar/SeekBar/styles.less
++++ b/src/routes/Player/ControlBar/SeekBar/styles.less
+@@ -81,7 +81,32 @@
+         }
+     }
+ 
++    .seek-preview {
++        position: absolute;
++        bottom: calc(100% + 0.6rem);
++        transform: translateX(-50%);
++        display: flex;
++        flex-direction: row;
++        align-items: baseline;
++        padding: 0.5rem 1.1rem;
++        font-size: 2.1rem;
++        font-weight: 600;
++        font-variant-numeric: tabular-nums;
++        color: var(--player-foreground-color);
++        white-space: nowrap;
++        border-radius: var(--border-radius);
++        background-color: rgba(0, 0, 0, 0.82);
++        pointer-events: none;
++
++        .seek-delta {
++            margin-left: 0.8rem;
++            font-size: 1.4rem;
++            color: var(--accent-background-color);
++        }
++    }
++
+     .slider-wrapper {
++        position: relative;
+         flex: 1;
+         align-self: stretch;
+         margin: 0 var(--thumb-size);

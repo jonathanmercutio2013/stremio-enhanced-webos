@@ -6,8 +6,15 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.26-beta.30).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.27-beta.31).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.31 (moving in time):**
+> - **Left and right move in time right away,** with the controls hidden or after pressing up or down. Before, up and down went to play/pause, where left and right only changed buttons.
+> - **Each press adds one step** (10 seconds by default, your choice in Settings → Player) and the video jumps once, when you stop pressing. Holding the key goes faster and faster: about 10 minutes in 6 seconds in a film.
+> - **A large label over the bar** shows the time you are going to and how far it is, such as "00:33:07 −1:00". OK jumps at once and Back gives up and leaves you where you were.
+> - **New back and forward buttons** next to play, for the remote and the pointer.
+> - **The pointer lands where you click on the bar.** With the TV's interface scale, a click in the middle of the bar went to 70%. The bar is also thicker and easier to hit.
+>
 > **beta.30 (Resume remembers the subtitles):**
 > - **"Resume" brings back the subtitle you used,** or none if you had them off, along with its delay and the audio track. Stremio keeps these per video link, and debrid addons give a new link each time, so they got lost. Now they are kept per title, on this TV only. The next episode of a series keeps the language.
 > - **Latin American Spanish is its own language,** "Español (Latino)", however the addon marks it. Before, Stremio did not recognize names such as "Spanish (LA)".

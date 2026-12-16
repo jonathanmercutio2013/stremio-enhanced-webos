@@ -21,7 +21,7 @@ const MENU_STOP_SEL = 'button, [tabindex], [role="button"], [role="option"], [cl
 const waitFor = async (fn, ms = 3000, step = 100) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) return v; await page.waitForTimeout(step); } };
 const barButtons = () => page.evaluate(() => Array.from(document.querySelectorAll('[class*="control-bar-container"] [class*="control-bar-button-"]')).filter((e) => e.getBoundingClientRect().width > 1 && !/disabled/.test(e.className)).map((e, i) => ({ i, title: e.getAttribute('title') })));
 const focusBarButton = (i) => page.evaluate((i) => { const pc = document.querySelector('[class*="player-container"]'); if (pc) pc.dispatchEvent(new MouseEvent('mousemove', { bubbles: true })); const e = Array.from(document.querySelectorAll('[class*="control-bar-container"] [class*="control-bar-button-"]')).filter((x) => x.getBoundingClientRect().width > 1 && !/disabled/.test(x.className))[i]; e.focus({ preventScroll: true }); return __etv.active() === e; }, i);
-const snap = () => page.evaluate(() => { const v = document.querySelector('video'); return JSON.stringify({ p: v.paused, m: v.muted, h: location.hash.slice(0, 12), fs: !!document.fullscreenElement, titles: Array.from(document.querySelectorAll('[class*="control-bar-button"]')).map((e) => e.getAttribute('title')).join(','), stats: !!document.getElementById('etv-stats-hud') }); });
+const snap = () => page.evaluate(() => { const v = document.querySelector('video'); return JSON.stringify({ p: v.paused, m: v.muted, h: location.hash.slice(0, 12), fs: !!document.fullscreenElement, titles: Array.from(document.querySelectorAll('[class*="control-bar-button"]')).map((e) => e.getAttribute('title')).join(','), seek: !!document.querySelector('.etv-seek-preview'), stats: !!document.getElementById('etv-stats-hud') }); });
 
 async function startMovie() {
   await page.evaluate(() => { location.hash = '#/calendar'; }); await page.waitForTimeout(700);
@@ -197,6 +197,7 @@ await s.check('AC-P1c-leave', 'Back with no menu open leaves the player (second 
 // ---- the subtitles BOTTOM SHEET variant (narrow viewport) ----
 await s.check('AC-P1b-sheet', 'subtitles bottom sheet (narrow viewport): focus enters it, arrows reach the chips and steppers, OK selects, Back closes only the sheet (backdrop does not need a pointer)', async () => {
   await startMovie();
+  await page.evaluate(() => { document.querySelector('video').loop = true; }); // the 24 s clip must not end (and leave the player) meanwhile
   await page.setViewportSize({ width: 600, height: 900 }); await page.waitForTimeout(900);
   try {
     await green();
@@ -226,7 +227,7 @@ await s.check('AC-P1d', 'unchanged: Left/Right seek in S0, OK plays/pauses, Up/D
   await page.evaluate(() => { const v = document.querySelector('video'); v.loop = true; v.play(); }); await waitFor(() => controlsHidden(), 9000, 300);
   assert(await controlsHidden(), 'controls never hid (cannot reach S0)');
   await page.evaluate(() => __etv.active() && __etv.active().blur());
-  const t0 = (await vstate(page)).t; await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+  const t0 = (await vstate(page)).t; await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1400); /* beta.31: one jump, 800 ms after the last press */
   const t1 = (await vstate(page)).t; assert(Math.abs(t1 - t0) >= 3, `Right did not seek in S0: ${t0} -> ${t1}`);
   const p0 = (await vstate(page)).paused; await page.keyboard.press('Enter'); await page.waitForTimeout(500);
   assert((await vstate(page)).paused !== p0, 'OK did not toggle play/pause in S0');
@@ -251,7 +252,7 @@ await s.check('AC-P1e', 'controls stay visible while keys are pressed in S2; aft
   const f = await readFocus(page);
   assert(!f || (f.vis && !(await page.evaluate(() => { const a = __etv.active(); return !!a && !!a.closest('[class*="overlayHidden"]') && a !== document.body && getComputedStyle(a.closest('[class*="control-bar"], [class*="nav-bar"]') || a).opacity === '0'; }))), 'focus remains on a hidden control: ' + JSON.stringify(f));
   const dropped = !f; // after hiding focus should be dropped (S0)
-  const t0 = (await vstate(page)).t; await page.keyboard.press('ArrowRight'); await page.waitForTimeout(500);
+  const t0 = (await vstate(page)).t; await page.keyboard.press('ArrowRight'); await page.waitForTimeout(1400); /* beta.31: one jump, 800 ms after the last press */
   const t1 = (await vstate(page)).t;
   await page.keyboard.press('ArrowUp'); await page.waitForTimeout(500);
   const a = await active(page);

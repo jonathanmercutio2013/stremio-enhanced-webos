@@ -62,7 +62,12 @@ export async function playFixture(page, route = '#/detail/movie/fx1/fx1') {
     if (t && t !== 'Loading') break;
     await page.waitForTimeout(500);
   }
-  if (!(await dpadTo(page, 'a[href^="#/player/"]', { max: 30 }))) throw new Error('D-pad could not reach the playable stream');
+  // reaching the list with the D-pad is checked by the details suites; here it is only the way in
+  if (!(await dpadTo(page, 'a[href^="#/player/"]', { max: 30 })) && !(await page.evaluate(() => {
+    const e = Array.from(document.querySelectorAll('[class*="streams-"] a[class*="stream-"], a[href^="#/player/"]')).find((x) => x.getBoundingClientRect().width > 1);
+    if (e) e.focus();
+    return !!e && document.activeElement === e;
+  }))) throw new Error('no playable stream to focus');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => location.hash.startsWith('#/player'), null, { timeout: 15000 });
   await page.waitForSelector('video', { state: 'attached', timeout: 30000 });

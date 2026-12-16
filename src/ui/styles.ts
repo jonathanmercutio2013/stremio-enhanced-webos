@@ -122,6 +122,13 @@ html.etv-tv .options-menu-container-qlzLt { display: none !important; }
 html.etv-dpad .slider-container-nJz5F:focus { outline: none !important; box-shadow: none !important; }
 html.etv-tv .slider-container-nJz5F:focus .thumb-PiTF5 { opacity: 1 !important; visibility: visible !important; background-color: #f5b43c !important; box-shadow: 0 0 1.3rem 0.35rem rgba(245, 180, 60, 0.6) !important; transform: translateX(-50%) scale(1.45) !important; }
 html.etv-tv .slider-container-nJz5F:focus .track-after-pUXC0 { background-color: #f5b43c; }
+/* beta.31: a thicker seek bar with a taller area to click, for the Magic Remote and to read it from the sofa. */
+html.etv-tv .control-bar-container-xsWA7 [class*="seek-bar-"] { --track-size: 0.55rem; --thumb-size: 1.5rem; }
+html.etv-tv .control-bar-container-xsWA7 [class*="seek-bar-container"] { height: 3.5rem; overflow: visible !important; }
+html.etv-tv .control-bar-container-xsWA7 .thumb-PiTF5:after { box-shadow: 0 0 0 0.25rem #fff inset !important; filter: none !important; }
+html.etv-tv .etv-seek-preview span { color: #f5b43c !important; }
+html.etv-tv .etv-seek-button svg { width: 2.7rem !important; height: 2.7rem !important; }
+html.etv-tv .etv-seek-button svg text { font-size: 18px; font-weight: 800; }
 /* beta.11: player buttons: a gold circle instead of a box. */
 html.etv-dpad .control-bar-container-xsWA7 .control-bar-button-FQUsj:focus { outline: none !important; box-shadow: none !important; }
 html.etv-tv .control-bar-container-xsWA7 .control-bar-button-FQUsj { border-radius: 50%; }

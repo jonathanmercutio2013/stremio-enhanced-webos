@@ -3,7 +3,7 @@
 import { activeEl, core, focusables, isEditable, isVisible, realTarget } from './dom';
 import { cancelTopOverlay, modalOpen, moveFocusIn, overlayOpen, topOverlay } from './overlays';
 import { toggleEnhancedPanel, toggleStats } from './player';
-import { handlePlayerKey, installPlayerNav, playerBack, playerState, toggleMenuKey } from './playernav';
+import { handlePlayerKey, installPlayerNav, playerBack, playerState, seekByKey, toggleMenuKey } from './playernav';
 import { isNavigable, moveFocus } from './spatnav';
 import { confirmExit } from './lifecycle';
 import { installProfiles } from './profiles';
@@ -301,8 +301,8 @@ function onKeyDown(e: KeyboardEvent): void {
     case KEY.PLAY: swallow(); if (video?.paused) synthKey(' ', 'Space', 32); return;
     case KEY.PAUSE: swallow(); if (video && !video.paused) synthKey(' ', 'Space', 32); return;
     case KEY.STOP: swallow(); synthEscape(); return;
-    case KEY.FF: swallow(); if (!s3) synthKey('ArrowRight', 'ArrowRight', 39); return;
-    case KEY.RW: swallow(); if (!s3) synthKey('ArrowLeft', 'ArrowLeft', 37); return;
+    case KEY.FF: swallow(); if (!s3) seekByKey(e, 1); return;
+    case KEY.RW: swallow(); if (!s3) seekByKey(e, -1); return;
     case KEY.RED: swallow(); toggleEnhancedPanel(); return;
     case KEY.GREEN: swallow(); if (!toggleMenuKey('subtitles')) synthKey('s', 'KeyS', 83); return;
     case KEY.YELLOW: swallow(); if (!toggleMenuKey('audio')) synthKey('a', 'KeyA', 65); return;

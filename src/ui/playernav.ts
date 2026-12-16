@@ -98,7 +98,29 @@ function nudge(): void {
 }
 
 function playPauseStop(): HTMLElement | null {
-  return barStops().find((el) => !!el.closest('[class*="control-bar-buttons-container"]')) || null;
+  return barStops().find((el) => !!el.closest('[class*="control-bar-buttons-container"]') && !isSeekButton(el)) || null;
+}
+const seekBarStop = (): HTMLElement | null => barStops().find(isSeekBar) || null;
+const isSeekButton = (el: Element | null): boolean => !!el && el.classList.contains('etv-seek-button');
+
+// ---- beta.31: seeking (stremio-web's P21 patch listens to 'etv-seek' and draws the time preview over the bar).
+// Presses add up and the video jumps once, shortly after the last one; OK jumps at once, Back gives up.
+export const seekPending = (): boolean => !!document.querySelector('.etv-seek-preview[data-pending="true"]');
+const sendSeek = (detail: { action: 'step' | 'commit' | 'cancel'; direction?: 1 | -1; held?: boolean }): void => {
+  window.dispatchEvent(new CustomEvent('etv-seek', { detail }));
+};
+let seekKey = 0;
+let seekKeyAt = 0;
+window.addEventListener('keyup', () => { seekKey = 0; }, true);
+export function seekByKey(e: KeyboardEvent, direction: 1 | -1): void {
+  // a held key: the engine says so, or it comes again at once with no release in between
+  const now = Date.now();
+  const held = e.repeat || (seekKey === e.keyCode && now - seekKeyAt < 350);
+  seekKey = e.keyCode; seekKeyAt = now;
+  sendSeek({ action: 'step', direction, held });
+  nudge();
+  // the bar takes the focus, unless the user is on another control
+  if (playerState() !== 'S2') setTimeout(() => { if (playerState() === 'S1') { const s = seekBarStop(); if (s) focusStop(s); } }, 60);
 }
 
 function validStop(el: HTMLElement | null): el is HTMLElement {
@@ -155,6 +177,7 @@ function sameRow(cur: HTMLElement, stops: HTMLElement[]): HTMLElement[] {
 
 /** Up/Down on the player bars go to the next ROW (top bar, seek bar, buttons), nearest stop in x, so a short row never gets skipped. */
 function moveRow(cur: HTMLElement, stops: HTMLElement[], dir: 1 | -1): void {
+  if (dir === 1 && isSeekBar(cur)) { const pp = playPauseStop(); if (pp) { focusStop(pp); return; } }
   const info = stops.map((el) => { const r = el.getBoundingClientRect(); return { el, top: r.top, bottom: r.bottom, cx: (r.left + r.right) / 2, cy: (r.top + r.bottom) / 2 }; }).sort((a, b) => a.cy - b.cy);
   const rowsList: Array<typeof info> = [];
   for (const it of info) {
@@ -191,7 +214,11 @@ function moveIn(stops: HTMLElement[], key: string, rows: boolean): void {
 export function playerBack(): boolean {
   if (!inPlayerRoute()) return false;
   const menus = openMenus();
-  if (!menus.length) return false;
+  if (!menus.length) {
+    if (!seekPending()) return false;
+    sendSeek({ action: 'cancel' });
+    return true;
+  }
   const top = menus[menus.length - 1];
   if (top.matches('[class*="portal-layer"]')) {
     synthEscape(); // Stremio's popup closes itself on Escape and swallows it, so the player stays
@@ -245,9 +272,14 @@ export function handlePlayerKey(e: KeyboardEvent): boolean {
     nudge();
     return true;
   }
+  if (kc === 13 && seekPending() && !(st === 'S2' && active && !isSeekBar(active))) {
+    if (!e.repeat) sendSeek({ action: 'commit' });
+    nudge();
+    return true;
+  }
   if (st === 'S2' && active) {
     if (arrow) {
-      if (isSeekBar(active) && (kc === 37 || kc === 39)) { synthKey(key, key, kc); nudge(); return true; }
+      if (isSeekBar(active) && (kc === 37 || kc === 39)) { seekByKey(e, kc === 37 ? -1 : 1); return true; }
       moveIn(barStops(), key, true);
       nudge();
       return true;
@@ -259,22 +291,24 @@ export function handlePlayerKey(e: KeyboardEvent): boolean {
     return true;
   }
   if (st === 'S1') {
-    if (kc === 38 || kc === 40) { focusPlayPause(); return true; }
+    if (kc === 38 || kc === 40) { focusControls(); return true; }
     if (kc === 13) { if (!e.repeat) synthKey(' ', 'Space', 32); return true; }
-    return false; // left/right: Stremio seeks
+    seekByKey(e, kc === 37 ? -1 : 1);
+    return true;
   }
   // S0
-  if (kc === 38 || kc === 40) { focusPlayPause(); return true; }
+  if (kc === 38 || kc === 40) { focusControls(); return true; }
   if (kc === 13) { if (!e.repeat) synthKey(' ', 'Space', 32); return true; }
-  return false;
+  seekByKey(e, kc === 37 ? -1 : 1);
+  return true;
 }
 
-/** Shows the controls and focuses play/pause (or the skip popup button when one is visible). */
-export function focusPlayPause(): void {
+/** Shows the controls and focuses the seek bar, so left/right move in time at once (or the skip popup button when one is visible). */
+export function focusControls(): void {
   nudge();
   setTimeout(() => {
     const popup = Array.from(document.querySelectorAll<HTMLElement>('[class*="intro-outro-layer"] [class*="button-container"], [class*="intro-outro-layer"] [class*="intro-outro-button"]')).filter(isStopOk);
-    const t = popup[popup.length - 1] || playPauseStop();
+    const t = popup[popup.length - 1] || seekBarStop() || playPauseStop();
     if (t) focusStop(t);
   }, 60);
 }

@@ -6,8 +6,15 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.26-beta.30).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.27-beta.31).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.31 (moverse en el tiempo):**
+> - **Izquierda y derecha mueven el tiempo de una vez,** con los controles ocultos o después de pulsar arriba o abajo. Antes, arriba y abajo llevaban a reproducir/pausar, donde izquierda y derecha solo cambiaban de botón.
+> - **Cada toque suma un paso** (10 segundos de fábrica, se cambia en Ajustes → Reproductor) y el video salta una sola vez, cuando dejas de pulsar. Si mantienes la tecla va cada vez más rápido: unos 10 minutos en 6 segundos en una película.
+> - **Un cartel grande sobre la barra** muestra a qué minuto vas y cuánto te mueves, por ejemplo "00:33:07 −1:00". OK salta de inmediato y Atrás cancela y te deja donde estabas.
+> - **Botones nuevos de retroceder y adelantar** al lado de reproducir, para el control y el puntero.
+> - **El puntero cae donde haces clic en la barra.** Con la escala de interfaz del TV, un clic en la mitad de la barra iba al 70 %. La barra también es más gruesa y fácil de acertar.
+>
 > **beta.30 (Reanudar recuerda los subtítulos):**
 > - **"Reanudar" vuelve a poner el subtítulo que usaste,** o ninguno si los tenías apagados, junto con su retraso y la pista de audio. Stremio guarda eso por enlace de video, y los addons de debrid dan un enlace nuevo cada vez, así que se perdía. Ahora se guarda por título y solo en este TV. El siguiente episodio de una serie conserva el idioma.
 > - **El español latino es un idioma aparte,** "Español (Latino)", sin importar cómo lo marque el addon. Antes Stremio no reconocía nombres como "Spanish (LA)".

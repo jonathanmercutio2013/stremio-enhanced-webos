@@ -1226,6 +1226,16 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.31 (1.3.27-beta.31): moving in time
+
+- **What the user asked:** going back from the player is extremely hard; do it the way the well-known streaming apps do.
+- **Found:** up/down put the focus on play/pause, where left/right only change buttons, so seeking needed a trip to the bar. Every tap was its own jump. A pointer click on the middle of the bar went to 70% at the TV's 1.25 scale.
+- **New suite `beta31-seek`, both engines, 5/5:** taps add up into one jump with a visible preview; OK jumps at once and Back gives up; a held key jumps once after the release; up/down and the new buttons; pointer clicks at a quarter, half and three quarters land there at the 1.25 scale.
+- **Caught on the TV, not by the first version of the suite:** the preview was in the page but its container clipped it away. K1 now checks that nothing clips it, and fails on that build.
+- **On a webOS 6 TV (a 103 minute film, debrid source):** four taps right moved +40 s in one jump, OK jumped at once, 6 s of holding moved about 10 minutes, Back gave up and stayed in the player. Each jump took about 1.3 s. Keys were sent through the inspector, not the physical remote; the pointer was not tried on the TV.
+- **`beta2-player` runs again, 25/25 (Chromium 79):** it had not started on beta.29 and beta.30. Its way in, two waits, the bar's focus check (the handle is lit, since beta.11) and the length of its clip were updated.
+- **Regression chain (`chain31.out`):** FAIL 0 except `player` AC-N5a, which read the time 0.7 s after a fast-forward key, before the jump at 0.8 s. With a longer wait it passes on both engines. The only BLOCKED is AC-PF5 (opt-in, needs a real account).
+
 ## beta.30 (1.3.26-beta.30): subtitles: memory, languages, lighter menu
 
 - **What the user asked:** Resume should also bring back the subtitle used the last time; the subtitles menu is slow to open; list only Spanish (Latin American first) and English.

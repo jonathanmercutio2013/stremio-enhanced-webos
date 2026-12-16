@@ -170,6 +170,16 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.27-beta.31 (moving in time)
+
+- **P21 `p21-remote-seek.patch`** (`Slider.js`, `Player/Player.js`, `useKeyboardSeek.ts`, `ControlBar.js`, `SeekBar.js` and styles).
+  - **Event `etv-seek`** (`step` with a direction and whether the key is held, `commit`, `cancel`), sent by `src/ui/playernav.ts` for left/right and the rewind/fast-forward keys. Upstream's own shortcuts stay for a keyboard.
+  - **One jump:** steps add up and `setTime` runs once, 800 ms after the last one (upstream: 300 ms after the release, so several taps were several jumps). A held key steps every 200 ms: the configured step for 1.5 s, then 30 s, then 60 s, at most 2% of the duration. In videos longer than a minute a step forward stops 10 s before the end, so a held key does not finish the title.
+  - **Preview:** a label over the handle with the target time and the distance. The "seek" label of `Slider` drags uses it too.
+  - **Buttons:** back and forward by `seekTimeDuration`; hidden for live streams.
+  - **Pointer:** `Slider` and the hover label used `clientX` against an unzoomed rect on engines before Chromium 128. They now use `getInterfaceRect` (P18) and divide the pointer by the scale. This also fixes the volume slider.
+- **App layer:** up/down in the player focus the seek bar (it was play/pause); down from the bar goes to play.
+
 ### Release 1.3.26-beta.30 (subtitles: memory, languages, lighter menu)
 
 - **P20 `p20-subtitle-memory-languages.patch`** (`languages.ts`, `Player/Player.js`, `useAudio.ts`, `useSubtitles.ts`, `SubtitlesMenu`, `SubtitleVariant`, new `subtitleLanguages.ts` and `useTrackMemory.ts`).
