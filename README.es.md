@@ -6,8 +6,14 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.25-beta.29).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.26-beta.30).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.30 (Reanudar recuerda los subtítulos):**
+> - **"Reanudar" vuelve a poner el subtítulo que usaste,** o ninguno si los tenías apagados, junto con su retraso y la pista de audio. Stremio guarda eso por enlace de video, y los addons de debrid dan un enlace nuevo cada vez, así que se perdía. Ahora se guarda por título y solo en este TV. El siguiente episodio de una serie conserva el idioma.
+> - **El español latino es un idioma aparte,** "Español (Latino)", sin importar cómo lo marque el addon. Antes Stremio no reconocía nombres como "Spanish (LA)".
+> - **Opción nueva para ver solo subtítulos en español e inglés:** Ajustes → Enhanced → Player → Subtitle languages. Pone primero el latino, luego el castellano y luego el inglés. Viene apagada: se ven todos los idiomas.
+> - **El menú de subtítulos abre antes** cuando un addon manda muchos: aparece con los primeros y agrega el resto enseguida.
+>
 > **beta.29 (Reanudar con fuentes torrent):**
 > - **"Reanudar" ya no falla con "el servidor de transmisión no está disponible".** El TV no tiene servidor de streaming, así que las fuentes torrent (las que los addons P2P marcan como torrent) no pueden reproducirse en él. Cuando la última fuente usada fue un torrent, "Reanudar" ahora reproduce la mejor fuente directa o de debrid, desde donde quedaste. La etiqueta de "último usado" se queda en el torrent, porque esa fue la fuente que usaste.
 > - **"Recomendado TV" solo muestra lo que el TV puede reproducir:** mientras no haya servidor de streaming deja fuera las fuentes torrent y los enlaces que necesitan que el servidor les agregue cabeceras. Los enlaces marcados como "no listos para web" se quedan, porque el reproductor propio del TV sí los reproduce.

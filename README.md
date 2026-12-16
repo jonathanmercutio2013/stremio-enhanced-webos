@@ -6,8 +6,14 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.25-beta.29).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.26-beta.30).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.30 (Resume remembers the subtitles):**
+> - **"Resume" brings back the subtitle you used,** or none if you had them off, along with its delay and the audio track. Stremio keeps these per video link, and debrid addons give a new link each time, so they got lost. Now they are kept per title, on this TV only. The next episode of a series keeps the language.
+> - **Latin American Spanish is its own language,** "Español (Latino)", however the addon marks it. Before, Stremio did not recognize names such as "Spanish (LA)".
+> - **New option to list only Spanish and English subtitles:** Settings → Enhanced → Player → Subtitle languages. It puts Latin American Spanish first, then Spanish from Spain, then English. It is off by default: every language is listed.
+> - **The subtitles menu opens sooner** when an addon sends a lot of subtitles: it shows with the first ones and adds the rest right after.
+>
 > **beta.29 (Resume with torrent sources):**
 > - **"Resume" no longer fails with "streaming server not available".** The TV has no streaming server, so torrent sources (the ones marked as torrents by P2P addons) cannot play on it. When the last source you used was a torrent, "Resume" now plays the best direct or debrid source instead, from where you left off. The "last used" tag stays on the torrent, because that is the source you used.
 > - **"TV recommended" only lists what the TV can play:** while there is no streaming server it leaves out torrent sources and links that need the server to add headers. Links marked "not web ready" stay, because the TV's own player plays them.

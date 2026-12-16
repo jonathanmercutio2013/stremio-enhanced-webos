@@ -694,6 +694,14 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.30 review
+
+- **P20** writes `localStorage['enhancedtv.tracks']`: account id, title and episode ids, and for each the subtitle's name, its addon's own id, language, delay, the video's file name and the audio track. No link and no addon URL is stored (checked by `beta30-subtitles` L4). It stays on the TV: nothing sends or logs it.
+- The stored text is only compared with the addons' lists; it is never rendered or used as a URL. Damaged data counts as empty.
+- Nothing new makes network requests or needs permissions.
+
+Result: PASS.
+
 ## beta.29 review
 
 - **P19** reads `localStorage['streams']` through P17's existing reader (in place, nothing written, sent or logged) and the core's `streaming_server` state. It only chooses among links the core and the addons already provide; it builds no URL.

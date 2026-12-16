@@ -15,7 +15,7 @@ import {
 } from './modsui';
 import { checkForUpdates } from './update';
 import { showExternalNotice } from './external';
-import { ASPECTS, aspectLabel, getAspectRatio, setAspectRatio } from './player';
+import { ASPECTS, aspectLabel, getAspectRatio, setAspectRatio, SUB_LANGS_KEY } from './player';
 import { confirmClose } from './lifecycle';
 import { SETTINGS_CSS, SETTINGS_STYLE_ID } from './styles';
 
@@ -488,9 +488,22 @@ function aspectOptionRow(): HTMLElement {
   return optionRow('Video Aspect Ratio', 'Override the video aspect ratio or crop to fill. During playback press the Red key for the Enhanced panel, or Shift+A on a keyboard, to cycle presets live.', btn);
 }
 
+const SUB_LANGS = [{ label: 'All', value: 'all' }, { label: 'Only Spanish and English', value: 'es-en' }];
+function subtitleLanguagesRow(): HTMLElement {
+  const current = () => SUB_LANGS.find((o) => o.value === core().prefs.get(SUB_LANGS_KEY)) || SUB_LANGS[0];
+  const val = h('div', { class: 'etv-select-value', text: current().label });
+  const btn = h('div', { id: 'subtitleLangsSelect', class: 'etv-select-btn', tabindex: 0, role: 'button', attrs: { 'aria-haspopup': 'listbox' } }, val);
+  btn.addEventListener('click', () => {
+    void chooseOption({ title: 'Subtitle languages', options: SUB_LANGS, selected: current().value })
+      .then((v) => { if (v) { core().prefs.set(SUB_LANGS_KEY, v); val.textContent = current().label; } });
+  });
+  return optionRow('Subtitle languages', 'Which languages the subtitles menu lists. "Only Spanish and English" leaves every other language out and picks Latin American Spanish first, then Spanish from Spain, then English. It applies to the next title you play.', btn);
+}
+
 function buildPlayer(cat: HTMLElement): void {
   cat.appendChild(subTitle('Playback & Overlay'));
   cat.appendChild(aspectOptionRow());
+  cat.appendChild(subtitleLanguagesRow());
   cat.appendChild(optionRow('Secondary subtitles', 'Show a second subtitle line (for example a translation) at the top of the picture. Open the Enhanced player panel with the Red key while playing and pick an addon or external subtitle track. Embedded tracks cannot be shown in parallel because the TV pipeline renders exactly one.', null));
   cat.appendChild(optionRow('Stats for Nerds', 'During playback press the Blue key to toggle live resolution, dropped frames, buffer, rate and stream details. The I key stays Stremio\'s own info menu.', null));
   cat.appendChild(subTitle('Remote keys'));

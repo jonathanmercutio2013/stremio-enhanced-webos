@@ -303,6 +303,11 @@ export function parseSubtitles(src: string): Cue[] {
   return cues.sort((a, b) => a.start - b.start);
 }
 
+// Subtitle languages (beta.30). stremio-web's P20 patch reads this key for its own subtitles menu.
+export const SUB_LANGS_KEY = 'enhancedtv.subtitleLangs';
+export const onlySpanishEnglish = (): boolean => core().prefs.get(SUB_LANGS_KEY) === 'es-en';
+const SPANISH_ENGLISH = /^(es|esp|spa|spl|spn|en|eng)([-_ (]|$)|^(spanish|español|espanol|castellano|latino|english)/i;
+
 async function collectSubtitleCandidates(): Promise<SubCandidate[]> {
   const out: SubCandidate[] = [];
   const seen = new Set<string>();
@@ -311,6 +316,7 @@ async function collectSubtitleCandidates(): Promise<SubCandidate[]> {
     if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
     seen.add(url);
     const lang = String(s.lang || s.label || 'und');
+    if (onlySpanishEnglish() && !SPANISH_ENGLISH.test(lang)) return;
     const origin = s.origin ? ' (' + String(s.origin) + ')' : '';
     out.push({ url, label: lang + origin });
   };

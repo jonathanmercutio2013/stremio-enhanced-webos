@@ -1226,6 +1226,17 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.30 (1.3.26-beta.30): subtitles: memory, languages, lighter menu
+
+- **What the user asked:** Resume should also bring back the subtitle used the last time; the subtitles menu is slow to open; list only Spanish (Latin American first) and English.
+- **Found:** Stremio keeps the subtitle per stream link, and debrid links change every time. It also did not recognize the language name "Spanish (LA)". One subtitle addon sent 164 English subtitles for one movie, and each drawn one added a portal and a document key listener.
+- **New suite `beta30-subtitles`, both engines, 8/8.** The fixture movie `fxsub` gives a new link on every request, renumbers its subtitles, marks Latin American Spanish as "Spanish (LA)", and sends 160 English subtitles and 40 in other languages. The same suite on beta.29 fails 7 of 8.
+- **On a webOS 6 TV:** a movie with subtitles in 24 languages listed only Spanish and English. The third Spanish subtitle was picked, and after leaving the player, Resume brought it back. The menu opened in 0.8 s the first time and 0.3 s the second, with the video playing.
+- **Not covered:** the audio track and the subtitle delay coming back with a changed link have no test of their own. The menu's opening time on the TV was not measured on beta.29.
+- **Regression chain (`chain30.out`):** every suite FAIL 0 in the end, except the two below. The only BLOCKED is AC-PF5 (opt-in, needs a real account). `nav` had failed only because it looked for the previous version number; corrected, 26/26 on both engines. `beta29-torrent` 4/4 and `beta26-resume` 7/7 on both engines.
+  - `boot` AC-R1d (initial focus on the Board) is intermittent on Chromium 79, and not new: alternating both builds it failed 3 of 5 runs on beta.29 and 4 of 5 on beta.30. On the TV the focus was on the first nav item after choosing a profile.
+  - `beta2-player` stops at its first step ("D-pad could not reach the playable stream") on both beta.29 and beta.30, so it checked nothing here. Its setup needs an update.
+
 ## beta.29 (1.3.25-beta.29): Resume with torrent sources
 
 - **What the user saw:** a movie's "Resume" button and its "last used" source both failed with "streaming server not available".

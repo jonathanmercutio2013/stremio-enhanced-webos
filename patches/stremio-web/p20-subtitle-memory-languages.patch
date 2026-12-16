@@ -1,0 +1,677 @@
+--- a/src/common/languages.ts
++++ b/src/common/languages.ts
+@@ -9,8 +9,11 @@
+     ietf: lang['ietf'],
+ }));
+ 
++// P20: Latin American Spanish, which ISO 639 has no code for. Not in `all`: the settings lists stay Stremio's own.
++const LATIN_SPANISH = { ...all.find(({ code }) => code === 'spa')!, '2': 'es-419', code: 'es-419', label: 'Español (Latino)' };
++
+ const find = (code: string) => {
+-    return all.find(({ alpha2, alpha3, ietf }) => [alpha2, ...alpha3, ietf].includes(code));
++    return code === LATIN_SPANISH.code ? LATIN_SPANISH : all.find(({ alpha2, alpha3, ietf }) => [alpha2, ...alpha3, ietf].includes(code));
+ };
+ 
+ const toCode = (code: string) => {
+--- a/src/routes/Player/Player.js
++++ b/src/routes/Player/Player.js
+@@ -39,6 +39,7 @@
+ const useVideo = require('./useVideo');
+ const { default: useAudio } = require('./useAudio');
+ const { default: useSubtitles } = require('./useSubtitles');
++const { default: useTrackMemory } = require('./useTrackMemory');
+ const styles = require('./styles');
+ const Video = require('./Video');
+ const { default: Indicator } = require('./Indicator/Indicator');
+@@ -211,8 +212,10 @@
+         }
+     }, [castDevicesMenuOpen, refreshCastDevices]);
+ 
++    const trackMemory = useTrackMemory(player, profile.auth?.user?._id ?? null);
+     const onAudioTrackSelected = useAudio({
+         player,
++        memory: trackMemory,
+         video,
+         settings,
+         streamStateChanged,
+@@ -228,6 +231,7 @@
+         subtitlesLoading,
+     } = useSubtitles({
+         player,
++        memory: trackMemory,
+         video,
+         settings,
+         addons: profile.addons,
+--- a/src/routes/Player/useAudio.ts
++++ b/src/routes/Player/useAudio.ts
+@@ -2,9 +2,11 @@
+ 
+ import { useCallback, useEffect, useRef } from 'react';
+ import { languages } from 'stremio/common';
++import type { TrackMemoryApi } from './useTrackMemory';
+ 
+ type Args = {
+     player: Player,
++    memory: TrackMemoryApi,
+     video: {
+         state: {
+             stream: unknown | null,
+@@ -59,7 +61,7 @@
+     return undefined;
+ };
+ 
+-const useAudio = ({ player, video, settings, streamStateChanged }: Args) => {
++const useAudio = ({ player, memory, video, settings, streamStateChanged }: Args) => {
+     const videoRef = useRef(video);
+     const trackSelectionLocked = useRef(false);
+     const appliedTrack = useRef<string | null>(null);
+@@ -77,8 +79,10 @@
+         trackSelectionLocked.current = true;
+         appliedTrack.current = id;
+         currentVideo.setAudioTrack(id);
+-        streamStateChanged({ audioTrack: { id, ...(language ? { language } : {}) } });
+-    }, [streamStateChanged]);
++        const audio = { id, ...(language ? { language } : {}) };
++        streamStateChanged({ audioTrack: audio });
++        memory.save({ audio });
++    }, [streamStateChanged, memory.save]);
+ 
+     useEffect(() => {
+         trackSelectionLocked.current = false;
+@@ -93,7 +97,7 @@
+         const track = findPreferredTrack(
+             video.state.audioTracks,
+             video.state.selectedAudioTrackId,
+-            player.streamState?.audioTrack,
++            player.streamState?.audioTrack ?? memory.saved?.audio,
+             settings.audioLanguage,
+             settings.secondaryAudioLanguage,
+         );
+@@ -110,6 +114,7 @@
+         appliedTrack.current = track.id;
+     }, [
+         player.streamState,
++        memory.saved,
+         settings.audioLanguage,
+         settings.secondaryAudioLanguage,
+         video.state.audioTracks,
+--- a/src/routes/Player/useSubtitles.ts
++++ b/src/routes/Player/useSubtitles.ts
+@@ -20,6 +20,8 @@
+     isSynced,
+     mergeTracks,
+ } from './subtitleSync';
++import { LATIN, onlySpanishEnglish, ownId, prepareTracks, SPANISH, SPANISH_ENGLISH, subtitleLanguage, withSibling } from './subtitleLanguages';
++import type { SavedSubtitle } from './useTrackMemory';
+ import type {
+     LiveSyncState,
+     SubtitleSource,
+@@ -30,6 +32,8 @@
+ 
+ const OPEN_SUBTITLES_ADDON_ID = 'org.stremio.opensubtitlesv3';
+ const EXTERNAL_SUBTITLE_LOAD_ERROR = 70;
++// P20: a subtitle picked by the settings, not by hand, counts as "the one used" after this long
++const REMEMBER_AUTO_MS = 60000;
+ 
+ const withFallbackLabels = (tracks?: SubtitleTrack[] | null): SubtitleTrack[] => {
+     if (!Array.isArray(tracks)) {
+@@ -102,6 +106,7 @@
+ type SubtitleCandidate = {
+     source: SubtitleSource,
+     id?: string,
++    label?: string,
+     language?: string,
+ };
+ 
+@@ -125,7 +130,7 @@
+     source: SubtitleSource,
+     track: SubtitleTrack,
+ ) => {
+-    if (candidate.source !== source || (candidate.id && candidate.id !== track.id)) {
++    if (candidate.source !== source || (candidate.id && candidate.id !== track.id && candidate.id !== ownId(track)) || (candidate.label && candidate.label !== track.label)) {
+         return false;
+     }
+ 
+@@ -138,26 +143,21 @@
+     extraSubtitlesTracks: SubtitleTrack[],
+ ) => {
+     const tracks = candidate.source === 'embedded' ? subtitlesTracks : extraSubtitlesTracks;
+-    const track = candidate.id ?
+-        findTrackById(tracks, candidate.id)
++    return candidate.id || candidate.label ?
++        tracks.find((track) => candidateMatchesTrack(candidate, candidate.source, track))
+         :
+         findTrackByLanguage(tracks, candidate.language);
+-
+-    return track && (!candidate.language || normalizeLanguage(track.lang) === candidate.language) ?
+-        track
+-        :
+-        undefined;
+ };
+ 
+ const buildCandidates = (
+-    savedTrack: SubtitlesTrackState | null | undefined,
++    savedTrack: SavedSubtitle | null | undefined,
+     subtitlesEnabled: boolean | undefined,
+     globalLanguage: string | null,
+     secondaryLanguage: string | null,
+ ) => {
+     const candidates: SubtitleCandidate[] = [];
+     const languagesOrder: string[] = [];
+-    const savedLanguage = normalizeLanguage(savedTrack?.language);
++    const savedLanguage = savedTrack?.language ? normalizeLanguage(subtitleLanguage({ lang: savedTrack.language, label: savedTrack.label })) : undefined;
+     const savedSource: SubtitleSource | undefined = savedTrack ?
+         (savedTrack.embedded ? 'embedded' : 'external')
+         :
+@@ -168,20 +168,22 @@
+         ['embedded', 'external'];
+ 
+     const addLanguage = (language?: string) => {
+-        if (language && !languagesOrder.includes(language)) {
+-            languagesOrder.push(language);
+-        }
++        withSibling(language).forEach((code) => {
++            if (!languagesOrder.includes(code)) languagesOrder.push(code);
++        });
+     };
+ 
+-    if (savedSource && savedTrack?.id) {
+-        candidates.push({
+-            source: savedSource,
+-            id: savedTrack.id,
+-            ...(savedLanguage ? { language: savedLanguage } : {}),
+-        });
++    if (savedSource && savedTrack) {
++        const { id, label } = savedTrack;
++        const language = savedLanguage ? { language: savedLanguage } : {};
++        // some addons number their subtitles, so an id alone can name another file next time: its name goes first
++        if (id && label) candidates.push({ source: savedSource, id, label, ...language });
++        if (label) candidates.push({ source: savedSource, label, ...language });
++        if (id) candidates.push({ source: savedSource, id, ...language });
+     }
+ 
+     addLanguage(savedLanguage);
++    if (onlySpanishEnglish()) SPANISH_ENGLISH.forEach(addLanguage);
+     addLanguage(normalizeLanguage(globalLanguage));
+     addLanguage(normalizeLanguage(secondaryLanguage));
+     if (subtitlesEnabled) {
+@@ -220,8 +222,16 @@
+     return candidates.findIndex((candidate) => candidateMatchesTrack(candidate, source, track));
+ };
+ 
++const describeTrack = (track: SubtitleTrack, embedded: boolean): SavedSubtitle => ({
++    id: ownId(track),
++    embedded,
++    language: track.lang,
++    ...(track.label && !/^https?:/i.test(track.label) ? { label: track.label } : {}),
++});
++
+ const useSubtitles = ({
+     player,
++    memory,
+     video,
+     settings,
+     addons,
+@@ -245,10 +255,10 @@
+     const [readyStream, setReadyStream] = useState<unknown | null>(null);
+     const [loadingExtraSubtitleId, setLoadingExtraSubtitleId] = useState<string | null>(null);
+     const [syncTargetId, setSyncTargetId] = useState<string | null>(null);
+-    const manualDelay = typeof player.streamState?.subtitleDelay === 'number' ?
+-        player.streamState.subtitleDelay
+-        :
+-        0;
++    const savedSubtitle = memory.saved?.sub ?? player.streamState?.subtitleTrack;
++    const savedEnabled = memory.saved?.on ?? player.streamState?.subtitlesEnabled;
++    const savedDelay = player.streamState?.subtitleDelay ?? memory.saved?.delay;
++    const manualDelay = typeof savedDelay === 'number' ? savedDelay : 0;
+     const manualDelayRef = useRef(manualDelay);
+     const subtitleDelayHold = useRef<SubtitleDelayHold | null>(null);
+     const subtitleDelayInterval = useInterval(SUBTITLES_DELAY_REPEAT_INTERVAL_MS);
+@@ -275,12 +285,16 @@
+     ]);
+ 
+     const streamSubtitles = useMemo(() => {
+-        return withFallbackLabels(player.selected?.stream.subtitles);
++        return prepareTracks(withFallbackLabels(player.selected?.stream.subtitles));
+     }, [player.selected]);
+ 
+     const externalSubtitles = useMemo(() => {
+-        return withFallbackLabels(player.subtitles);
++        return prepareTracks(withFallbackLabels(player.subtitles));
+     }, [player.subtitles]);
++
++    const embeddedSubtitles = useMemo(() => {
++        return prepareTracks(video.state.subtitlesTracks);
++    }, [video.state.subtitlesTracks]);
+ 
+     const state = player.supporterSubtitles?.autoSync ?? null;
+     const result = state?.result.type === 'Ready' ? state.result.content : null;
+@@ -301,17 +315,17 @@
+         });
+     }, [addons, externalSubtitles, matchedOffset, syncTargetId, video.state.extraSubtitlesTracks]);
+     const allTracks = useMemo(() => {
+-        return video.state.subtitlesTracks.concat(extraSubtitleTracks);
+-    }, [extraSubtitleTracks, video.state.subtitlesTracks]);
++        return embeddedSubtitles.concat(extraSubtitleTracks);
++    }, [extraSubtitleTracks, embeddedSubtitles]);
+     const selectedExtraTrack = useMemo(() => {
+         return findTrackById(extraSubtitleTracks, video.state.selectedExtraSubtitlesTrackId);
+     }, [extraSubtitleTracks, video.state.selectedExtraSubtitlesTrackId]);
+     const selectedSubtitleLanguage = useMemo(() => {
+         const selectedTrack = selectedExtraTrack ??
+-            findTrackById(video.state.subtitlesTracks, video.state.selectedSubtitlesTrackId);
++            findTrackById(embeddedSubtitles, video.state.selectedSubtitlesTrackId);
+ 
+         return normalizeLanguage(selectedTrack?.lang);
+-    }, [selectedExtraTrack, video.state.selectedSubtitlesTrackId, video.state.subtitlesTracks]);
++    }, [selectedExtraTrack, video.state.selectedSubtitlesTrackId, embeddedSubtitles]);
+     // the outcome is announced by a toast, so only report each run once
+     const reportedRequestId = useRef(status === 'loading' ? null : requestId);
+     const autoSyncSelectedId = useRef<string | null>(null);
+@@ -374,7 +388,8 @@
+             },
+             subtitlesEnabled: true,
+         });
+-    }, [streamStateChanged]);
++        memory.save({ on: true, auto: false, sub: describeTrack(track, embedded) });
++    }, [streamStateChanged, memory.save]);
+ 
+     const setExtraSubtitlesTrack = useCallback((id: string | null) => {
+         autoSyncSelectedId.current = null;
+@@ -390,7 +405,8 @@
+         setSubtitlesTrack(null);
+         setExtraSubtitlesTrack(null);
+         streamStateChanged({ subtitlesEnabled: false });
+-    }, [streamStateChanged, setSubtitlesTrack, setExtraSubtitlesTrack]);
++        memory.save({ on: false, auto: false });
++    }, [streamStateChanged, memory.save, setSubtitlesTrack, setExtraSubtitlesTrack]);
+ 
+     const selectEmbeddedTrack = useCallback((track: SubtitleTrack | null) => {
+         if (!track) {
+@@ -422,7 +438,8 @@
+         manualDelayRef.current = delay;
+         setSubtitlesDelay(getDelay(delay, selectedExtraTrack));
+         streamStateChanged({ subtitleDelay: delay });
+-    }, [selectedExtraTrack, streamStateChanged, setSubtitlesDelay]);
++        memory.save({ delay, file: String((player.selected?.stream as any)?.behaviorHints?.filename || '') });
++    }, [selectedExtraTrack, streamStateChanged, setSubtitlesDelay, memory.save, player.selected]);
+ 
+     // What the video actually plays is manual + the Auto Sync offset, so that is
+     // what the delay controls must show and edit; they stored manual alone and
+@@ -523,7 +540,7 @@
+ 
+     const startAutoSync = useCallback(() => {
+         const args: SupporterSubtitlesAutoSyncArgs = {
+-            subtitlesLanguage: selectedSubtitleLanguage,
++            subtitlesLanguage: selectedSubtitleLanguage === LATIN ? SPANISH : selectedSubtitleLanguage,
+             subtitlesDisabled: video.state.selectedSubtitlesTrackId === null && selectedExtraTrack === undefined,
+         };
+         const addon = selectedExtraTrack && findSubtitlesAddon(addons, selectedExtraTrack.id);
+@@ -565,7 +582,7 @@
+             return;
+         }
+ 
+-        const subtitlesEnabled = player.streamState?.subtitlesEnabled;
++        const subtitlesEnabled = savedEnabled;
+ 
+         if (subtitlesEnabled === false || (!subtitlesEnabled && settings.subtitlesLanguage === null && settings.secondarySubtitlesLanguage === null)) {
+             if (video.state.selectedSubtitlesTrackId !== null ||
+@@ -577,10 +594,10 @@
+             return;
+         }
+ 
+-        const candidates = buildCandidates(player.streamState?.subtitleTrack, subtitlesEnabled, settings.subtitlesLanguage, settings.secondarySubtitlesLanguage);
++        const candidates = buildCandidates(savedSubtitle, subtitlesEnabled, settings.subtitlesLanguage, settings.secondarySubtitlesLanguage);
+         const bestCandidate = resolveBestCandidate(
+             candidates,
+-            video.state.subtitlesTracks,
++            embeddedSubtitles,
+             video.state.extraSubtitlesTracks,
+         );
+         const selectedSource: SubtitleSource | undefined = video.state.selectedSubtitlesTrackId !== null ?
+@@ -599,7 +616,7 @@
+                 undefined;
+ 
+         if (!bestCandidate) {
+-            if (subtitlesEnabled && selectedTrack) {
++            if ((subtitlesEnabled || onlySpanishEnglish()) && selectedTrack) {
+                 setSubtitlesTrack(null);
+                 setExtraSubtitlesTrack(null);
+             }
+@@ -627,7 +644,7 @@
+             :
+             setExtraSubtitlesTrack(trackToApply.track.id);
+ 
+-        const delay = player.streamState?.subtitleDelay;
++        const delay = savedDelay;
+         // Selecting an external track resets its delay in stremio-video.
+         if (trackToApply.source === 'external' && typeof delay === 'number') {
+             setSubtitlesDelay(delay);
+@@ -637,7 +654,10 @@
+             source: trackToApply.source,
+         };
+     }, [
+-        player.streamState,
++        savedSubtitle,
++        savedEnabled,
++        savedDelay,
++        embeddedSubtitles,
+         settings.subtitlesLanguage,
+         settings.secondarySubtitlesLanguage,
+         setSubtitlesTrack,
+@@ -672,6 +692,15 @@
+             videoRef.current.setSubtitlesDelay(getDelay(manualDelay, selectedExtraTrack));
+         }
+     }, [manualDelay, selectedExtraTrack, video.state.stream]);
++
++    useEffect(() => {
++        if (typeof memory.saved?.on === 'boolean' || video.state.stream === null) return;
++        const embedded = findTrackById(embeddedSubtitles, video.state.selectedSubtitlesTrackId);
++        const track = selectedExtraTrack ?? embedded;
++        if (!track) return;
++        const timeout = setTimeout(() => memory.save({ on: true, auto: true, sub: describeTrack(track, track === embedded) }), REMEMBER_AUTO_MS);
++        return () => clearTimeout(timeout);
++    }, [memory, embeddedSubtitles, selectedExtraTrack?.id, video.state.selectedSubtitlesTrackId, video.state.stream]);
+ 
+     useEffect(() => {
+         if (!hasTracks) {
+@@ -795,10 +824,10 @@
+             return;
+         }
+ 
+-        const candidates = buildCandidates(player.streamState?.subtitleTrack, true, settings.subtitlesLanguage, settings.secondarySubtitlesLanguage);
++        const candidates = buildCandidates(savedSubtitle, true, settings.subtitlesLanguage, settings.secondarySubtitlesLanguage);
+         const bestCandidate = resolveBestCandidate(
+             candidates,
+-            video.state.subtitlesTracks,
++            embeddedSubtitles,
+             video.state.extraSubtitlesTracks,
+         );
+         if (!bestCandidate) {
+@@ -814,7 +843,8 @@
+             selectExtraTrack(bestCandidate.track);
+     }, [
+         disableSubtitles,
+-        player.streamState,
++        savedSubtitle,
++        embeddedSubtitles,
+         selectEmbeddedTrack,
+         selectExtraTrack,
+         settings.subtitlesLanguage,
+@@ -838,7 +868,7 @@
+         secondarySubtitlesLanguage: settings.secondarySubtitlesLanguage,
+         subtitlesHideOtherLangs: settings.subtitlesHideOtherLangs,
+         interfaceLanguage: settings.interfaceLanguage,
+-        subtitlesTracks: video.state.subtitlesTracks,
++        subtitlesTracks: embeddedSubtitles,
+         selectedSubtitlesTrackId: video.state.selectedSubtitlesTrackId,
+         subtitlesOffset: video.state.subtitlesOffset,
+         subtitlesSize: video.state.subtitlesSize,
+@@ -888,7 +918,7 @@
+         video.state.selectedSubtitlesTrackId,
+         video.state.subtitlesOffset,
+         video.state.subtitlesSize,
+-        video.state.subtitlesTracks,
++        embeddedSubtitles,
+     ]);
+ 
+     const liveSyncMenuProps = useMemo(() => ({
+--- a/src/routes/Player/useSubtitles.types.ts
++++ b/src/routes/Player/useSubtitles.types.ts
+@@ -1,6 +1,8 @@
+ // Copyright (C) 2017-2026 Smart code 203358507
+ 
+ import type { RawSubtitle } from './SubtitlesMenu/LiveSync/types';
++
++import type { TrackMemoryApi } from './useTrackMemory';
+ 
+ export type SubtitleTrack = {
+     id: string,
+@@ -63,6 +65,7 @@
+ 
+ export type UseSubtitlesArgs = {
+     player: Player,
++    memory: TrackMemoryApi,
+     video: VideoController,
+     settings: Settings,
+     addons: Addon[],
+--- a/src/routes/Player/SubtitlesMenu/SubtitlesMenu.js
++++ b/src/routes/Player/SubtitlesMenu/SubtitlesMenu.js
+@@ -9,6 +9,7 @@
+ const { default: Chip } = require('stremio/components/Chips/Chip');
+ const { default: Icon } = require('@stremio/stremio-icons/react');
+ const { getSyncRank } = require('../subtitleSync');
++const { onlySpanishEnglish, SPANISH_ENGLISH, withSibling } = require('../subtitleLanguages');
+ const styles = require('./styles');
+ const { t } = require('i18next');
+ const { default: AutoSync } = require('./AutoSync');
+@@ -18,6 +19,9 @@
+ const { snapSubtitleDelay, SUBTITLES_DELAY_STEP_MS } = require('../subtitleDelay');
+ 
+ const OFF_LANGUAGE = 'off';
++// P20: variants drawn when the menu opens, and added per step after that (an addon can send over 150 of one language)
++const VARIANTS_FIRST = 12;
++const VARIANTS_STEP = 12;
+ 
+ const ORIGIN_PRIORITIES = [
+     'LOCAL',
+@@ -81,10 +85,10 @@
+     const subtitlesLanguages = React.useMemo(() => {
+         const userLanguage = languages.toCode(props.subtitlesLanguage) ?? DEFAULT_SUBTITLES_LANGUAGE;
+         const interfaceLanguage = languages.toCode(props.interfaceLanguage) ?? DEFAULT_SUBTITLES_LANGUAGE;
+-        const priorities = [LOCAL_SUBTITLES_LANGUAGE, userLanguage, interfaceLanguage];
+-        const allowedLanguages = [LOCAL_SUBTITLES_LANGUAGE, languages.toCode(props.subtitlesLanguage), languages.toCode(props.secondarySubtitlesLanguage), selectedSubtitlesLanguage];
++        const priorities = [LOCAL_SUBTITLES_LANGUAGE, ...(onlySpanishEnglish() ? SPANISH_ENGLISH : []), ...withSibling(userLanguage), ...withSibling(interfaceLanguage)];
++        const allowedLanguages = [LOCAL_SUBTITLES_LANGUAGE, ...withSibling(languages.toCode(props.subtitlesLanguage)), ...withSibling(languages.toCode(props.secondarySubtitlesLanguage)), selectedSubtitlesLanguage];
+         const langs = [...new Set(allSubtitles.map(({ lang }) => lang))]
+-            .filter((lang) => !props.subtitlesHideOtherLangs || allowedLanguages.includes(lang))
++            .filter((lang) => onlySpanishEnglish() || !props.subtitlesHideOtherLangs || allowedLanguages.includes(lang))
+             .sort((a, b) => a.localeCompare(b));
+         return sortByValues(langs, priorities);
+     }, [allSubtitles, props.subtitlesLanguage, props.secondarySubtitlesLanguage, props.subtitlesHideOtherLangs, selectedSubtitlesLanguage, props.interfaceLanguage]);
+@@ -182,7 +186,18 @@
+             }
+         }
+     }, [props.selectedSubtitlesTrackId, props.selectedExtraSubtitlesTrackId, props.subtitlesOffset, props.extraSubtitlesOffset, props.onSubtitlesOffsetChanged, props.onExtraSubtitlesOffsetChanged]);
+-    const variants = subtitlesTracksForLanguage.map((track) => (
++    const [variantsLimit, setVariantsLimit] = React.useState(VARIANTS_FIRST);
++    React.useEffect(() => {
++        setVariantsLimit(VARIANTS_FIRST);
++    }, [selectedSubtitlesLanguage]);
++    const selectedVariantIndex = subtitlesTracksForLanguage.findIndex(({ id }) => id === props.selectedSubtitlesTrackId || id === props.selectedExtraSubtitlesTrackId);
++    const variantsShown = Math.max(variantsLimit, selectedVariantIndex + 1);
++    React.useEffect(() => {
++        if (variantsShown >= subtitlesTracksForLanguage.length) return;
++        const timeout = setTimeout(() => setVariantsLimit(variantsShown + VARIANTS_STEP), 60);
++        return () => clearTimeout(timeout);
++    }, [variantsShown, subtitlesTracksForLanguage.length]);
++    const variants = subtitlesTracksForLanguage.slice(0, variantsShown).map((track) => (
+         <SubtitleVariant
+             key={track.id}
+             track={track}
+--- a/src/routes/Player/SubtitlesMenu/SubtitleVariant/SubtitleVariant.tsx
++++ b/src/routes/Player/SubtitlesMenu/SubtitleVariant/SubtitleVariant.tsx
+@@ -1,6 +1,6 @@
+ // Copyright (C) 2017-2026 Smart code 203358507
+ 
+-import React, { useCallback, useMemo, useRef } from 'react';
++import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { useTranslation } from 'react-i18next';
+ import { Button, ContextMenu } from 'stremio/components';
+ import { languages, useToast } from 'stremio/common';
+@@ -27,6 +27,20 @@
+     const toast = useToast();
+     const buttonRef = useRef<HTMLElement>(null);
+     const triggers = useMemo(() => [buttonRef], []);
++
++    // P20: the context menu (a portal and a document key listener each) exists only for a variant that was pointed at
++    const [armed, setArmed] = useState(false);
++    useEffect(() => {
++        const button = buttonRef.current;
++        if (armed || !button) return;
++        const arm = () => setArmed(true);
++        button.addEventListener('focus', arm);
++        button.addEventListener('pointerenter', arm);
++        return () => {
++            button.removeEventListener('focus', arm);
++            button.removeEventListener('pointerenter', arm);
++        };
++    }, [armed]);
+ 
+     const downloadUrl = track.fallbackUrl || track.url;
+     const variantLabel = hasValidLabel(track.label) ? track.label : languages.label(track.lang);
+@@ -90,7 +104,7 @@
+                     </div>
+             }
+             {selected ? <div className={styles['icon']} /> : null}
+-            {!track.embedded &&
++            {armed && !track.embedded &&
+                 <ContextMenu on={triggers} autoClose={true} lock={'bottom'}>
+                     {downloadUrl ?
+                         <Button
+@@ -142,4 +156,4 @@
+     );
+ };
+ 
+-export default SubtitleVariant;
++export default memo(SubtitleVariant);
+--- /dev/null
++++ b/src/routes/Player/subtitleLanguages.ts
+@@ -0,0 +1,56 @@
++// P20 (beta.30): subtitle languages. Addons mark Latin American Spanish in many ways ("Spanish (LA)", es-MX, or plain
++// Spanish with "Latino" in the name); they all become LATIN here, so it can be put first, remembered and restored.
++import { languages } from 'stremio/common';
++
++export const LATIN = 'es-419';
++export const SPANISH = 'spa';
++export const ENGLISH = 'eng';
++export const SPANISH_ENGLISH = [LATIN, SPANISH, ENGLISH];
++
++type TrackLike = { id?: string, lang?: string | null, label?: string | null, addonSubtitleId?: string | null, local?: boolean };
++
++const PREF_KEY = 'enhancedtv.subtitleLangs';
++const SPANISH_LANG = /^(es|esp|spa|spl|spn)([-_ (]|$)|^(spanish|español|espanol|castellano|latino)/i;
++const ENGLISH_LANG = /^(en|eng)([-_ (]|$)|^english/i;
++const LATIN_LANG = /419|^spl|latin|[-_](la|mx|ar|co|cl|pe|ve|lam)$|\((la|mx|mexico)\)/i;
++const LATIN_TEXT = /latino|latinoam|latin.?america|\(la\)|\bes[-_](419|mx)\b|(^|[^a-z])lat([^a-z]|$)/i;
++const SPAIN_TEXT = /españa|espana|\(spain\)|castellano|castilian|\bes[-_]es\b/i;
++
++/** Enhanced settings > Player > "Subtitle languages": only Spanish (Latin American first) and English. */
++export const onlySpanishEnglish = (): boolean => {
++    try { return window.localStorage.getItem(PREF_KEY) === 'es-en'; } catch (_e) { return false; }
++};
++
++/** The addon's own id for a subtitle. The track id starts with the addon's URL, which can hold the user's settings. */
++export const ownId = (track: TrackLike): string | undefined => {
++    const id = track.addonSubtitleId || (track.id || '').replace(/^https?:\/\/.*?\/manifest\.json_/i, '');
++    return id && !/^https?:/i.test(id) ? id : undefined;
++};
++
++const nameOf = (track: TrackLike): string => [track.label, ownId(track)]
++    .filter((text): text is string => typeof text === 'string' && !/^https?:/i.test(text))
++    .join(' ');
++
++export const subtitleLanguage = (track: TrackLike): string => {
++    const lang = (track.lang || '').trim();
++    if (track.local || lang === 'local') return track.lang || '';
++    if (SPANISH_LANG.test(lang)) {
++        if (LATIN_LANG.test(lang)) return LATIN;
++        const name = nameOf(track);
++        return LATIN_TEXT.test(name) && !SPAIN_TEXT.test(name) ? LATIN : SPANISH;
++    }
++    if (ENGLISH_LANG.test(lang)) return ENGLISH;
++    return (languages.find(lang) ?? languages.find(lang.toLowerCase()))?.code ?? lang;
++};
++
++/** The other kind of Spanish is better than no Spanish. */
++export const withSibling = (language?: string | null): string[] => !language ? [] :
++    language === LATIN ? [LATIN, SPANISH] : language === SPANISH ? [SPANISH, LATIN] : [language];
++
++/** Language codes made uniform and, with the option on, every other language left out. */
++export const prepareTracks = <T extends TrackLike & { lang: string }>(tracks: T[]): T[] => {
++    const only = onlySpanishEnglish();
++    return tracks
++        .map((track) => ({ ...track, lang: subtitleLanguage(track) }))
++        .filter((track) => !only || track.local || track.lang === 'local' || SPANISH_ENGLISH.includes(track.lang));
++};
+--- /dev/null
++++ b/src/routes/Player/useTrackMemory.ts
+@@ -0,0 +1,78 @@
++// P20 (beta.30): what was used the last time a title was played (subtitle or none, its delay, audio), so Resume brings it
++// back. Stremio keeps this per stream link, and debrid addons hand out a new link each time. Kept on this TV only, per
++// account and title; no link is stored.
++import { useCallback, useMemo, useState } from 'react';
++
++export type SavedSubtitle = { id?: string, embedded: boolean, language?: string, label?: string };
++export type TrackMemory = {
++    t?: number,
++    on?: boolean,
++    auto?: boolean,
++    sub?: SavedSubtitle,
++    delay?: number,
++    file?: string,
++    audio?: AudioTrackState,
++};
++
++const KEY = 'enhancedtv.tracks';
++const MAX = 300;
++
++const read = (): Record<string, TrackMemory> => {
++    try {
++        const items = JSON.parse(window.localStorage.getItem(KEY) || '{}');
++        return items && typeof items === 'object' && !Array.isArray(items) ? items : {};
++    } catch (_e) {
++        return {};
++    }
++};
++
++const load = (title: string, video: string, file: string): TrackMemory | null => {
++    const items = read();
++    const own = items[title + video];
++    if (own) {
++        return own.file && own.file === file ? own : { ...own, delay: undefined };
++    }
++    // another episode of the same series: same language, not the same file
++    const last = Object.keys(items)
++        .filter((key) => key.startsWith(title) && !items[key].auto)
++        .map((key) => items[key])
++        .sort((a, b) => (b.t || 0) - (a.t || 0))[0];
++    return last ? {
++        on: last.on,
++        ...(last.sub ? { sub: { embedded: last.sub.embedded, language: last.sub.language } } : {}),
++        ...(last.audio?.language ? { audio: { id: '', language: last.audio.language } } : {}),
++    } : null;
++};
++
++const useTrackMemory = (player: Player, owner: string | null) => {
++    const metaId = player.selected?.metaRequest?.path?.id ?? null;
++    const videoId = player.selected?.streamRequest?.path?.id ?? null;
++    const file = String((player.selected?.stream as any)?.behaviorHints?.filename || '');
++    const title = metaId && videoId ? `${owner || ''}|${metaId}|` : null;
++    const [version, setVersion] = useState(0);
++
++    const saved = useMemo(() => title && videoId ? load(title, videoId, file) : null, [title, videoId, file, version]);
++
++    const save = useCallback((change: TrackMemory) => {
++        if (!title || !videoId) return;
++        try {
++            const items = read();
++            const key = title + videoId;
++            items[key] = { ...(items[key] || load(title, videoId, file)), ...change, t: Date.now() };
++            Object.keys(items)
++                .sort((a, b) => (items[b].t || 0) - (items[a].t || 0))
++                .slice(MAX)
++                .forEach((old) => { delete items[old]; });
++            window.localStorage.setItem(KEY, JSON.stringify(items));
++            setVersion((version) => version + 1);
++        } catch (_e) {
++            // storage full or blocked: playback goes on without the memory
++        }
++    }, [title, videoId, file]);
++
++    return useMemo(() => ({ saved, save }), [saved, save]);
++};
++
++export type TrackMemoryApi = ReturnType<typeof useTrackMemory>;
++
++export default useTrackMemory;

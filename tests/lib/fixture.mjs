@@ -19,6 +19,20 @@ export const AUDIO_STREAMS = [
   ['I AAC 5.1', '720p WEB AAC 5.1'],
 ];
 
+let subsTurn = 0;
+function manySubtitles(turn, media) {
+  const url = (k) => media.url('sub1.vtt') + '?k=' + k + '-' + turn;
+  const numbered = [];
+  for (let i = 0; i < 160; i++) numbered.push({ lang: 'eng', label: 'English release ' + i });
+  for (let i = 0; i < 20; i++) numbered.push({ lang: 'spa', label: 'Castellano release ' + i });
+  const shift = (turn * 7) % numbered.length;
+  const rotated = numbered.slice(shift).concat(numbered.slice(0, shift)).map((t, i) => ({ id: 'num-' + i, url: url('n' + i), ...t }));
+  const latin = [1, 2, 3].map((i) => ({ id: 'v3+|90' + i + '|Fixture Sub ' + i, url: url('la' + i), lang: 'Spanish (LA)' }));
+  if (turn % 2) latin.reverse();
+  const others = ['fra', 'ara', 'deu', 'por', 'ita', 'est', 'lav', 'jpn'].flatMap((lang) => [1, 2, 3, 4, 5].map((i) => ({ id: lang + i, url: url(lang + i), lang })));
+  return others.concat(rotated, latin);
+}
+
 export async function startFixture() {
   const webm = await ensureWebm();
   const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:06.000\nHello subtitle one\n\n00:00:07.000 --> 00:00:12.000\nSecond cue here\n';
@@ -66,6 +80,10 @@ export async function startFixture() {
     // beta.29: a movie (fxtor) with a torrent, a direct source, a link that needs the server's headers and a notWebReady
     // link, for Resume and "TV recommended" without a streaming server (P19)
     if (/^\/stream\/movie\/fxtor/.test(u)) return send({ streams: [{ name: 'Fixture Torrent 4K', title: '2160p WEB-DL DDP5.1 Atmos', infoHash: '89abcdef0123456789abcdef0123456789abcdef', fileIdx: 0 }, { name: 'Fixture Direct', title: '1080p WEB-DL DD 5.1', url: media.url('test.webm') }, { name: 'Fixture Proxy', title: '2160p WEB-DL DDP5.1 Atmos HDR', url: media.url('test.webm'), behaviorHints: { proxyHeaders: { request: { 'User-Agent': 'fixture' } } } }, { name: 'Fixture NWR', title: '1080p WEB-DL AAC 2.0', url: media.url('test.webm'), behaviorHints: { notWebReady: true } }] });
+    // beta.30: a movie (fxsub) as debrid and subtitle addons serve it (P20): a new link on every request, subtitles numbered
+    // by position in an order that changes, Latin American Spanish marked as "Spanish (LA)", 160 in English, 40 in other languages
+    if (/^\/stream\/movie\/fxsub/.test(u)) return send({ streams: [{ name: 'Fixture Debrid', title: '1080p', url: media.url('test.webm') + '?link=' + (++subsTurn), behaviorHints: { filename: 'Fixture.Sub.2020.1080p.mkv' } }] });
+    if (/^\/subtitles\/movie\/fxsub/.test(u)) return send({ subtitles: manySubtitles(++subsTurn, media) });
     if (/^\/stream\/movie\/fxa1/.test(u)) return send({ streams: AUDIO_STREAMS.map(([name, title]) => ({ name, title, url: media.url('test.webm') })).concat([{ name: 'Fixture Web', title: 'DD+ Atmos 7.1 web page', externalUrl: 'https://example.com/page' }]) });
     if (/^\/stream\//.test(u)) return send({ streams: /fx2/.test(u) ? [{ name: 'Fixture Torrent', title: 'Needs the streaming server', infoHash: '0123456789abcdef0123456789abcdef01234567', fileIdx: 0 }, { name: 'Fixture Broken', title: 'Unplayable url', url: 'http://127.0.0.1:9/broken.webm' }] : streams() });
     if (/^\/subtitles\//.test(u)) return send({ subtitles: [{ id: 'fxsub1', url: media.url('sub1.vtt'), lang: 'eng' }, { id: 'fxsub2', url: media.url('sub2.vtt'), lang: 'spa' }] });

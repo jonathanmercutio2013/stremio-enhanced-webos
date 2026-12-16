@@ -170,6 +170,14 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.26-beta.30 (subtitles: memory, languages, lighter menu)
+
+- **P20 `p20-subtitle-memory-languages.patch`** (`languages.ts`, `Player/Player.js`, `useAudio.ts`, `useSubtitles.ts`, `SubtitlesMenu`, `SubtitleVariant`, new `subtitleLanguages.ts` and `useTrackMemory.ts`).
+  - **Memory:** upstream keeps the subtitle, its delay and the audio track in the core, per stream link. `localStorage['enhancedtv.tracks']` now keeps them per account and title (300 at most), and wins over the core's copy for subtitles; for audio and delay it fills in when the core has none. A subtitle is found again by its name, then the addon's own id, then its language. The addon's URL, which can hold settings, is never stored. The delay comes back only for the same video file. A subtitle picked by the settings counts as used after 60 seconds. Another episode of the same series takes only the language.
+  - **Latin American Spanish:** "Spanish (LA)", es-419, es-MX and Spanish subtitles named "Latino" become `es-419`. Each kind of Spanish is the second choice for the other.
+  - **Option `enhancedtv.subtitleLangs` = `es-en`** (Enhanced settings > Player): other languages are left out of the menu, of the automatic choice and of the secondary subtitles list. Order: Latin American, Spain, English. It also replaces Stremio's subtitle language as the first choice. Default: all.
+  - **Menu:** variants are drawn 12 at a time, and each one's context menu (a portal and a document key listener) is created when it is pointed at, not for all of them up front.
+
 ### Release 1.3.25-beta.29 (Resume with torrent sources)
 
 - **P19 `p19-torrent-without-server.patch`** (`usePrimaryAction.ts`, `useLastUsedFallback.ts`, `Streams/Streams.tsx`, `Player/Player.js`). A stream needs a server when it has an `infoHash`, a `magnet:` URL, or `behaviorHints.proxyHeaders` (only the server adds those headers). `notWebReady` alone does not count: with no server URL, stremio-video 0.3.0 picks `withVideoParams(withHTMLSubtitles(WebOsVideo))` and loads `stream.url` directly, and `WebOsVideo.canPlayStream` accepts every stream (only `HTMLVideo.canPlayStream`, used behind `withStreamingServer`, refuses `notWebReady`). "No server" means `streaming_server.settings.type` is not `Ready` (on the TV it is `Err` unless a LAN server is set).
