@@ -170,6 +170,11 @@
   - **Unchanged:** the core, the addons and their results.
 - The scoring lives in `src/ui/tvpick.ts` and comes from the TV's own codec report (`MediaSource.isTypeSupported`). Without the Enhanced layer, the patch shows nothing new.
 
+### Release 1.3.28-beta.32 (newer LG TVs)
+
+- **Focus after a pop-up (`src/ui/keys.ts`, `watchOverlayClose`):** while one of Stremio's overlays has or took the focus, a 250 ms check waits for it to close. If nothing is focused on the second look, the last control gets the focus back (never a text field, so the keyboard does not reopen). Not in the player. No patch changed.
+- **Test engines:** `ENGINE=93|120|132` runs any suite on that Chromium, from `ETV_ENGINES/<version>/`. LG's table: webOS 25 is Chromium 120 and webOS 26 is Chromium 132.
+
 ### Release 1.3.27-beta.31 (moving in time)
 
 - **P21 `p21-remote-seek.patch`** (`Slider.js`, `Player/Player.js`, `useKeyboardSeek.ts`, `ControlBar.js`, `SeekBar.js` and styles).

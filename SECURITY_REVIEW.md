@@ -694,6 +694,12 @@ Only CSS and layout changed (`styles.ts`, plus the card's header markup in `fich
 
 Result: PASS.
 
+## beta.32 review
+
+- `src/ui/keys.ts` only moves the focus after one of Stremio's overlays closes. No new network requests, stored data or permissions.
+
+Result: PASS.
+
 ## beta.31 review
 
 - **P21** listens to a window event (`etv-seek`) that only moves the playback position, within the limits of the video. There are no new network requests, stored data or permissions.

@@ -40,7 +40,8 @@ const ROUTES = [
 ];
 
 const results = [];
-for (const route of ROUTES) {
+const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean); // ROUTES=board,intro: only these pages
+for (const route of ROUTES.filter((r) => !ONLY.length || ONLY.includes(r.name))) {
   await s.check('AC-NAV-' + route.name, `${route.name}: every actionable element reachable with arrows only, visible focus on every stop, Back on sampled stops acts in one press`, async () => {
     const r = await auditRoute(S, route, { backSample: route.name === 'board' ? 4 : 5, max: 400 });
     results.push(r);

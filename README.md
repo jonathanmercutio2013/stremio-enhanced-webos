@@ -6,8 +6,12 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.27-beta.31).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.28-beta.32).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.32 (newer LG TVs):**
+> - **Tested on the web engines of webOS 25 and webOS 26,** plus one close to webOS 23, on a PC: startup, player, moving in time, subtitles, Resume, profiles and plugins work. On a real TV it has only been tried on webOS 6. If you have a newer LG, please open an issue and tell us how it goes.
+> - **The remote no longer loses its place** when one of Stremio's seasonal pop-ups closes.
+>
 > **beta.31 (moving in time):**
 > - **Left and right move in time right away,** with the controls hidden or after pressing up or down. Before, up and down went to play/pause, where left and right only changed buttons.
 > - **Each press adds one step** (10 seconds by default, your choice in Settings → Player) and the video jumps once, when you stop pressing. Holding the key goes faster and faster: about 10 minutes in 6 seconds in a film.
@@ -164,7 +168,7 @@ Posters and artwork come from the public catalog and belong to their owners.
   - **TV-style profile picker:** big round avatars; the profile you are on gets a gold ring (arrows move it, the Magic Remote shows it on the profile you point at), and a line at the bottom explains the arrows, OK and the Magic Remote, in Spanish or English following Stremio's language;
   - **PIN number pad:** profile PINs (the PIN screen and Settings → profile security) are typed on an on-screen 0-9 pad, never with the full keyboard. The remote's number keys and Backspace work as well.
 - **The app never leaves itself.** No link, button or source opens the TV browser, another app or a web page. A source that is only a web page shows "This source opens a web page and can't play in the app"; other links show their address and a QR code so you can open them on your phone.
-- **One IPK for webOS 6 and newer** (webOS 6, 22, 23, 24, 25). The Stremio core (Rust → WASM) is rebuilt from source without `externref`, so it runs on webOS 6's Chromium 79. Plugins are transpiled on the fly there.
+- **One IPK for webOS 6 and newer** (webOS 6, 22, 23, 24, 25, 26). The Stremio core (Rust → WASM) is rebuilt from source without `externref`, so it runs on webOS 6's Chromium 79. Plugins are transpiled on the fly there.
 
 ### What can't exist on a TV
 

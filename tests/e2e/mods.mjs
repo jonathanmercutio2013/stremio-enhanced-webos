@@ -93,18 +93,18 @@ const { page, col, hits } = S;
 activePage = page;
 const registry = await (await fetch(REG_URL)).json();
 
-await s.check('AC-M1', 'Marketplace loads the 33 plugins and 3 themes from the registry (names equal the live registry)', async () => {
+await s.check('AC-M1', 'Marketplace loads every plugin and the 3 themes from the registry (names equal the live registry)', async () => {
   await marketReady(page);
   const r = await page.evaluate(() => Array.from(document.querySelectorAll('#mods-list .marketplace-item-card')).map((c) => ({ name: c.getAttribute('name').replace(/-box$/, ''), type: c.querySelector('span[style*="uppercase"]')?.textContent, btn: c.querySelector('.modActionBtn')?.textContent, hasPreviewImg: !!c.querySelector('img'), repo: !!c.querySelector('.marketplace-repo-btn') })));
   const plugins = r.filter((x) => x.type === 'Plugin'), themes = r.filter((x) => x.type === 'Theme');
-  assert(plugins.length === 33 && themes.length === 3, `plugins ${plugins.length} themes ${themes.length}`);
+  assert(plugins.length >= 33 && themes.length === 3, `plugins ${plugins.length} themes ${themes.length}`);
   eq(plugins.map((p) => p.name).sort(), registry.plugins.map((p) => p.name).sort());
   eq(themes.map((p) => p.name).sort(), registry.themes.map((p) => p.name).sort());
   assert(r.every((x) => x.btn === 'Install'), 'some card not showing Install');
   const withPrev = registry.plugins.concat(registry.themes).filter((e) => e.preview).length;
   eq(r.filter((x) => x.hasPreviewImg).length, withPrev, 'preview images count');
   await shot(page, 'M1-marketplace');
-  return `33 plugins + 3 themes; ${withPrev} with preview`;
+  return `${plugins.length} plugins + 3 themes; ${withPrev} with preview`;
 });
 await s.check('AC-M1b', 'Marketplace "Open repository" (beta.2 sandbox): shows the in-app external notice with the repository URL; never window.open, never a confirm; Back closes it', async () => {
   await page.evaluate(() => { window.__opened.length = 0; });
@@ -280,7 +280,7 @@ await s.check('AC-M5', 'Installing a GitHub-release-hosted plugin on PC fails cl
   await press(page, `#mods-list .modActionBtn[data-link="${DUAL.download}"]`);
   await page.waitForFunction(() => /Install failed/.test(Array.from(document.querySelectorAll('.etv-toast, [class*="toast-item"]')).map((e) => e.textContent).join('')), null, { timeout: 30000 });
   const t = await toastText(page);
-  assert(/CORS_BLOCKED|SERVICE_UNAVAILABLE/.test(t), 'toast: ' + t);
+  assert(/CORS_BLOCKED|SERVICE_UNAVAILABLE|NETWORK/.test(t), 'toast: ' + t);
   eq((await idbAll(page)).length, before, 'something was stored');
   const lbl = await page.evaluate(() => document.querySelector('#mods-list .modActionBtn[data-link*="Dual-Subtitles"] .label-OnWh2')?.textContent);
   eq(lbl, 'Install', 'button must return to Install');

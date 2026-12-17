@@ -432,11 +432,37 @@ function focusResumeOnTitle(): void {
   setTimeout(tick, 150);
 }
 
+// ---- beta.32: a Stremio pop-up that closes gives the focus back --------------------------------------------------------
+// Stremio's seasonal promo can appear seconds after the Board is ready, takes the focus and leaves it on nothing when it
+// closes. While one of Stremio's own overlays has (or took) the focus, look every 250 ms; once it is closed and still
+// nothing is focused on the second look (menus put it back themselves), return to the last control or the first one.
+let overlayWatch = 0;
+function watchOverlayClose(): void {
+  if (overlayWatch || !stremioOverlayOpen()) return;
+  let closed = 0;
+  overlayWatch = window.setInterval(() => {
+    if (stremioOverlayOpen()) { closed = 0; return; }
+    const a = activeEl();
+    const lost = !a || a === document.body;
+    if (lost && ++closed < 2) return;
+    window.clearInterval(overlayWatch);
+    overlayWatch = 0;
+    if (!lost || inPlayer() || modalOpen() || restorePending) return;
+    const last = lastMainFocus as HTMLElement | null;
+    if (last && document.contains(last) && isNavigable(last) && !isEditable(last)) last.focus({ preventScroll: true });
+    else settleFocus();
+  }, 250);
+}
+
 export function installKeys(): void {
   window.addEventListener('focusin', (e) => {
     const t = realTarget(e);
     if (t && t !== document.body && !inPlayer() && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) lastMainFocus = t;
     if (t && t !== document.body && !t.closest(STREMIO_OVERLAYS) && !modalOpen()) markFocus(t);
+    if (t && t.closest(STREMIO_OVERLAYS)) watchOverlayClose();
+  }, true);
+  window.addEventListener('focusout', (e) => {
+    if (!e.relatedTarget) setTimeout(watchOverlayClose, 0);
   }, true);
   installPlayerNav();
   window.addEventListener('keydown', onKeyDown, true);

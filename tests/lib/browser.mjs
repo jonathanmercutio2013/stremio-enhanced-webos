@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import { ARTIFACTS, ENGINE } from './paths.mjs';
+import { ARTIFACTS, ENGINE, ENGINES_DIR } from './paths.mjs';
 import { launch79 } from './pptr-compat.mjs';
 import { extractIpk } from './ipk.mjs';
 
@@ -40,9 +40,16 @@ const FILE_ACCESS = '--allow-file-access-from-files';
 // (the pop-up's own close button) as soon as it shows, and the D-pad checks start on the page under test.
 const NO_PROMO = "(function(){var go=function(){var b=document.querySelector('[class*=\"event-modal-\"] [class*=\"close-button-container\"]');if(b)b.click();};"
   + "var arm=function(){if(!document.body){setTimeout(arm,50);return;}new MutationObserver(go).observe(document.body,{childList:true,subtree:true});go();};arm();})();";
+function engineExe() {
+  if (ENGINE === '108') return undefined;
+  const base = path.join(ENGINES_DIR, ENGINE);
+  const exe = ['chrome-headless-shell-win64/chrome-headless-shell.exe', 'chrome-win/chrome.exe'].map((f) => path.join(base, f)).find((f) => fs.existsSync(f));
+  if (!exe) throw new Error('engine ' + ENGINE + ' not found in ' + base);
+  return exe;
+}
 export async function launch(opts = {}) {
   const args = [...(process.env.ETV_FILE_ACCESS ? [FILE_ACCESS] : []), ...(opts.args || [])];
-  const browser = ENGINE === '79' ? await launch79({ args }) : await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', ...args] });
+  const browser = ENGINE === '79' ? await launch79({ args }) : await chromium.launch({ headless: true, executablePath: engineExe(), args: ['--autoplay-policy=no-user-gesture-required', ...args] });
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, userAgent: opts.userAgent, deviceScaleFactor: 1 });
   await context.addInitScript(ETV_SHIM);
   if (!opts.keepPromo) await context.addInitScript(NO_PROMO);

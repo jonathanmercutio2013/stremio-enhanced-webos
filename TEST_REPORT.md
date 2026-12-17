@@ -1226,6 +1226,17 @@ The full chain (25 suites) is in `tests/artifacts/chain18.out`. After the last t
 - **Results:** `beta17-ficha` passes 9 of 9 and `beta12-detail` 8 of 8, on Chromium 79 and 108.
 - **Full chain:** in `tests/artifacts/chain19.out`.
 
+## beta.32 (1.3.28-beta.32): newer LG TVs
+
+- **Why:** webOS 25 (Chromium 120) and webOS 26 (Chromium 132) had never been tested. From Chromium 128 on, element positions include the interface scale.
+- **Chromium 132:** the guest suites ran on beta.31 (all but `gate-old`, `netcapture` and `beta25-perf`). After the fixes below, `boot` (17/17, four runs), `beta2-intro-ring` and the new suite ran again on beta.32, and `beta2-nav` in two parts.
+- **Chromium 120 and 93, on beta.32:** `boot`, `player`, `beta31-seek`, `beta30-subtitles`, `beta26-resume`, `beta2-player`, `beta12-detail`, `beta22-tvpick`, `beta3-profiles`, `beta5-pinpad` and `mods` pass. One `boot` run on 93 showed no catalogs; the next two passed.
+- **Found, on any engine:** Stremio's seasonal pop-up can appear late and leaves nothing focused when it closes. Fixed; new suite `beta32-popup-focus` 3/3 on 79, 108 and 132.
+- **Old tests corrected:** the navigation audit looked for a focus ring and now knows the gold fill (beta.21); the marketplace count and an install error were pinned to old values.
+- **Still reported by `beta2-nav`:** items the arrows do not reach on Board, Discover, Settings and the Enhanced pages. Board, Discover, Settings > Interface and the Marketplace were compared with Chromium 108, which reports the same kind of items; walking Discover by hand gave the same path on both.
+- **Regression on beta.32:** `nav` 26/26 on 79 and 108; on 79 one earlier run ended with a page crash on a PC short of memory, and the next two passed. `player`, `boot`, `beta24-focusback`, `beta3-profiles`, `beta5-pinpad` and `beta31-seek` pass on 79; `beta24-focusback`, `beta2-fixes` and `beta3-lifecycle` on 108. The full chain was not run again.
+- **Not tested:** a real TV newer than webOS 6 (codecs, Magic Remote, speed), and Chromium 87 (webOS 22) and 94 (webOS 23) themselves.
+
 ## beta.31 (1.3.27-beta.31): moving in time
 
 - **What the user asked:** going back from the player is extremely hard; do it the way the well-known streaming apps do.

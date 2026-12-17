@@ -6,8 +6,12 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.27-beta.31).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.28-beta.32).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.32 (TV LG más nuevos):**
+> - **Probado en los motores web de webOS 25 y webOS 26,** y en uno cercano al de webOS 23, en un PC: funcionan el arranque, el reproductor, moverse en el tiempo, los subtítulos, Reanudar, los perfiles y los plugins. En un TV de verdad solo se ha usado con webOS 6. Si tienes un LG más nuevo, abre un issue y cuéntanos cómo te va.
+> - **El control ya no pierde su lugar** cuando se cierra uno de los avisos de temporada de Stremio.
+>
 > **beta.31 (moverse en el tiempo):**
 > - **Izquierda y derecha mueven el tiempo de una vez,** con los controles ocultos o después de pulsar arriba o abajo. Antes, arriba y abajo llevaban a reproducir/pausar, donde izquierda y derecha solo cambiaban de botón.
 > - **Cada toque suma un paso** (10 segundos de fábrica, se cambia en Ajustes → Reproductor) y el video salta una sola vez, cuando dejas de pulsar. Si mantienes la tecla va cada vez más rápido: unos 10 minutos en 6 segundos en una película.
@@ -164,7 +168,7 @@ Las carátulas e imágenes vienen del catálogo público y son de sus dueños.
   - **pantalla de perfiles al estilo TV:** avatares grandes y redondos; el perfil en el que estás lleva un anillo dorado (las flechas lo mueven y con el Magic Remote aparece en el perfil que señalas), y una línea abajo explica las flechas, OK y el Magic Remote, en español o inglés según el idioma de Stremio;
   - **teclado numérico para el PIN:** los PIN de perfil (la pantalla del PIN y Settings → seguridad del perfil) se escriben con un teclado 0-9 en pantalla, nunca con el teclado completo. Los números y el botón de borrar del control también funcionan.
 - **La app nunca se sale.** Ningún enlace, botón ni fuente abre el navegador del TV, otra app o una página web. Una fuente que solo es una página web muestra "This source opens a web page and can't play in the app"; los demás enlaces muestran su dirección y un código QR para abrirlos en el teléfono.
-- **Un solo IPK para webOS 6 en adelante** (webOS 6, 22, 23, 24, 25). El núcleo de Stremio (Rust → WASM) se recompila desde el código fuente sin `externref`, para que funcione en el Chromium 79 de webOS 6. En esos televisores los plugins se transpilan al cargarlos.
+- **Un solo IPK para webOS 6 en adelante** (webOS 6, 22, 23, 24, 25, 26). El núcleo de Stremio (Rust → WASM) se recompila desde el código fuente sin `externref`, para que funcione en el Chromium 79 de webOS 6. En esos televisores los plugins se transpilan al cargarlos.
 
 ### Lo que no puede existir en un TV
 
