@@ -6,8 +6,15 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.28-beta.32).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.29-beta.33).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.33 (synced subtitles):**
+> - **Spanish subtitles synced by themselves.** When the Spanish subtitles were made for another release of the film (another Amazon cut, iTunes 4K at 24 fps, etc.), the app re-times them to the release you are watching and lists them first in the menu, marked "Sincronizado". It compares the timing of each line with a subtitle made for that very release and works out the delay and the speed difference. It all happens on the TV: it does not listen to the audio, uses no server, and is not Stremio's paid sync. A subtitle you picked by hand is left alone.
+> - **Subtitles inside the file now show in the menu** (for example, an MKV that carries Latin American Spanish). The TV did not list them before. If the file has Spanish, a notice says so.
+> - **When no subtitle was made for your release,** the file's own subtitle timings are used as the clock; they are always in sync.
+> - **Releases with different scenes** (an extra scene, another intro) are re-timed stretch by stretch.
+> - **If nothing could be synced, a notice says so** (only for people who watch with Spanish subtitles), so you can try another source.
+>
 > **beta.32 (newer LG TVs):**
 > - **Tested on the web engines of webOS 25 and webOS 26,** plus one close to webOS 23, on a PC: startup, player, moving in time, subtitles, Resume, profiles and plugins work. On a real TV it has only been tried on webOS 6. If you have a newer LG, please open an issue and tell us how it goes.
 > - **The remote no longer loses its place** when one of Stremio's seasonal pop-ups closes.

@@ -250,3 +250,12 @@
   - It follows the app language (Spanish or English).
   - It adds "Don't show for this version" (`localStorage['enhancedtv.updateSkip']`), which silences only the startup check; Check For Updates always shows the notice.
   - "Not now" is focused first.
+
+### Release 1.3.29-beta.33 (synced subtitles)
+
+- **P22 (`patches/stremio-web/p22-subtitle-sync.patch`, `useSubtitles.ts`):** subtitles that Enhanced re-timed (`window.__etvSyncedSubs`, event `etv-synced-subs`) are added to the external subtitles. Each copies the original's id and name, carries its text in `content` and has `subGroup: 0`, so Stremio's own menu lists it first. A subtitle the settings picked moves to its copy; one picked by hand does not.
+- **`src/ui/player.ts` + `src/ui/subsync.ts`:** our own method, not Stremio's supporter auto-sync (that needs a paid account and their server; it is left untouched).
+- **P23 (`patches/stremio-web/p23-embedded-tracks.json`, stremio-video `tracksData.js`):** stremio-video asks a local streaming server (`127.0.0.1:11470/tracks`) for the file's own tracks. The TV has none, so subtitles inside the file were never listed. `window.__etvMkvTracks` (`src/ui/mkv.ts`) answers instead, in the same format, from the Matroska header (one 256 KiB range request to the stream's own server). The TV's player shows the chosen track (luna `selectTrack`), as upstream does. Only Matroska; MP4 files keep the old behaviour (no list). Known limit, upstream's: stremio-video numbers the tracks after dropping image subtitles (PGS/VobSub), so in a file with image subtitles *before* text ones the TV may show another track than the one picked.
+- **Reference from the file itself:** when the file's index (Cues) lists every subtitle line (mkvmerge does), those start times are the clock, before any downloaded subtitle. Two range requests (header + index, at most 16 MiB; about 0.5 MiB for a 2 h film). A server that ignores `Range` is cut off at once.
+- **Cuts:** `alignBest` uses one speed and delay when that lines up 85% of the lines; otherwise it also tries a delay per stretch (windows of 40 lines vote, a dynamic program assigns them, each change costs 6 lines) and keeps whichever misses fewer lines counting that cost.
+- **Notices:** "Spanish inside the file", "no subtitle made for this release", "no Spanish subtitle fits": only when Spanish is the first subtitle language (P20 "Spanish first" or the profile setting).

@@ -6,8 +6,15 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.28-beta.32).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.29-beta.33).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.33 (subtítulos sincronizados):**
+> - **Español sincronizado solo.** Si los subtítulos en español se hicieron para otra versión de la película (otro corte de Amazon, iTunes 4K a 24 cuadros, etc.), la app los re-ajusta a la versión que estás viendo y los pone primero en el menú, marcados "Sincronizado". Compara los tiempos de cada línea con un subtítulo hecho para esa misma versión; calcula el retraso y la diferencia de velocidad. Todo ocurre en el TV: no escucha el audio ni usa servidores, y no es la sincronización de pago de Stremio. Si elegiste un subtítulo a mano, se respeta.
+> - **Los subtítulos que trae el propio archivo ya aparecen en el menú** (por ejemplo, un MKV con español latino incluido). Antes no salían en el TV. Si el archivo trae español, te avisa.
+> - **Si no hay un subtítulo hecho para tu versión,** usa como reloj los tiempos de los subtítulos del propio archivo, que siempre están sincronizados.
+> - **Versiones con escenas distintas** (una escena extra, otra intro): se ajusta por tramos.
+> - **Si no se pudo sincronizar, te avisa** (solo si usas subtítulos en español), para que pruebes otra fuente.
+>
 > **beta.32 (TV LG más nuevos):**
 > - **Probado en los motores web de webOS 25 y webOS 26,** y en uno cercano al de webOS 23, en un PC: funcionan el arranque, el reproductor, moverse en el tiempo, los subtítulos, Reanudar, los perfiles y los plugins. En un TV de verdad solo se ha usado con webOS 6. Si tienes un LG más nuevo, abre un issue y cuéntanos cómo te va.
 > - **El control ya no pierde su lugar** cuando se cierra uno de los avisos de temporada de Stremio.

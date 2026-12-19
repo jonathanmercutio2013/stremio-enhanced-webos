@@ -794,3 +794,10 @@ Result: PASS.
 CSS only: focus opacity and glow. There are no new data, network requests or permissions.
 
 Result: PASS.
+
+## beta.33 review
+
+- `src/ui/subsync.ts` is pure computation. `src/ui/player.ts` reads the OpenSubtitles addon's own subtitle list (same URL the core already uses, only for the release names) and the subtitle files the core already lists. Nothing is sent anywhere else, nothing is stored, no new permissions. Subtitle text stays text (the existing parser strips tags).
+- `src/ui/mkv.ts` (P23 and the file reference): range requests only to the URL being played (the same server the player streams from), `credentials: 'omit'`, 20 s time limit, aborted at once if the server answers without `206`, a body longer than asked is refused, the index read is capped at 16 MiB. The parser bounds-checks every read (a cut or hostile header gives `null`, never a throw past the caller). Nothing is stored; the stream URL is never logged.
+
+Result: PASS.

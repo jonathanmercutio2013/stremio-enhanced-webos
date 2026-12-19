@@ -4,6 +4,8 @@
 import { core, h, sleep, waitForElm } from './dom';
 import { chooseOption, closeOverlayById, createToast, hasOverlay, pushOverlay } from './overlays';
 import { synthEscape } from './synth';
+import { alignBest, applyPieces, releaseScore, toSrt } from './subsync';
+import { readMkvInfo, readMkvSubtitleTimes, tracksForPlayer } from './mkv';
 
 const log = () => core().logger('player');
 const inPlayerRoute = (): boolean => location.hash.startsWith('#/player');
@@ -382,6 +384,160 @@ async function pickSecondary(): Promise<void> {
     createToast('secSubsOn', 'Secondary subtitles', cand ? cand.label : 'On', 'success', 2000);
   } catch (e) {
     createToast('secSubsFail', 'Secondary subtitles', 'Could not load: ' + ((e as Error).message || e), 'fail', 4000);
+  }
+}
+
+// ================================================================================================
+// Subtitle auto-sync (beta.33): Spanish subtitles made for another release of the film are re-timed to the
+// one being played and offered first in Stremio's own subtitles menu (P22). See subsync.ts.
+// ================================================================================================
+const SPANISH_TRACK = /^(es|esp|spa|spl|spn)([-_ (]|$)|^(spanish|español|espanol|castellano|latino)/i;
+let syncKey = '';
+let syncBusy = false;
+
+function publishSynced(list: unknown[]): void {
+  (window as any).__etvSyncedSubs = list;
+  window.dispatchEvent(new Event('etv-synced-subs'));
+}
+
+async function fetchJson(url: string): Promise<any> {
+  return JSON.parse(await fetchSubtitleText(url));
+}
+
+/** Release names per subtitle URL, from the OpenSubtitles addon (the core keeps only id, url and language). */
+async function releaseNames(tracks: any[], type: string, id: string): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  const bases = new Set<string>();
+  for (const t of tracks) {
+    const own = String(t.addonSubtitleId || '');
+    const full = String(t.id || '');
+    if (own && full.endsWith('_' + own) && /opensubtitles/i.test(full)) bases.add(full.slice(0, full.length - own.length - 1).replace(/\/manifest\.json$/, ''));
+  }
+  for (const base of bases) {
+    try {
+      const res = await fetchJson(base + '/subtitles/' + encodeURIComponent(type) + '/' + encodeURIComponent(id) + '.json');
+      for (const s of res?.subtitles || []) {
+        const name = String(s.movieReleaseName || s.subtitleFileName || '');
+        if (s.url && name) names.set(String(s.url), name);
+      }
+    } catch (e) { log().warn('subsync: release names unavailable: ' + ((e as Error).message || e)); }
+  }
+  return names;
+}
+
+/** The release a subtitle was made for, as other addons put it in the name: "OpenSubtitles · [SRT] · <file> · HI", "v3+|id|<release>". */
+export function releaseOfTrack(t: any): string {
+  const label = String(t.label || '').replace(/^[^·]*·\s*\[[A-Za-z0-9]+\]\s*·\s*/, '').replace(/(\s*·\s*HI)+\s*$/, '');
+  const own = String(t.addonSubtitleId || '').split('|').pop() || '';
+  return /\d{3,4}p|web|blu|cam|rip|-\w+$/i.test(label) ? label : /\d{3,4}p|web|blu|cam|rip/i.test(own) ? own : '';
+}
+
+const fpsLabel = (speed: number): string => Math.abs(speed - 1) < 0.0004 ? '' : ' · velocidad ' + (speed > 1 ? '+' : '') + ((speed - 1) * 100).toFixed(1) + '%';
+const signed = (x: number): string => (x >= 0 ? '+' : '') + x.toFixed(1) + ' s';
+/** Warnings only for people who watch with Spanish subtitles: "Spanish first" (P20) or a Spanish profile setting. */
+async function wantsSpanish(): Promise<boolean> {
+  try { if (window.localStorage.getItem('enhancedtv.subtitleLangs') === 'es-en') return true; } catch { /* storage blocked */ }
+  try { return SPANISH_TRACK.test(String((await core().stremio.getState('ctx'))?.profile?.settings?.subtitlesLanguage || '')); } catch { return false; }
+}
+const isSpanish = (t: any): boolean => SPANISH_TRACK.test(String(t.lang || '')) || SPANISH_TRACK.test(String(t.label || ''));
+
+/** The clock to set Spanish subtitles to: the file's own subtitle lines (exact), else a subtitle made for this release. */
+async function syncReference(url: string, video: string, tracks: any[], names: Map<string, string>):
+  Promise<{ starts: number[]; from: 'file' | 'release'; track?: any; score: number; ownSpanish: boolean } | null> {
+  let ownSpanish = false;
+  try {
+    const own = /^https?:/i.test(url) ? await readMkvSubtitleTimes(url) : null;
+    if (own) {
+      const subs = own.info.tracks.filter((t) => t.type === 0x11);
+      ownSpanish = subs.some((t) => /^(es|spa)\b/i.test(t.lang) && !t.forced);
+      let best: number[] = [];
+      for (const t of subs) {
+        const times = own.times.get(t.num) || [];
+        if (!t.forced && times.length > best.length) best = times;
+      }
+      // only when the index really lists every line (mkvmerge does; files whose index only has video do not)
+      if (best.length >= 150) return { starts: best, from: 'file', score: Infinity, ownSpanish };
+    }
+  } catch (e) { log().info('subsync: file index unavailable: ' + ((e as Error).message || e)); }
+  let ref: any = null;
+  let refScore = 4.5;
+  for (const t of tracks) {
+    const score = releaseScore(video, names.get(t.url) || releaseOfTrack(t));
+    if (score > refScore) { ref = t; refScore = score; }
+  }
+  if (!ref) return ownSpanish ? { starts: [], from: 'file', score: Infinity, ownSpanish } : null;
+  return { starts: parseSubtitles(await fetchSubtitleText(ref.url)).map((c) => c.start), from: 'release', track: ref, score: refScore, ownSpanish };
+}
+
+async function autoSyncSubtitles(): Promise<void> {
+  if (syncBusy) return;
+  let p: any;
+  try { p = await core().stremio.getState('player'); } catch { return; }
+  const stream = p?.selected?.stream;
+  const path = p?.selected?.subtitlesPath;
+  const tracks: any[] = Array.isArray(p?.subtitles) ? p.subtitles.filter((t: any) => t && typeof t.url === 'string') : [];
+  if (!stream || !path?.id || tracks.length === 0) return;
+  const video = String(stream.behaviorHints?.filename || [stream.name, stream.title, stream.description].filter(Boolean).join(' '));
+  const key = path.id + '|' + video + '|' + tracks.length;
+  if (key === syncKey) return;
+  syncKey = key;
+  const spanish = tracks.filter(isSpanish);
+  if (spanish.length === 0) { publishSynced([]); return; }
+  syncBusy = true;
+  try {
+    const names = await releaseNames(tracks, String(path.type), String(path.id));
+    const ref = await syncReference(String(stream.url || ''), video, tracks, names);
+    if (syncKey !== key) return;
+    const warn = await wantsSpanish();
+    if (ref?.ownSpanish && warn) createToast('subOwn', 'Subtítulos en español en el archivo', 'Este video trae su propio subtítulo en español, siempre sincronizado: está en el menú de subtítulos.', 'info', 6000);
+    if (!ref || ref.starts.length === 0) {
+      log().info('subsync: nothing to compare this release with');
+      if (!ref && warn) createToast('subNoRef', 'Subtítulos sin verificar', 'No encontré un subtítulo hecho para esta versión, así que no pude comprobar si el español está sincronizado. Si se ve desfasado, prueba otra fuente.', 'info', 7000);
+      publishSynced([]);
+      return;
+    }
+    const out: any[] = [];
+    let inSync = 0, failed = 0;
+    for (const t of spanish) {
+      if (t === ref.track) { inSync++; continue; }
+      if (ref.from === 'release' && releaseScore(video, names.get(t.url) || releaseOfTrack(t)) >= ref.score - 1) { inSync++; continue; } // made for this release
+      try {
+        const cues = parseSubtitles(await fetchSubtitleText(t.url));
+        await sleep(300); // let the remote's keys through between two fits
+        if (syncKey !== key) return;
+        const fit = alignBest(ref.starts, cues.map((c) => c.start));
+        if (!fit) { failed++; continue; }
+        const first = fit.pieces[0];
+        if (fit.pieces.length === 1 && Math.abs(first.speed - 1) < 0.0004 && Math.abs(first.offset) < 0.15) { inSync++; continue; }
+        out.push({
+          ...t,
+          id: 'etv-sync_' + t.id,
+          url: 'etv-sync:' + t.url,
+          // the original's name (or its link, which the menu hides) so the menu shows it like the original
+          label: typeof t.label === 'string' && t.label ? t.label : t.url,
+          content: toSrt(applyPieces(cues, fit)),
+          origin: 'Sincronizado',
+          syncedFrom: t.id,
+          subGroup: 0,
+        });
+        log().info('subsync: ' + t.lang + ' ' + fit.pieces.map((x) => signed(x.offset) + ' x' + x.speed.toFixed(5)).join(', ') + ' matched ' + Math.round(fit.ratio * 100) + '% (' + ref.from + ')');
+        if (out.length === 1) {
+          const how = fit.pieces.length > 1
+            ? 'esta versión tiene escenas distintas; ajustado por tramos (' + fit.pieces.length + ')'
+            : signed(first.offset) + fpsLabel(first.speed);
+          createToast('subSynced', 'Subtítulos sincronizados', 'Español ajustado a esta versión (' + how + ').', 'success', 5000);
+        }
+      } catch (e) { failed++; log().warn('subsync: skipped one subtitle: ' + ((e as Error).message || e)); }
+    }
+    if (syncKey !== key) return;
+    publishSynced(out);
+    if (warn && out.length === 0 && inSync === 0 && failed > 0) {
+      createToast('subNoFit', 'Subtítulos sin sincronizar', 'Ningún subtítulo en español coincide con esta versión del video (por ejemplo, son de una grabación de cine). Prueba otra fuente.', 'info', 7000);
+    }
+  } catch (e) {
+    log().warn('subsync failed: ' + ((e as Error).message || e));
+  } finally {
+    syncBusy = false;
   }
 }
 
@@ -779,6 +935,7 @@ export function mpvGetProperty(prop: string): string | null {
 // Route wiring
 // ================================================================================================
 let watchTimer: ReturnType<typeof setInterval> | null = null;
+let watchTicks = 0;
 
 function onVideo(v: HTMLVideoElement): void {
   persistVolume(v);
@@ -794,6 +951,7 @@ function startWatching(): void {
     if (!inPlayerRoute()) { stopWatching(); return; }
     const v = currentVideo();
     if (v) { if (!attached.has(v)) onVideo(v); else applyAspect(); }
+    if (++watchTicks % 3 === 0) void autoSyncSubtitles();
   }, 1000);
 }
 
@@ -803,6 +961,8 @@ function stopWatching(): void {
   closeOverlayById('player-panel');
   stopSecondary();
   closeAudioMenu();
+  syncKey = '';
+  publishSynced([]);
 }
 
 function onRoute(): void {
@@ -810,6 +970,9 @@ function onRoute(): void {
 }
 
 export function installPlayer(): void {
+  // P23: stremio-video asks a local streaming server for the file's own audio/subtitle tracks; the TV has none,
+  // so the file's subtitle tracks are read from its header here instead (a 256 KiB range read, nothing stored).
+  (window as any).__etvMkvTracks = (url: string) => readMkvInfo(url).then((info) => info ? tracksForPlayer(info) : Promise.reject(new Error('no track list')));
   window.addEventListener('hashchange', onRoute);
   window.addEventListener('resize', () => { if (inPlayerRoute()) applyAspect(); });
   window.addEventListener('etv-cycle-aspect', () => { if (inPlayerRoute()) cycleAspect(); });

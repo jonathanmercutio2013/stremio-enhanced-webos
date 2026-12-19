@@ -26,10 +26,10 @@ for (const f of walk(WEB, [], (n) => n === 'node_modules')) {
   }
 }
 
-// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11,P12,P14,P16,P17,P18,P19,P20,P21 in NUMERIC order (P12 sits on top of P5; a string sort puts p12 before p5)
+// 2. git-apply patches P1,P2,P4,P5,P7,P8,P9,P11,P12,P14,P16,P17,P18,P19,P20,P21,P22 in NUMERIC order (P12 sits on top of P5; a string sort puts p12 before p5)
 const pNum = (f) => { const m = /^p(\d+)/.exec(f); if (!m) fail('patch file without a P number: ' + f); return parseInt(m[1], 10); };
 const patches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.patch')).sort((x, y) => pNum(x) - pNum(y));
-if (patches.length !== 15) fail('expected 15 patch files, found ' + patches.length);
+if (patches.length !== 16) fail('expected 16 patch files, found ' + patches.length);
 for (const p of patches) {
   // normalize the patch's line endings into a temp copy (autocrlf checkouts)
   const tmp = path.join(WORK, p);
@@ -87,10 +87,10 @@ log('P3 applied: browserslist chrome >= 79, core-js ' + COREJS);
   log('rebuilt core copied over the npm core');
 }
 
-// 4. JSON patches (P6, P13, P15) in numeric order: string replace in node_modules, asserts expectMatches; unlinks first because
+// 4. JSON patches (P6, P13, P15, P23) in numeric order: string replace in node_modules, asserts expectMatches; unlinks first because
 // pnpm hardlinks its store; detects "already applied" (node_modules cache from a previous build)
 const jsonPatches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.json')).sort((x, y) => pNum(x) - pNum(y));
-if (jsonPatches.length !== 3) fail('expected 3 JSON patch files, found ' + jsonPatches.length);
+if (jsonPatches.length !== 4) fail('expected 4 JSON patch files, found ' + jsonPatches.length);
 for (const f of jsonPatches) {
   const label = f.split('-')[0].toUpperCase();
   const jp = JSON.parse(fs.readFileSync(path.join(PATCHES, f), 'utf8'));

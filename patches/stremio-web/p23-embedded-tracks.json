@@ -1,0 +1,7 @@
+{
+  "description": "P23 (beta.33): stremio-video asks a local streaming server (127.0.0.1:11470/tracks) for the file's own subtitle and audio tracks. The TV has no such server, so the menu never listed the subtitles inside the file. When the TV layer provides window.__etvMkvTracks (src/ui/mkv.ts: reads the Matroska header with one 256 KiB range request), it answers instead, in the same format; anything else keeps the original request. The TV's own player shows the track (luna selectTrack), as upstream does. The build asserts exactly one match.",
+  "file": "node_modules/@stremio/stremio-video/src/tracksData.js",
+  "search": "fetch('http://127.0.0.1:11470/tracks/'+encodeURIComponent(url)).then(function(resp) {\n        return resp.json();\n    })",
+  "replace": "(typeof window !== 'undefined' && typeof window.__etvMkvTracks === 'function' ? window.__etvMkvTracks(url) : fetch('http://127.0.0.1:11470/tracks/'+encodeURIComponent(url)).then(function(resp) {\n        return resp.json();\n    }))",
+  "expectMatches": 1
+}
