@@ -115,10 +115,12 @@ export function parseCues(cues: Uint8Array, scale: number, subtitleNums: number[
 }
 
 /** What stremio-video's tracks list expects (the streaming server's /tracks answer). */
-export function tracksForPlayer(info: MkvInfo): Array<{ id: number; type: 'text'; lang: string; label: string | null; codec: string }> {
+export function tracksForPlayer(info: MkvInfo): Array<{ id: number; type: 'text'; lang: string; label: string | null; codec: string; forced: boolean }> {
   const codec = (c: string) => c === 'S_HDMV/PGS' ? 'HDMV/PGS' : c === 'S_VOBSUB' ? 'VOBSUB' : c.replace(/^S_TEXT\//, '').replace(/^S_/, '');
   return info.tracks.filter((t) => t.type === 0x11).map((t) => ({
     id: t.num, type: 'text', lang: t.lang || 'eng', label: (t.name || '') + (t.forced && !/forced|forzad/i.test(t.name) ? ' (forced)' : '') || null, codec: codec(t.codec),
+    // beta.34: the "dubbed films" option picks this one when the audio is Spanish
+    forced: !!t.forced,
   }));
 }
 

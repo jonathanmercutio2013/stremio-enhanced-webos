@@ -6,8 +6,14 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.29-beta.33).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.30-beta.34).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.34 (more subtitle options):**
+> - **Hearing-impaired notes hidden.** Sound descriptions such as [door creaks] or (SIGHS) and speaker names are removed from external subtitles. You can turn this off in Settings, Enhanced, Player.
+> - **Dubbed films.** When the audio is Spanish, the app picks the forced subtitle (only the lines spoken in another language) if the file or an addon has one. A subtitle you pick by hand is never changed.
+> - **"No sincronizado" in the menu** next to a Spanish subtitle that does not fit the release you are watching.
+> - **AI translation (optional, with your own free key).** When a title has no Spanish subtitle, or only Spanish that could be neither checked nor re-timed for your release, the English one is translated with Google Gemini, re-timed to your release and added to the menu as "Español (IA)". You enter your own Gemini API key in Settings, Enhanced, Player; it stays on the TV and is sent only to Google. With a free key a film takes about 4 minutes; the last 10 translations are kept on the TV, so watching again does not wait or use your quota.
+>
 > **beta.33 (synced subtitles):**
 > - **Spanish subtitles synced by themselves.** When the Spanish subtitles were made for another release of the film (another Amazon cut, iTunes 4K at 24 fps, etc.), the app re-times them to the release you are watching and lists them first in the menu, marked "Sincronizado". It compares the timing of each line with a subtitle made for that very release and works out the delay and the speed difference. It all happens on the TV: it does not listen to the audio, uses no server, and is not Stremio's paid sync. A subtitle you picked by hand is left alone.
 > - **Subtitles inside the file now show in the menu** (for example, an MKV that carries Latin American Spanish). The TV did not list them before. If the file has Spanish, a notice says so.

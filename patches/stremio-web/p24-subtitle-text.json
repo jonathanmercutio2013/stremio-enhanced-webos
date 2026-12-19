@@ -1,0 +1,7 @@
+{
+  "description": "P24 (beta.34): every external subtitle's text passes through the TV layer before it is shown. When window.__etvSubText is defined (src/ui/player.ts), it may return the text without hearing-impaired notes ([door creaks], (SIGHS), speaker names), when the viewer turned that option on. If it is missing or throws, the original text is used. The build asserts exactly one match.",
+  "file": "node_modules/@stremio/stremio-video/src/withHTMLSubtitles/withHTMLSubtitles.js",
+  "search": "        function getSubtitlesData(track, isFallback) {\n            var url = isFallback ? track.fallbackUrl : track.url;\n",
+  "replace": "        function getSubtitlesData(track, isFallback) {\n            return getSubtitlesDataRaw(track, isFallback).then(function(text) {\n                try {\n                    return typeof text === 'string' && typeof window !== 'undefined' && typeof window.__etvSubText === 'function' ? window.__etvSubText(text, track) : text;\n                } catch (error) {\n                    return text;\n                }\n            });\n        }\n        function getSubtitlesDataRaw(track, isFallback) {\n            var url = isFallback ? track.fallbackUrl : track.url;\n",
+  "expectMatches": 1
+}

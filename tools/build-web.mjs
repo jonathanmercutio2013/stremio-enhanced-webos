@@ -87,10 +87,10 @@ log('P3 applied: browserslist chrome >= 79, core-js ' + COREJS);
   log('rebuilt core copied over the npm core');
 }
 
-// 4. JSON patches (P6, P13, P15, P23) in numeric order: string replace in node_modules, asserts expectMatches; unlinks first because
+// 4. JSON patches (P6, P13, P15, P23, P24) in numeric order: string replace in node_modules, asserts expectMatches; unlinks first because
 // pnpm hardlinks its store; detects "already applied" (node_modules cache from a previous build)
 const jsonPatches = fs.readdirSync(PATCHES).filter((f) => f.endsWith('.json')).sort((x, y) => pNum(x) - pNum(y));
-if (jsonPatches.length !== 4) fail('expected 4 JSON patch files, found ' + jsonPatches.length);
+if (jsonPatches.length !== 5) fail('expected 5 JSON patch files, found ' + jsonPatches.length);
 for (const f of jsonPatches) {
   const label = f.split('-')[0].toUpperCase();
   const jp = JSON.parse(fs.readFileSync(path.join(PATCHES, f), 'utf8'));

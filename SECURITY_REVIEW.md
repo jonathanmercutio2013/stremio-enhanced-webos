@@ -795,6 +795,15 @@ CSS only: focus opacity and glow. There are no new data, network requests or per
 
 Result: PASS.
 
+## beta.34 review
+
+- **Gemini key:** entered by the viewer in Settings (never shown again, only its last 4 characters), kept in localStorage (`enhancedtv.geminiKey`) on the TV, sent only in the `x-goog-api-key` header to `generativelanguage.googleapis.com` over HTTPS, never in a URL and never logged. It is not in the repository, the IPK or the diagnostics. As with every localStorage value, an installed community plugin could read it: the setting text says it is the viewer's own key, and a free key without billing is recommended.
+- **What is sent to Google:** only the English subtitle lines being translated. No account data, no stream URL, no title name.
+- **Translated text** comes back as JSON, must have exactly the number of lines asked for, and is shown through the same subtitle renderer as any addon subtitle (text, not HTML).
+- **P24** wraps one promise; any error in our function falls back to the original text. **P22** only selects a subtitle id that already exists in the menu, and never one over a choice made by hand.
+
+Result: PASS.
+
 ## beta.33 review
 
 - `src/ui/subsync.ts` is pure computation. `src/ui/player.ts` reads the OpenSubtitles addon's own subtitle list (same URL the core already uses, only for the release names) and the subtitle files the core already lists. Nothing is sent anywhere else, nothing is stored, no new permissions. Subtitle text stays text (the existing parser strips tags).

@@ -80,5 +80,59 @@ const cues = new Uint8Array([...cuePoint(71170, 3), ...cuePoint(0, 1), ...cuePoi
 const times = parseCues(cues, 1000000, [3, 4]);
 await s.check('MK-4', 'index: line start times per subtitle track, video ignored', () => assert(JSON.stringify([...times.get(3)]) === '[71.17,73.13]' && times.get(4).length === 1 && !times.has(1)));
 await s.check('MK-5', 'cut-off header: null, no throw', () => assert(parseMkvHead(head.slice(0, 60)) === null));
+await s.check('MK-6', 'forced flag reaches the track list', () => assert(forPlayer[2].forced === true && forPlayer[1].forced === false));
+
+// beta.34: hearing-impaired notes, forced tracks, AI translation (src/ui/subtools.ts)
+const toolsOut = path.join(tmp, 'subtools.mjs');
+await build({ entryPoints: [path.join(ROOT, 'src', 'ui', 'subtools.ts')], outfile: toolsOut, bundle: true, format: 'esm', platform: 'node', logLevel: 'error' });
+const { stripSdh, isForcedTrack, translateCues, parseTranslation, TranslateError } = await import(pathToFileURL(toolsOut).href);
+const sdh = [
+  '1', '00:00:01,000 --> 00:00:02,000', '[puerta cruje]', '',
+  '2', '00:00:03,000 --> 00:00:04,000', 'JUAN: ¿Quién anda ahí?', '',
+  '3', '00:00:05,000 --> 00:00:06,000', '- (SUSPIRA)', '- No sé, (en voz baja) mira.', '',
+  '4', '00:00:07,000 --> 00:00:08,000', '<i>♪ música suave ♪</i>', '',
+  '5', '00:00:09,000 --> 00:00:10,000', '♪', '',
+  '6', '00:00:11,000 --> 00:00:12,000', '(risas)', '',
+  '7', '00:00:13,000 --> 00:00:14,000', 'Son las 10:30, Dr. Pérez.', '',
+].join('\r\n');
+const clean = stripSdh(sdh);
+await s.check('SD-1', 'sound descriptions go, and cues left empty go with them', () => assert(!/puerta|SUSPIRA|risas|00:00:09/.test(clean) && !/00:00:01,000/.test(clean), clean));
+await s.check('SD-2', 'speaker name goes, the line stays', () => assert(/\n¿Quién anda ahí\?\n/.test(clean), clean));
+await s.check('SD-3', 'lowercase words in brackets inside dialogue stay; the lone dash goes', () => assert(/\nNo sé, \(en voz baja\) mira\.\n/.test(clean), clean));
+await s.check('SD-4', 'song lyrics and times stay', () => assert(/♪ música suave ♪/.test(clean) && /10:30, Dr\. Pérez/.test(clean), clean));
+await s.check('SD-5', 'nothing to remove: the very same text; ASS untouched', () => assert(stripSdh('1\n00:00:01,000 --> 00:00:02,000\nHola\n') === '1\n00:00:01,000 --> 00:00:02,000\nHola\n' && stripSdh('[Script Info]\nDialogue: 0,0:00:01.00,0:00:02.00,,[x]').startsWith('[Script Info]')));
+await s.check('SD-6', 'WebVTT header is kept', () => assert(stripSdh('WEBVTT\n\n00:01.000 --> 00:02.000\n[ruido]\n\n00:03.000 --> 00:04.000\nHola\n') === 'WEBVTT\n\n00:03.000 --> 00:04.000\nHola\n'));
+await s.check('FO-1', 'forced: flag or name, not a word that only contains it', () => assert(isForcedTrack({ forced: true }) && isForcedTrack({ label: 'Español (Forzados)' }) && isForcedTrack({ label: 'English · Forced' }) && !isForcedTrack({ label: 'The Forcedale release' }) && !isForcedTrack({ label: 'Español' })));
+await s.check('AI-1', 'answer must have exactly the lines asked for', () => assert(parseTranslation('```json\n["a","b"]\n```', 2).length === 2 && parseTranslation('["a"]', 2) === null && parseTranslation('nope', 1) === null));
+const fakeCues = []; for (let i = 0; i < 230; i++) fakeCues.push({ start: i, end: i + 1, text: 'line ' + i });
+const calls = [];
+const answer = (status, body) => Promise.resolve({ ok: status === 200, status, json: () => Promise.resolve(body) });
+let first = true;
+const fake = (url, init) => {
+  calls.push({ url, key: init.headers['x-goog-api-key'] });
+  if (first) { first = false; return answer(404, { error: { status: 'NOT_FOUND' } }); }
+  if (calls.length === 2) return answer(429, { error: { details: [{ retryDelay: '2s' }] } });
+  const lines = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text.split('\n\n').pop());
+  return answer(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(lines.map((l) => 'es ' + l)) }] } }] });
+};
+const waits = [];
+const translated = await translateCues(fakeCues, { key: 'k', from: 'English', parallel: 1, fetch: fake, sleep: (ms) => { waits.push(ms); return Promise.resolve(); } });
+await s.check('AI-2', '230 lines: 3 requests of up to 100, timings kept, text translated', () => assert(translated.length === 230 && translated[229].text === 'es line 229' && translated[5].start === 5));
+await s.check('AI-3', 'a missing model name moves to the next one; a busy answer waits as told', () => assert(/gemini-flash-lite-latest/.test(calls[0].url) && /gemini-flash-latest/.test(calls[1].url) && waits[0] === 3000 && calls.every((c) => c.key === 'k')));
+let bad = null;
+try { await translateCues(fakeCues.slice(0, 3), { key: 'x', from: 'English', fetch: () => answer(400, { error: { message: 'API key not valid. Please pass a valid API key.' } }), sleep: () => Promise.resolve() }); } catch (e) { bad = e; }
+await s.check('AI-4', 'a refused key is reported as such', () => assert(bad instanceof TranslateError && bad.kind === 'bad-key'));
+let broke = null;
+try { await translateCues(fakeCues.slice(0, 3), { key: 'x', from: 'English', fetch: () => answer(402, { error: { status: 'RESOURCE_EXHAUSTED', message: 'Your prepayment credits are depleted.' } }), sleep: () => Promise.resolve() }); } catch (e) { broke = e; }
+await s.check('AI-5', 'a paid project with no credit left is reported as such (no retries)', () => assert(broke instanceof TranslateError && broke.kind === 'no-credit'));
+// a model that drops a line whenever one odd line is in the batch, three batches at a time
+const odd = []; for (let i = 0; i < 250; i++) odd.push({ start: i, end: i + 1, text: i === 137 ? 'ODD' : 'l' + i });
+const oddFetch = (url, init) => {
+  const lines = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text.split('\n\n').pop());
+  const outLines = lines.filter((l) => l !== 'ODD').map((l) => 'es ' + l);
+  return new Promise((r) => setTimeout(() => r({ ok: true, status: 200, json: () => Promise.resolve({ candidates: [{ content: { parts: [{ text: JSON.stringify(outLines) }] } }] }) }), 5 + (lines.length % 7)));
+};
+const oddOut = await translateCues(odd, { key: 'k', from: 'English', fetch: oddFetch, sleep: () => Promise.resolve() });
+await s.check('AI-6', 'parallel batches keep their order; a batch that keeps losing a line is split, and only a small piece stays untranslated', () => assert(oddOut.length === 250 && oddOut[0].text === 'es l0' && oddOut[249].text === 'es l249' && oddOut[137].text === 'ODD' && oddOut.kept > 0 && oddOut.kept <= 10 && oddOut[130].start === 130, 'kept ' + oddOut.kept));
 s.finish();
 fs.rmSync(tmp, { recursive: true, force: true });

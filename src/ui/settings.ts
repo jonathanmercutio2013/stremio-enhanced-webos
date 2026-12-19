@@ -6,7 +6,7 @@ import {
   ICON_PATHS, NARROW_LIST_ICON, ONE_COLUMN_ICON, TWO_COLUMNS_ICON, WIDE_LIST_ICON, core, fileBase, h, icon24, iconPlugin,
   activeEl, replaceKids, staticHtml, waitForElm,
 } from './dom';
-import { chooseOption, createToast, viewImage } from './overlays';
+import { chooseOption, createToast, showPromptDialog, viewImage } from './overlays';
 import { applyTheme } from './theme';
 import { loadPlugin, openPluginSettings, unloadPlugin } from './plugins';
 import {
@@ -15,7 +15,7 @@ import {
 } from './modsui';
 import { checkForUpdates } from './update';
 import { showExternalNotice } from './external';
-import { ASPECTS, aspectLabel, getAspectRatio, setAspectRatio, SUB_LANGS_KEY } from './player';
+import { ASPECTS, aspectLabel, GEMINI_KEY, getAspectRatio, setAspectRatio, SUB_FORCED_KEY, SUB_LANGS_KEY, SUB_NO_SDH_KEY } from './player';
 import { confirmClose } from './lifecycle';
 import { SETTINGS_CSS, SETTINGS_STYLE_ID } from './styles';
 
@@ -500,10 +500,38 @@ function subtitleLanguagesRow(): HTMLElement {
   return optionRow('Subtitle languages', 'Which languages the subtitles menu lists. "Only Spanish and English" leaves every other language out and picks Latin American Spanish first, then Spanish from Spain, then English. It applies to the next title you play.', btn);
 }
 
+/** beta.34: the viewer's own Gemini key, kept on this TV only. The field never shows the saved key, only its last 4 characters. */
+function geminiKeyRow(): HTMLElement {
+  const c = core();
+  const status = () => { const k = String(c.prefs.get(GEMINI_KEY) || ''); return k ? 'Key saved (ends in ' + k.slice(-4) + ')' : 'No key'; };
+  const val = h('div', { class: 'etv-select-value', text: status() });
+  const setBtn = h('div', { id: 'etv-gemini-key-btn', class: 'etv-select-btn', tabindex: 0, role: 'button' }, val);
+  setBtn.addEventListener('click', () => {
+    void showPromptDialog('gemini-key', 'Gemini API key', 'Paste or type your own key from aistudio.google.com (Get API key). A free key is enough. It is kept on this TV only and sent only to Google when a subtitle is translated.', '')
+      .then((v) => {
+        const k = String(v || '').trim();
+        if (!k) return;
+        if (!/^[A-Za-z0-9._-]{30,100}$/.test(k)) { createToast('geminiKeyBad', 'Gemini API key', 'That does not look like a Gemini key.', 'fail'); return; }
+        c.prefs.set(GEMINI_KEY, k);
+        val.textContent = status();
+      });
+  });
+  const clearBtn = buttonEl('etv-gemini-key-clear', 'Remove key', () => { c.prefs.set(GEMINI_KEY, ''); val.textContent = status(); });
+  return optionRow('Translate subtitles with AI', 'When a title has no Spanish subtitle, or none that could be checked or re-timed for this release, the English one is translated with Google Gemini, re-timed to the video and added to the menu as "Español (IA)". It needs your own Gemini API key. The last 10 translations are kept on the TV, so watching again does not use your quota.',
+    h('div', { class: 'enhanced-option-content' }, setBtn, clearBtn));
+}
+
 function buildPlayer(cat: HTMLElement): void {
+  const c = core();
   cat.appendChild(subTitle('Playback & Overlay'));
   cat.appendChild(aspectOptionRow());
   cat.appendChild(subtitleLanguagesRow());
+  cat.appendChild(subTitle('Subtitles'));
+  cat.appendChild(optionRow('Hide hearing-impaired notes', 'Removes sound descriptions such as [door creaks] or (SIGHS) and speaker names from external subtitles. Applies the next time a subtitle is chosen.',
+    toggleEl('etv-sdh-toggle', c.prefs.getBool(SUB_NO_SDH_KEY, true), (v) => c.prefs.set(SUB_NO_SDH_KEY, v ? 'true' : 'false'), 'Hide hearing-impaired notes')));
+  cat.appendChild(optionRow('Dubbed films', 'When the audio is Spanish, picks the forced subtitle (only the lines spoken in another language) if the file or an addon has one. A subtitle you pick by hand is never changed.',
+    toggleEl('etv-forced-toggle', c.prefs.getBool(SUB_FORCED_KEY, true), (v) => c.prefs.set(SUB_FORCED_KEY, v ? 'true' : 'false'), 'Dubbed films')));
+  cat.appendChild(geminiKeyRow());
   cat.appendChild(optionRow('Secondary subtitles', 'Show a second subtitle line (for example a translation) at the top of the picture. Open the Enhanced player panel with the Red key while playing and pick an addon or external subtitle track. Embedded tracks cannot be shown in parallel because the TV pipeline renders exactly one.', null));
   cat.appendChild(optionRow('Stats for Nerds', 'During playback press the Blue key to toggle live resolution, dropped frames, buffer, rate and stream details. The I key stays Stremio\'s own info menu.', null));
   cat.appendChild(subTitle('Remote keys'));

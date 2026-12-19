@@ -6,8 +6,14 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.29-beta.33).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.30-beta.34).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.34 (más opciones de subtítulos):**
+> - **Sin anotaciones para sordos.** Quita de los subtítulos externos las descripciones de sonidos como [puerta cruje] o (SUSPIRA) y los nombres de quien habla. Se puede apagar en Ajustes, Enhanced, Player.
+> - **Películas dobladas.** Si el audio está en español, la app pone los subtítulos forzados (solo las partes habladas en otro idioma) cuando el archivo o un addon los trae. Si elegiste un subtítulo a mano, se respeta.
+> - **"No sincronizado" en el menú** al lado de un subtítulo en español que no coincide con la versión que estás viendo.
+> - **Traducción con IA (opcional, con tu propia clave gratis).** Si un título no tiene subtítulos en español, o el español que hay no se pudo verificar ni sincronizar con tu versión, traduce el inglés con Google Gemini, lo ajusta a tu versión y lo agrega al menú como "Español (IA)". Pones tu propia clave de la API de Gemini en Ajustes, Enhanced, Player; se queda en el TV y solo se envía a Google. Con la clave gratis una película tarda unos 4 minutos; guarda en el TV las últimas 10 traducciones, así al volver a entrar no espera ni gasta cuota.
+>
 > **beta.33 (subtítulos sincronizados):**
 > - **Español sincronizado solo.** Si los subtítulos en español se hicieron para otra versión de la película (otro corte de Amazon, iTunes 4K a 24 cuadros, etc.), la app los re-ajusta a la versión que estás viendo y los pone primero en el menú, marcados "Sincronizado". Compara los tiempos de cada línea con un subtítulo hecho para esa misma versión; calcula el retraso y la diferencia de velocidad. Todo ocurre en el TV: no escucha el audio ni usa servidores, y no es la sincronización de pago de Stremio. Si elegiste un subtítulo a mano, se respeta.
 > - **Los subtítulos que trae el propio archivo ya aparecen en el menú** (por ejemplo, un MKV con español latino incluido). Antes no salían en el TV. Si el archivo trae español, te avisa.

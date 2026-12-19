@@ -6,6 +6,7 @@ import { chooseOption, closeOverlayById, createToast, hasOverlay, pushOverlay } 
 import { synthEscape } from './synth';
 import { alignBest, applyPieces, releaseScore, toSrt } from './subsync';
 import { readMkvInfo, readMkvSubtitleTimes, tracksForPlayer } from './mkv';
+import { isForcedTrack, stripSdh, translateCues, TranslateError } from './subtools';
 
 const log = () => core().logger('player');
 const inPlayerRoute = (): boolean => location.hash.startsWith('#/player');
@@ -395,8 +396,22 @@ const SPANISH_TRACK = /^(es|esp|spa|spl|spn)([-_ (]|$)|^(spanish|español|espano
 let syncKey = '';
 let syncBusy = false;
 
-function publishSynced(list: unknown[]): void {
-  (window as any).__etvSyncedSubs = list;
+// beta.34 options (Settings, Enhanced, Player, Subtitles). The Gemini key is the viewer's own; it stays on this TV.
+export const SUB_NO_SDH_KEY = 'enhancedtv.subNoSdh';
+export const SUB_FORCED_KEY = 'enhancedtv.subForced';
+export const GEMINI_KEY = 'enhancedtv.geminiKey';
+const AI_CACHE_KEY = 'enhancedtv.aiSubs';
+const geminiKey = (): string => String(core().prefs.get(GEMINI_KEY) || '').trim();
+
+/** P22: re-timed copies (`__etvSyncedSubs`) and notes for the originals (`__etvSubNotes`: id -> "No sincronizado"). */
+let aiCopies: unknown[] = [];
+let syncedCopies: unknown[] = [];
+let subNotes: Record<string, string> = {};
+function publishSynced(list: unknown[], notes: Record<string, string> = subNotes): void {
+  syncedCopies = list;
+  subNotes = notes;
+  (window as any).__etvSyncedSubs = aiCopies.concat(list);
+  (window as any).__etvSubNotes = notes;
   window.dispatchEvent(new Event('etv-synced-subs'));
 }
 
@@ -481,22 +496,34 @@ async function autoSyncSubtitles(): Promise<void> {
   const key = path.id + '|' + video + '|' + tracks.length;
   if (key === syncKey) return;
   syncKey = key;
+  const title = path.id + '|' + video;
+  if (title !== aiTitle) { aiTitle = title; aiCopies = []; }
   const spanish = tracks.filter(isSpanish);
-  if (spanish.length === 0) { publishSynced([]); return; }
+  if (spanish.length === 0) {
+    publishSynced([], {});
+    if (aiStartedFor !== title && geminiKey() && await wantsSpanish()) { aiStartedFor = title; void translateMissingSpanish(title); }
+    return;
+  }
   syncBusy = true;
   try {
     const names = await releaseNames(tracks, String(path.type), String(path.id));
     const ref = await syncReference(String(stream.url || ''), video, tracks, names);
     if (syncKey !== key) return;
     const warn = await wantsSpanish();
+    // beta.34: the Spanish there is can be neither checked nor re-timed: translate the English one as well
+    const translateToo = (): void => {
+      if (aiStartedFor !== title && warn && geminiKey()) { aiStartedFor = title; void translateMissingSpanish(title, false, true); }
+    };
     if (ref?.ownSpanish && warn) createToast('subOwn', 'Subtítulos en español en el archivo', 'Este video trae su propio subtítulo en español, siempre sincronizado: está en el menú de subtítulos.', 'info', 6000);
     if (!ref || ref.starts.length === 0) {
       log().info('subsync: nothing to compare this release with');
       if (!ref && warn) createToast('subNoRef', 'Subtítulos sin verificar', 'No encontré un subtítulo hecho para esta versión, así que no pude comprobar si el español está sincronizado. Si se ve desfasado, prueba otra fuente.', 'info', 7000);
-      publishSynced([]);
+      publishSynced([], {});
+      if (!ref) translateToo(); // nothing to check it against (not even the file's own Spanish)
       return;
     }
     const out: any[] = [];
+    const notes: Record<string, string> = {};
     let inSync = 0, failed = 0;
     for (const t of spanish) {
       if (t === ref.track) { inSync++; continue; }
@@ -506,7 +533,7 @@ async function autoSyncSubtitles(): Promise<void> {
         await sleep(300); // let the remote's keys through between two fits
         if (syncKey !== key) return;
         const fit = alignBest(ref.starts, cues.map((c) => c.start));
-        if (!fit) { failed++; continue; }
+        if (!fit) { failed++; notes[t.id] = 'No sincronizado'; continue; }
         const first = fit.pieces[0];
         if (fit.pieces.length === 1 && Math.abs(first.speed - 1) < 0.0004 && Math.abs(first.offset) < 0.15) { inSync++; continue; }
         out.push({
@@ -527,17 +554,147 @@ async function autoSyncSubtitles(): Promise<void> {
             : signed(first.offset) + fpsLabel(first.speed);
           createToast('subSynced', 'Subtítulos sincronizados', 'Español ajustado a esta versión (' + how + ').', 'success', 5000);
         }
-      } catch (e) { failed++; log().warn('subsync: skipped one subtitle: ' + ((e as Error).message || e)); }
+      } catch (e) { failed++; notes[t.id] = 'No sincronizado'; log().warn('subsync: skipped one subtitle: ' + ((e as Error).message || e)); }
     }
     if (syncKey !== key) return;
-    publishSynced(out);
+    publishSynced(out, notes);
     if (warn && out.length === 0 && inSync === 0 && failed > 0) {
       createToast('subNoFit', 'Subtítulos sin sincronizar', 'Ningún subtítulo en español coincide con esta versión del video (por ejemplo, son de una grabación de cine). Prueba otra fuente.', 'info', 7000);
     }
+    if (out.length === 0 && inSync === 0 && failed > 0) translateToo(); // none of them fits this release
   } catch (e) {
     log().warn('subsync failed: ' + ((e as Error).message || e));
   } finally {
     syncBusy = false;
+  }
+}
+
+// ---- beta.34: AI translation when no Spanish subtitle exists, and forced subtitles for dubbed films ----------------
+let aiTitle = '';
+let aiStartedFor = '';
+const isEnglish = (t: any): boolean => /^(en|eng)([-_ (]|$)|^english/i.test(String(t.lang || '')) || /^english/i.test(String(t.label || ''));
+
+async function readPlayer(): Promise<{ stream: any; path: any; tracks: any[]; video: string } | null> {
+  let p: any;
+  try { p = await core().stremio.getState('player'); } catch { return null; }
+  const stream = p?.selected?.stream;
+  const path = p?.selected?.subtitlesPath;
+  if (!stream || !path?.id) return null;
+  const tracks: any[] = Array.isArray(p?.subtitles) ? p.subtitles.filter((t: any) => t && typeof t.url === 'string') : [];
+  return { stream, path, tracks, video: String(stream.behaviorHints?.filename || [stream.name, stream.title, stream.description].filter(Boolean).join(' ')) };
+}
+
+/** Translations already paid for (free quota): the last 10, as SRT with the source's own timings. Only on this TV. */
+function aiCacheGet(k: string): string | null {
+  try {
+    const list = JSON.parse(window.localStorage.getItem(AI_CACHE_KEY) || '[]');
+    const hit = Array.isArray(list) ? list.find((x: any) => x && x.k === k) : null;
+    return hit && typeof hit.srt === 'string' ? hit.srt : null;
+  } catch { return null; }
+}
+function aiCachePut(k: string, srt: string): void {
+  let list: Array<{ k: string; srt: string }> = [];
+  try { const old = JSON.parse(window.localStorage.getItem(AI_CACHE_KEY) || '[]'); if (Array.isArray(old)) list = old.filter((x: any) => x && x.k !== k); } catch { /* unreadable: start again */ }
+  list.unshift({ k, srt });
+  for (let n = Math.min(list.length, 10); n > 0; n--) {
+    try { window.localStorage.setItem(AI_CACHE_KEY, JSON.stringify(list.slice(0, n))); return; } catch { /* storage full: keep fewer */ }
+  }
+}
+
+/** Translates an English subtitle (the one made for this release when there is one), re-times it to this file and
+ *  adds it to the menu as "Español (IA)". forcedOnly: the English forced subtitle, for a film dubbed into Spanish.
+ *  Resolves with the new track's id, or null. */
+async function translateMissingSpanish(title: string, forcedOnly = false, evenWithSpanish = false): Promise<string | null> {
+  const still = (): boolean => aiTitle === title && inPlayerRoute();
+  await sleep(8000); // other subtitle addons may still be answering
+  const now = await readPlayer();
+  if (!now || !still()) return null;
+  if (!forcedOnly && !evenWithSpanish && now.tracks.some(isSpanish)) return null;
+  const english = now.tracks.filter((t) => isEnglish(t) && isForcedTrack(t) === forcedOnly);
+  if (english.length === 0) { log().info('subsync: nothing in English to translate'); return null; }
+  try {
+    const names = await releaseNames(now.tracks, String(now.path.type), String(now.path.id));
+    let src = english[0];
+    let best = -Infinity;
+    for (const t of english) {
+      const score = releaseScore(now.video, names.get(t.url) || releaseOfTrack(t)) - (/\bHI\b|SDH/i.test(String(t.label || '')) ? 0.5 : 0);
+      if (score > best) { best = score; src = t; }
+    }
+    // the title and the addon's own id for the subtitle: some addons give the same subtitle a new link every day
+    const cacheKey = 'v2|' + String(now.path.id) + '|' + String(src.addonSubtitleId || src.label || src.url);
+    const cached = aiCacheGet(cacheKey);
+    let cues: Cue[];
+    if (cached) cues = parseSubtitles(cached);
+    else {
+      const raw = parseSubtitles(stripSdh(await fetchSubtitleText(src.url)));
+      if (raw.length < 3 || !still()) return null;
+      createToast('subAi', 'Traduciendo subtítulos', (evenWithSpanish ? 'El español que hay no se pudo verificar ni sincronizar con esta versión. ' : 'No hay subtítulos en español para este video. ') + 'Los estoy traduciendo del inglés con IA (Gemini); con la clave gratis tarda unos 4 minutos. Te aviso cuando estén.', 'info', 7000);
+      cues = await translateCues(raw, { key: geminiKey(), from: 'English', fetch: (u, init) => window.fetch(u, init), sleep, stillWanted: still });
+      aiCachePut(cacheKey, toSrt(cues));
+    }
+    if (!still()) return null;
+    let timed = cues;
+    try {
+      const ref = await syncReference(String(now.stream.url || ''), now.video, now.tracks, names);
+      if (ref && ref.starts.length && ref.track !== src) {
+        const fit = alignBest(ref.starts, cues.map((c) => c.start));
+        if (fit) timed = applyPieces(cues, fit);
+      }
+    } catch (e) { log().info('subsync: translated subtitle kept its own timing: ' + ((e as Error).message || e)); }
+    if (!still()) return null;
+    const id = 'etv-ai_' + src.id;
+    aiCopies = [{
+      ...src, id, url: 'etv-ai:' + src.url, lang: 'spa',
+      label: forcedOnly ? 'Español (forzados, IA)' : 'Español (IA)',
+      content: toSrt(timed), origin: 'Traducido con IA', syncedFrom: src.id, subGroup: 0,
+    }];
+    publishSynced(syncedCopies, subNotes);
+    createToast('subAiDone', 'Subtítulos traducidos', 'Ya está "' + (forcedOnly ? 'Español (forzados, IA)' : 'Español (IA)') + '" en el menú de subtítulos.', 'success', 6000);
+    log().info('subsync: translated ' + timed.length + ' lines with AI' + (cached ? ' (saved copy)' : ' (' + ((cues as any).kept || 0) + ' left in English)'));
+    return id;
+  } catch (e) {
+    const kind = e instanceof TranslateError ? e.kind : 'failed';
+    log().warn('subsync: AI translation failed (' + kind + '): ' + ((e as Error).message || e));
+    if (!still()) return null;
+    if (kind === 'bad-key') createToast('subAiKey', 'Traducción con IA', 'Google no aceptó la clave de Gemini. Revísala en Ajustes, Enhanced, Player.', 'fail', 8000);
+    else if (kind === 'no-credit') createToast('subAiCredit', 'Traducción con IA', 'Esa clave de Gemini es de un proyecto de pago sin saldo. Usa una clave de un proyecto gratis (sin facturación) de aistudio.google.com.', 'fail', 9000);
+    else if (kind === 'quota') createToast('subAiQuota', 'Traducción con IA', 'Se acabó por hoy la cuota gratis de Gemini. Vuelve a intentarlo mañana.', 'info', 8000);
+    else createToast('subAiFail', 'Traducción con IA', 'No pude traducir los subtítulos esta vez.', 'info', 6000);
+    return null;
+  }
+}
+
+/** "Dubbed films": with Spanish audio, the subtitle with only the lines in another language. Never over one picked by hand. */
+let dubbedBusy = false;
+let dubbedDone = '';
+async function dubbedFilmSubtitles(): Promise<void> {
+  if (dubbedBusy || !core().prefs.getBool(SUB_FORCED_KEY, true)) return;
+  const pt = (window as any).__etvPlayerTracks;
+  if (!pt || !Array.isArray(pt.audio) || !Array.isArray(pt.embedded)) return;
+  const audio = pt.audio.find((a: any) => a && a.id === pt.selectedAudioId);
+  if (!audio || !(SPANISH_TRACK.test(String(audio.lang || '')) || SPANISH_TRACK.test(String(audio.label || '')))) return;
+  dubbedBusy = true;
+  try {
+    const now = await readPlayer();
+    if (!now) return;
+    const title = now.path.id + '|' + now.video;
+    const synced = (window as any).__etvSyncedSubs;
+    const all: any[] = pt.embedded.concat(Array.isArray(synced) ? synced : [], now.tracks);
+    const forced = all.find((t) => t && isSpanish(t) && isForcedTrack(t));
+    if (forced) {
+      if (forced.id === pt.selectedEmbeddedId || forced.id === pt.selectedExtraId || dubbedDone === title + '|' + forced.id) return;
+      dubbedDone = title + '|' + forced.id;
+      window.dispatchEvent(new CustomEvent('etv-select-subtitle', { detail: { id: forced.id } }));
+      createToast('subForced', 'Doblaje en español', 'Puse los subtítulos forzados: solo aparecen cuando hablan en otro idioma.', 'info', 5000);
+      return;
+    }
+    if (dubbedDone === title || !geminiKey() || !now.tracks.some((t) => isEnglish(t) && isForcedTrack(t))) return;
+    dubbedDone = title;
+    void translateMissingSpanish(title, true).then((id) => {
+      if (id) window.dispatchEvent(new CustomEvent('etv-select-subtitle', { detail: { id } }));
+    });
+  } finally {
+    dubbedBusy = false;
   }
 }
 
@@ -962,7 +1119,9 @@ function stopWatching(): void {
   stopSecondary();
   closeAudioMenu();
   syncKey = '';
-  publishSynced([]);
+  aiTitle = '';
+  aiCopies = [];
+  publishSynced([], {});
 }
 
 function onRoute(): void {
@@ -973,6 +1132,10 @@ export function installPlayer(): void {
   // P23: stremio-video asks a local streaming server for the file's own audio/subtitle tracks; the TV has none,
   // so the file's subtitle tracks are read from its header here instead (a 256 KiB range read, nothing stored).
   (window as any).__etvMkvTracks = (url: string) => readMkvInfo(url).then((info) => info ? tracksForPlayer(info) : Promise.reject(new Error('no track list')));
+  // P24 (beta.34): every external subtitle's text, without hearing-impaired notes when that option is on
+  (window as any).__etvSubText = (text: string) => (core().prefs.getBool(SUB_NO_SDH_KEY, true) ? stripSdh(text) : text);
+  // P22 (beta.34): audio or in-file subtitle tracks changed: forced subtitles for a film dubbed into Spanish
+  window.addEventListener('etv-player-tracks', () => { if (inPlayerRoute()) void dubbedFilmSubtitles(); });
   window.addEventListener('hashchange', onRoute);
   window.addEventListener('resize', () => { if (inPlayerRoute()) applyAspect(); });
   window.addEventListener('etv-cycle-aspect', () => { if (inPlayerRoute()) cycleAspect(); });

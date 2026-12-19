@@ -1,16 +1,20 @@
 --- a/src/routes/Player/useSubtitles.ts
 +++ b/src/routes/Player/useSubtitles.ts
-@@ -288,9 +288,22 @@
+@@ -288,9 +288,26 @@
          return prepareTracks(withFallbackLabels(player.selected?.stream.subtitles));
      }, [player.selected]);
  
 +    // P22 (beta.33): subtitles that Enhanced re-timed to the release being played (src/ui/subsync.ts). Each one copies the
 +    // original's label and id so remembered choices still match it, carries its text in `content` and sorts first (subGroup 0).
++    // beta.34: `__etvSubNotes` (track id -> note, e.g. "No sincronizado") is shown after the source's name.
 +    const [syncedSubtitles, setSyncedSubtitles] = useState<SubtitleTrack[]>([]);
++    const [subtitleNotes, setSubtitleNotes] = useState<Record<string, string>>({});
 +    useEffect(() => {
 +        const read = () => {
 +            const list = (window as any).__etvSyncedSubs;
++            const notes = (window as any).__etvSubNotes;
 +            setSyncedSubtitles(Array.isArray(list) ? list : []);
++            setSubtitleNotes(notes && typeof notes === 'object' ? notes : {});
 +        };
 +        read();
 +        window.addEventListener('etv-synced-subs', read);
@@ -25,7 +29,65 @@
  
      const embeddedSubtitles = useMemo(() => {
          return prepareTracks(video.state.subtitlesTracks);
-@@ -571,6 +584,16 @@
+@@ -302,7 +319,11 @@
+     const requestId = state?.requestId ?? null;
+     const matchedOffset = result?.matchedOffsetMs;
+     const extraSubtitleTracks = useMemo(() => {
+-        const tracks = mergeTracks(video.state.extraSubtitlesTracks, externalSubtitles);
++        // P22 (beta.34): stremio-video keeps the first copy of each track, so the notes go on here, where the menu reads
++        const tracks = mergeTracks(video.state.extraSubtitlesTracks, externalSubtitles).map((track) => {
++            const note = subtitleNotes[track.id];
++            return note ? { ...track, origin: (track.origin ? track.origin + ' · ' : '') + note } : track;
++        });
+         if (typeof matchedOffset !== 'number') {
+             return tracks;
+         }
+@@ -313,7 +334,7 @@
+                 :
+                 track;
+         });
+-    }, [addons, externalSubtitles, matchedOffset, syncTargetId, video.state.extraSubtitlesTracks]);
++    }, [addons, externalSubtitles, matchedOffset, subtitleNotes, syncTargetId, video.state.extraSubtitlesTracks]);
+     const allTracks = useMemo(() => {
+         return embeddedSubtitles.concat(extraSubtitleTracks);
+     }, [extraSubtitleTracks, embeddedSubtitles]);
+@@ -434,6 +455,35 @@
+         rememberTrack(track, false);
+     }, [disableSubtitles, rememberTrack, setExtraSubtitlesTrack, setSubtitlesDelay]);
+ 
++    // P22 (beta.34): the TV layer (src/ui/player.ts) reads the audio and in-file subtitle tracks, and may pick a subtitle
++    // for the viewer (the "dubbed films" option: forced subtitles when the audio is Spanish). One picked by hand stays.
++    const videoState = video.state as any;
++    useEffect(() => {
++        (window as any).__etvPlayerTracks = {
++            audio: Array.isArray(videoState.audioTracks) ? videoState.audioTracks : [],
++            selectedAudioId: videoState.selectedAudioTrackId ?? null,
++            embedded: embeddedSubtitles,
++            selectedEmbeddedId: videoState.selectedSubtitlesTrackId ?? null,
++            selectedExtraId: videoState.selectedExtraSubtitlesTrackId ?? null,
++        };
++        window.dispatchEvent(new Event('etv-player-tracks'));
++    }, [videoState.audioTracks, videoState.selectedAudioTrackId, embeddedSubtitles, videoState.selectedSubtitlesTrackId, videoState.selectedExtraSubtitlesTrackId]);
++    useEffect(() => {
++        const pick = (event: Event) => {
++            const id = (event as CustomEvent).detail?.id;
++            if (typeof id !== 'string' || trackSelectionLocked.current) return;
++            const embedded = embeddedSubtitles.find((track) => track.id === id);
++            if (embedded) {
++                selectEmbeddedTrack(embedded);
++                return;
++            }
++            const extra = externalSubtitles.find((track) => track.id === id);
++            if (extra) selectExtraTrack(extra);
++        };
++        window.addEventListener('etv-select-subtitle', pick);
++        return () => window.removeEventListener('etv-select-subtitle', pick);
++    }, [embeddedSubtitles, externalSubtitles, selectEmbeddedTrack, selectExtraTrack]);
++
+     const changeDelay = useCallback((delay: number) => {
+         manualDelayRef.current = delay;
+         setSubtitlesDelay(getDelay(delay, selectedExtraTrack));
+@@ -571,6 +621,16 @@
          }
      }, [externalSubtitles, video.state.stream]);
  
