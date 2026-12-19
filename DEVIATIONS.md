@@ -251,6 +251,13 @@
   - It adds "Don't show for this version" (`localStorage['enhancedtv.updateSkip']`), which silences only the startup check; Check For Updates always shows the notice.
   - "Not now" is focused first.
 
+### Release 1.3.31-beta.35 (the saga, and more like this)
+
+- **`src/ui/related.ts` (new):** on `#/detail/(movie|series)/tt…`, a button `#etv-related-btn` after "See more" (added from the ficha observer) says "La saga (N)" when there is a saga, else "Más como esta", and is not added when there is nothing. It opens `#etv-related` in the overlay shadow root: a row with the saga in release order (current title marked "Estás aquí") and a row of up to 15 similar titles; a poster sets `location.hash` to its detail page; Back or the route change closes it.
+  - Sources: the own server (below) first; otherwise Wikidata SPARQL (P179 "part of the series", films and TV series with an IMDb id; the follows/followed-by chain was tried and pulled in unrelated titles) and Cinemeta's catalog `top/genre=` for the first and last genre of the title, ranked by shared genres. Posters from the metadata or `images.metahub.space` by IMDb id. Results are kept in memory for the session (30 titles).
+- **`src/ui/cloud.ts` (new), own server (optional):** `enhancedtv.cloudUrl` (https only) and `enhancedtv.cloudKey`, entered in Settings, Enhanced, Player. Header `x-etv-key`; every call time-limited, never throws. `GET /related/:type/:imdb`; `GET/PUT /subs?k=` with the same key as the local cache (`v2|title|subtitle id`). A translation is read from the server before translating and saved after (only when at most 2% of the lines stayed in English). With the server set up and no Gemini key, saved translations are still used.
+- **Dubbed films:** the decision waits 4 s after the last track change (the profile's audio language can switch the audio right after start). If the audio moves away from Spanish and the selected subtitle is the forced one this feature picked, it picks the full Spanish subtitle (the file's own first, non-SDH first) with a toast. P22: the TV layer may replace its own earlier pick (`tvPickedId`) but never a pick made by hand.
+
 ### Release 1.3.30-beta.34 (more subtitle options)
 
 - **P22, extended (`useSubtitles.ts`):** `window.__etvSubNotes` (track id to note) is shown after the source's name ("No sincronizado" for a Spanish subtitle that fits no reference). The hook also publishes the audio and in-file subtitle tracks (`window.__etvPlayerTracks`, event `etv-player-tracks`) and listens for `etv-select-subtitle` (`{ id }`), which it ignores when the viewer picked a subtitle by hand.

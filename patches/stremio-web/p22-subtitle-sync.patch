@@ -51,7 +51,7 @@
      const allTracks = useMemo(() => {
          return embeddedSubtitles.concat(extraSubtitleTracks);
      }, [extraSubtitleTracks, embeddedSubtitles]);
-@@ -434,6 +455,35 @@
+@@ -434,6 +455,38 @@
          rememberTrack(track, false);
      }, [disableSubtitles, rememberTrack, setExtraSubtitlesTrack, setSubtitlesDelay]);
  
@@ -68,26 +68,29 @@
 +        };
 +        window.dispatchEvent(new Event('etv-player-tracks'));
 +    }, [videoState.audioTracks, videoState.selectedAudioTrackId, embeddedSubtitles, videoState.selectedSubtitlesTrackId, videoState.selectedExtraSubtitlesTrackId]);
++    // The TV layer may change its own earlier pick (the audio moved away from Spanish); a pick made by hand stays.
++    const tvPickedId = useRef<string | null>(null);
++    const selectedSubtitleId = videoState.selectedSubtitlesTrackId ?? videoState.selectedExtraSubtitlesTrackId ?? null;
 +    useEffect(() => {
 +        const pick = (event: Event) => {
 +            const id = (event as CustomEvent).detail?.id;
-+            if (typeof id !== 'string' || trackSelectionLocked.current) return;
++            if (typeof id !== 'string') return;
++            if (trackSelectionLocked.current && (tvPickedId.current === null || selectedSubtitleId !== tvPickedId.current)) return;
 +            const embedded = embeddedSubtitles.find((track) => track.id === id);
-+            if (embedded) {
-+                selectEmbeddedTrack(embedded);
-+                return;
-+            }
-+            const extra = externalSubtitles.find((track) => track.id === id);
-+            if (extra) selectExtraTrack(extra);
++            const extra = embedded ? null : externalSubtitles.find((track) => track.id === id);
++            if (!embedded && !extra) return;
++            tvPickedId.current = id;
++            if (embedded) selectEmbeddedTrack(embedded);
++            else if (extra) selectExtraTrack(extra);
 +        };
 +        window.addEventListener('etv-select-subtitle', pick);
 +        return () => window.removeEventListener('etv-select-subtitle', pick);
-+    }, [embeddedSubtitles, externalSubtitles, selectEmbeddedTrack, selectExtraTrack]);
++    }, [embeddedSubtitles, externalSubtitles, selectEmbeddedTrack, selectExtraTrack, selectedSubtitleId]);
 +
      const changeDelay = useCallback((delay: number) => {
          manualDelayRef.current = delay;
          setSubtitlesDelay(getDelay(delay, selectedExtraTrack));
-@@ -571,6 +621,16 @@
+@@ -571,6 +624,16 @@
          }
      }, [externalSubtitles, video.state.stream]);
  

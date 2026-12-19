@@ -56,7 +56,7 @@ const menu = async () => {
 };
 const publish = (content, notes) => page.evaluate(async ({ txt, withNotes }) => {
   const p = await window.services.core.transport.getState('player');
-  const own = p.subtitles.filter((t) => /^(es|spa|spl|spn|en|eng)/i.test(t.lang));
+  const own = p.subtitles.filter((t) => /^(es|spa|spl|spn|en|eng)([-_ (]|$)|^(spanish|english)/i.test(t.lang));
   window.__etvSyncedSubs = own.map((t) => ({
     ...t, id: 'etv-sync_' + t.id, url: 'etv-sync:' + t.url, label: t.label || t.url, origin: 'Sincronizado', syncedFrom: t.id, subGroup: 0,
     content: '1\n00:00:00,200 --> 00:00:30,000\n' + txt + '\n',
@@ -93,7 +93,7 @@ await s.check('Z2', `(${ENGINE}) the note shows after the source's name in the m
 await s.check('Z3', `(${ENGINE}) the TV layer sees the tracks, and its pick applies when nothing was picked by hand`, async () => {
   const info = await page.evaluate(() => { const t = window.__etvPlayerTracks; return t ? { audio: Array.isArray(t.audio), embedded: Array.isArray(t.embedded) } : null; });
   assert(info && info.audio && info.embedded, 'no __etvPlayerTracks: ' + JSON.stringify(info));
-  const en = tracks.find((t) => /^en/i.test(t.lang));
+  const en = tracks.find((t) => /^(en|eng)([-_ (]|$)|^english/i.test(t.lang));
   assert(en, 'no English track in the fixture');
   await page.evaluate((id) => window.dispatchEvent(new CustomEvent('etv-select-subtitle', { detail: { id } })), en.id);
   await sleep(1200);
@@ -103,14 +103,30 @@ await s.check('Z3', `(${ENGINE}) the TV layer sees the tracks, and its pick appl
   return JSON.stringify({ info, lang: m.lang });
 });
 
-await s.check('Z4', `(${ENGINE}) once a subtitle was picked (Z3 counts as picked), a later pick from the TV layer is ignored`, async () => {
-  const es = tracks.find((t) => /^(es|spa)/i.test(t.lang));
+const es = tracks.find((t) => /^(es|spa|spl|spn)([-_ (]|$)|^spanish/i.test(t.lang));
+await s.check('Z4', `(${ENGINE}) the TV layer may change its own pick (audio moved away from Spanish)`, async () => {
   assert(es, 'no Spanish track in the fixture');
   await page.evaluate((id) => window.dispatchEvent(new CustomEvent('etv-select-subtitle', { detail: { id } })), es.id);
   await sleep(1200);
   const m = await menu();
   await closeMenu();
-  eq(m.lang, 'English', 'kept');
+  const dbg = await page.evaluate(() => JSON.stringify({ pt: window.__etvPlayerTracks && { e: window.__etvPlayerTracks.selectedEmbeddedId, x: window.__etvPlayerTracks.selectedExtraId } }));
+  assert(/Español/.test(String(m.lang)), 'not changed: ' + m.lang + ' ' + dbg + ' wanted ' + es.id + ' first ' + JSON.stringify(tracks.slice(0, 3)));
+  return m.lang;
+});
+
+await s.check('Z5', `(${ENGINE}) once a subtitle is picked by hand, a later pick from the TV layer is ignored`, async () => {
+  await openMenu();
+  await page.evaluate(() => Array.from(document.querySelectorAll('[class*="languages-list"] [class*="language-option"]')).find((e) => /^English$/.test(e.textContent.trim())).click());
+  await sleep(600);
+  await page.evaluate(() => { const v = document.querySelectorAll('[class*="variants-list"] [class*="variant-option"]'); v[v.length - 1].click(); });
+  await sleep(800);
+  await closeMenu();
+  await page.evaluate((id) => window.dispatchEvent(new CustomEvent('etv-select-subtitle', { detail: { id } })), es.id);
+  await sleep(1200);
+  const m = await menu();
+  await closeMenu();
+  eq(m.lang, 'English', 'hand pick kept');
   return m.lang;
 });
 

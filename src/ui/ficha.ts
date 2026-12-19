@@ -6,6 +6,7 @@
 import { core, h } from './dom';
 import { pushOverlay } from './overlays';
 import { hintSpanish } from './profiles';
+import { syncRelatedButton } from './related';
 
 interface Card {
   type: string; id: string; name: string; logo: string; background: string; poster: string;
@@ -237,7 +238,7 @@ export function installFicha(): void {
   let t: number | null = null;
   new MutationObserver(() => {
     if (t !== null) return;
-    t = window.setTimeout(() => { t = null; syncMore(); syncAge(); fitHero(); }, 200);
+    t = window.setTimeout(() => { t = null; syncMore(); syncRelatedButton(); syncAge(); fitHero(); }, 200);
   }).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', () => { syncMore(); fitKey = ''; fitHero(); });
   // the logo and the episode still load after the text: refit when an image in the column finishes

@@ -6,8 +6,13 @@
 >
 > Es un proyecto de la comunidad. **NO** está afiliado, respaldado ni soportado por Stremio / Smart Code, ni por el autor de Stremio Enhanced. No les reportes a ellos fallas de este port; abre un issue aquí.
 
-**Estado: beta (1.3.30-beta.34).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
+**Estado: beta (1.3.31-beta.35).** Funciona bien en un TV con webOS 6: reprodujo sin problemas un remux 4K HDR de 44 GB, con el HDR activo. Mira los [problemas conocidos](#problemas-conocidos).
 
+> **beta.35 (la saga, y más como esta):**
+> - **"La saga" / "Más como esta" en la página de cada película y serie.** Un botón debajo de "Ver más" abre una página con la saga en orden de estreno (precuelas y secuelas, marcando la que estás viendo) y títulos parecidos. Elige un póster para abrirlo. Las sagas salen de Wikidata ("parte de la serie") y los parecidos del catálogo de Stremio con los mismos géneros; solo se envía el id de IMDb del título.
+> - **Servidor propio (opcional).** Un servidor pequeño tuyo en el plan gratis de Cloudflare ([docs/CLOUD.md](docs/CLOUD.md)) mejora las sagas y las recomendaciones (colecciones y recomendaciones de TMDB) y guarda las traducciones de subtítulos con IA para todos tus TVs. Apagado hasta que pongas su dirección y clave en Ajustes, Enhanced, Player.
+> - **Películas dobladas:** si el audio deja de estar en español después de que la app puso los forzados, cambia a los subtítulos completos en español.
+>
 > **beta.34 (más opciones de subtítulos):**
 > - **Sin anotaciones para sordos.** Quita de los subtítulos externos las descripciones de sonidos como [puerta cruje] o (SUSPIRA) y los nombres de quien habla. Se puede apagar en Ajustes, Enhanced, Player.
 > - **Películas dobladas.** Si el audio está en español, la app pone los subtítulos forzados (solo las partes habladas en otro idioma) cuando el archivo o un addon los trae. Si elegiste un subtítulo a mano, se respeta.
@@ -271,6 +276,7 @@ La estructura del repo y los documentos de diseño están en el [README en ingl�
 - **Stremio Core** (`stremio-core-web`) y **Stremio Video** son MIT © Smart Code OOD.
 - **QR Code generator** de Project Nayuki es MIT (incluido en `src/ui/vendor/qrcodegen.ts`).
 - **Fuentes** que trae Stremio Web: Plus Jakarta Sans (SIL OFL 1.1, texto en `tools/licenses/`) y las banderas de Twemoji (CC-BY 4.0, © Twitter, Inc. y colaboradores).
+- **Servicios en línea que consulta la app (no incluye nada de ellos):** Cinemeta y las imágenes de metahub de Stremio (ficha, "más como esta", pósters), Wikidata (sagas; sus datos son CC0) y, solo con tu propia clave o servidor, Google Gemini (traducción de subtítulos) y TMDB a través de tu servidor. Los términos de cada uno aplican a lo que le pides; aviso de TMDB: "This product uses the TMDB API but is not endorsed or certified by TMDB" (ver [docs/CLOUD.md](docs/CLOUD.md)).
 - **Punto abierto:** Stremio Web depende de `@stremio/themes`, que se publica como GPL-3.0-only, mientras que Stremio Web es GPL-2.0. Este port hereda esa situación de upstream sin cambios, y no la resuelve.
 
 "Stremio" es una marca de Smart Code OOD. Este proyecto usa el nombre solo para describir con qué funciona la app. LG y webOS son marcas de LG Electronics.

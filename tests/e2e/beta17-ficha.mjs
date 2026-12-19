@@ -3,7 +3,7 @@
 //   gold ring/fill focus); See more is always there (beta.17b); an age rating leaves the genres.
 // - See more opens the card (#etv-ficha, overlay shadow root): title or logo, facts, genres, the full overview in a box
 //   that ▲/▼ scroll (at the top, ▲ goes to Close), cast and credits from the meta; Back closes it and focus returns to See more; the page stays.
-import { suite, assert, eq } from '../lib/t.mjs';
+import { suite, assert, eq, blocked } from '../lib/t.mjs';
 import { shot } from '../lib/browser.mjs';
 import { ENGINE } from '../lib/paths.mjs';
 import { lifecycleSession } from '../lib/beta3.mjs';
@@ -45,6 +45,8 @@ await s.check('F1', `(${ENGINE}) long description: cut at 6 lines with a "See mo
   eq(f.lines, 6, 'visible lines');
   await page.evaluate(() => document.querySelector('.actions-vSzfT a[href*="#/player/"]').focus());
   await page.keyboard.press('ArrowUp'); await sleep(350);
+  // beta.35: the saga / more-like-this button (when the title has one) sits under See more: one more Up
+  if (await page.evaluate(() => document.activeElement && document.activeElement.id === 'etv-related-btn')) { await page.keyboard.press('ArrowUp'); await sleep(350); }
   const g = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { id: a.id, outline: cs.outlineStyle, bg: cs.backgroundColor }; });
   eq(g.id, 'etv-more-btn', 'Up from Trailer reaches See more');
   eq(g.outline, 'none', 'no box'); eq(g.bg, 'rgb(245, 180, 60)', 'gold fill');
@@ -149,6 +151,32 @@ await s.check('F7', `(${ENGINE}) the card closes by itself when the route change
   await page.evaluate(() => { location.hash = '#/'; });
   await sleep(1200);
   eq(await ficha(), null, 'card closed after navigation');
+});
+
+await s.check('F9', `(${ENGINE}) beta.35: "La saga" / "Más como esta" opens a page of posters; Back closes it; a poster opens that title`, async () => {
+  await page.evaluate((h) => { location.hash = h; }, detailHash);
+  let btn = null;
+  for (let i = 0; i < 30 && !btn; i++) { await sleep(500); btn = await page.evaluate(() => { const b = document.getElementById('etv-related-btn'); return b ? b.textContent : null; }); }
+  if (!btn) blocked('no button: the public services (Wikidata, Cinemeta) were not reachable from this machine, or the fixture title has nothing related');
+  assert(/^(La saga \(\d+\)|Más como esta|The saga \(\d+\)|More like this)$/.test(btn), 'label ' + btn);
+  await page.evaluate(() => { const b = document.getElementById('etv-related-btn'); b.focus(); b.click(); });
+  await sleep(1500);
+  const rel = () => page.evaluate(() => {
+    const host = Array.from(document.querySelectorAll('body *')).find((e) => e.shadowRoot && e.shadowRoot.getElementById('etv-related'));
+    const r = host && host.shadowRoot.getElementById('etv-related');
+    if (!r) return null;
+    const a = host.shadowRoot.activeElement;
+    return { rows: Array.from(r.querySelectorAll('.etv-rel-h')).map((x) => x.textContent), cards: r.querySelectorAll('.etv-rel-card').length, current: r.querySelectorAll('.etv-rel-current').length, active: a ? a.className : '' };
+  });
+  const r = await rel();
+  assert(r && r.cards > 0 && /etv-rel-card/.test(r.active), JSON.stringify(r));
+  if (/La saga|The saga/.test(btn)) eq(r.current, 1, 'the current title is marked in the saga');
+  await page.keyboard.press('ArrowRight'); await sleep(300);
+  await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'GoBack', keyCode: 461, bubbles: true })));
+  await sleep(600);
+  eq(await rel(), null, 'closed by Back');
+  eq(await page.evaluate(() => location.hash), detailHash, 'still on the title');
+  return btn + ' · ' + r.rows.join(' / ') + ' · ' + r.cards + ' posters';
 });
 
 await s.check('P-no-errors', `(${ENGINE}) no page errors`, async () => { eq(col.errors.length, 0, JSON.stringify(col.errors.slice(0, 3))); });

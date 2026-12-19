@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 export const TESTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ROOT = path.resolve(TESTS, '..');
 // ETV_IPK: run a suite against another IPK (bisecting); default is the release build
-export const IPK = process.env.ETV_IPK || path.join(ROOT, 'dist', 'ipk', 'io.unofficial.stremioenhancedtv_1.3.30_all.ipk');
+export const IPK = process.env.ETV_IPK || path.join(ROOT, 'dist', 'ipk', 'io.unofficial.stremioenhancedtv_1.3.31_all.ipk');
 // 79 = webOS 6, 87 = webOS 22, 93 = close to webOS 23 (94), 108 = webOS 24, 120 = webOS 25, 132 = webOS 26 (LG's web engine table).
 export const ENGINE = ['79', '87', '93', '120', '132'].includes(process.env.ENGINE) ? process.env.ENGINE : '108';
 // Extra engines live in ETV_ENGINES/<version>/ (Chrome for Testing, or a Chromium snapshot); 79 and 108 come from npm.

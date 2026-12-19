@@ -17,6 +17,7 @@ import { checkForUpdates } from './update';
 import { showExternalNotice } from './external';
 import { ASPECTS, aspectLabel, GEMINI_KEY, getAspectRatio, setAspectRatio, SUB_FORCED_KEY, SUB_LANGS_KEY, SUB_NO_SDH_KEY } from './player';
 import { confirmClose } from './lifecycle';
+import { CLOUD_TOKEN_KEY, CLOUD_URL_KEY, cloudBase, cloudCheck } from './cloud';
 import { SETTINGS_CSS, SETTINGS_STYLE_ID } from './styles';
 
 export const ENHANCED_ROUTE = '#/settings/enhanced';
@@ -521,6 +522,32 @@ function geminiKeyRow(): HTMLElement {
     h('div', { class: 'enhanced-option-content' }, setBtn, clearBtn));
 }
 
+function cloudRow(): HTMLElement {
+  const c = core();
+  const status = () => (cloudBase() && c.prefs.get(CLOUD_TOKEN_KEY) ? 'Set up (' + cloudBase().replace(/^https:\/\//, '').slice(0, 40) + ')' : 'Not set up');
+  const val = h('div', { class: 'etv-select-value', text: status() });
+  const setBtn = h('div', { id: 'etv-cloud-btn', class: 'etv-select-btn', tabindex: 0, role: 'button' }, val);
+  setBtn.addEventListener('click', () => {
+    void showPromptDialog('cloud-url', 'Your server address', 'The https address of your own etv-cloud server (see docs/CLOUD.md in the project).', String(c.prefs.get(CLOUD_URL_KEY) || ''))
+      .then((u) => {
+        const url = String(u || '').trim().replace(/\/+$/, '');
+        if (!url) return null;
+        if (!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._~\/-]*)?$/.test(url)) { createToast('cloudBad', 'Your server', 'The address must start with https://', 'fail'); return null; }
+        return showPromptDialog('cloud-key', 'Your server key', 'The key you set on your server (ETV_KEY). It is kept on this TV only.', '').then((k) => {
+          const key = String(k || '').trim();
+          if (!/^[A-Za-z0-9._~-]{20,200}$/.test(key)) { createToast('cloudBad', 'Your server', 'That key is too short.', 'fail'); return; }
+          c.prefs.set(CLOUD_URL_KEY, url);
+          c.prefs.set(CLOUD_TOKEN_KEY, key);
+          val.textContent = status();
+          void cloudCheck().then((r) => createToast('cloudCheck', 'Your server', r === 'ok' ? 'Connected.' : r === 'bad-key' ? 'The server did not accept the key.' : 'Could not reach the server.', r === 'ok' ? 'success' : 'fail'));
+        });
+      });
+  });
+  const clearBtn = buttonEl('etv-cloud-clear', 'Remove', () => { c.prefs.set(CLOUD_URL_KEY, ''); c.prefs.set(CLOUD_TOKEN_KEY, ''); val.textContent = status(); });
+  return optionRow('Your own server (optional)', 'A small server of your own (Cloudflare free plan) that keeps the AI translations for all your TVs and finds sagas and similar titles with TMDB. Without it, sagas come from Wikidata and similar titles from Stremio\'s catalog.',
+    h('div', { class: 'enhanced-option-content' }, setBtn, clearBtn));
+}
+
 function buildPlayer(cat: HTMLElement): void {
   const c = core();
   cat.appendChild(subTitle('Playback & Overlay'));
@@ -532,6 +559,7 @@ function buildPlayer(cat: HTMLElement): void {
   cat.appendChild(optionRow('Dubbed films', 'When the audio is Spanish, picks the forced subtitle (only the lines spoken in another language) if the file or an addon has one. A subtitle you pick by hand is never changed.',
     toggleEl('etv-forced-toggle', c.prefs.getBool(SUB_FORCED_KEY, true), (v) => c.prefs.set(SUB_FORCED_KEY, v ? 'true' : 'false'), 'Dubbed films')));
   cat.appendChild(geminiKeyRow());
+  cat.appendChild(cloudRow());
   cat.appendChild(optionRow('Secondary subtitles', 'Show a second subtitle line (for example a translation) at the top of the picture. Open the Enhanced player panel with the Red key while playing and pick an addon or external subtitle track. Embedded tracks cannot be shown in parallel because the TV pipeline renders exactly one.', null));
   cat.appendChild(optionRow('Stats for Nerds', 'During playback press the Blue key to toggle live resolution, dropped frames, buffer, rate and stream details. The I key stays Stremio\'s own info menu.', null));
   cat.appendChild(subTitle('Remote keys'));

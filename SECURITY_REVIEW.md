@@ -810,3 +810,11 @@ Result: PASS.
 - `src/ui/mkv.ts` (P23 and the file reference): range requests only to the URL being played (the same server the player streams from), `credentials: 'omit'`, 20 s time limit, aborted at once if the server answers without `206`, a body longer than asked is refused, the index read is capped at 16 MiB. The parser bounds-checks every read (a cut or hostile header gives `null`, never a throw past the caller). Nothing is stored; the stream URL is never logged.
 
 Result: PASS.
+
+## beta.35 review
+
+- `related.ts`: only the title's IMDb id (validated `tt\d{5,10}`) leaves the TV, to query.wikidata.org and v3-cinemeta.strem.io (or the own server). All text is set with textContent; images only from https URLs (anything else falls back to metahub by IMDb id); navigation only to `#/detail/(movie|series)/tt…` built from validated ids. Requests use `credentials: 'omit'`, no referrer, time limits.
+- `cloud.ts`: off by default. The address must be https; the key is kept in localStorage (same exposure as the Gemini key: plugins could read it) and sent only to that address in a header. Sent: the key, the IMDb id, and the translated subtitle with the title id. No account data, no stream URLs.
+- The server (separate project, not in this repository's build) checks the key in constant time, rate-limits per IP, and keeps the TMDB token as a Worker secret; it never reaches the TV.
+
+Result: PASS.

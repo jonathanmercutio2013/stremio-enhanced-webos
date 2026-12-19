@@ -238,6 +238,30 @@ html.etv-tv .streams-SXFDX .install-button-yBclC { display: none !important; }
 /* ---- beta.17: "See more" under a cut description, and the movie/series card (#etv-ficha, in the overlay shadow root).
    No flex gap (Chromium 79): margins. Focus is a ring or a gold fill, never a box. */
 #etv-more-btn { flex: none; align-self: flex-start; margin-top: 0.8rem; font: inherit; font-size: 1.15rem; font-weight: 700; color: #f5b43c; background-color: rgba(245, 180, 60, 0.12); border: 0.12rem solid rgba(245, 180, 60, 0.55); border-radius: 2rem; padding: 0.4rem 1.3rem; cursor: pointer; }
+#etv-related-btn { flex: none; align-self: flex-start; margin-top: 0.6rem; font: inherit; font-size: 1.15rem; font-weight: 700; color: #fff; background-color: rgba(255, 255, 255, 0.1); border: 0.12rem solid rgba(255, 255, 255, 0.35); border-radius: 2rem; padding: 0.4rem 1.3rem; cursor: pointer; }
+#etv-related-btn:focus, #etv-related-btn:hover { outline: none !important; background-color: #f5b43c; color: #1a1408; border-color: #f5b43c; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.55) !important; }
+#etv-related { position: fixed; top: 0; left: 0; right: 0; bottom: 0; color: #fff; overflow: hidden; background-color: #0c0b14; font-family: 'PlusJakartaSans', Arial, Helvetica, sans-serif; }
+#etv-related .etv-rel-body { box-sizing: border-box; height: 100%; padding: 3.2rem 0 2rem 5rem; overflow-y: auto; }
+#etv-related .etv-rel-body::-webkit-scrollbar { width: 0; height: 0; display: none; }
+#etv-related .etv-rel-sec { margin-bottom: 2.2rem; }
+#etv-related .etv-rel-h { color: #f5b43c; font-size: 1.5rem; font-weight: 700; margin-bottom: 1rem; }
+#etv-related .etv-rel-row { display: flex; overflow-x: auto; padding: 0.8rem 5rem 1rem 0.8rem; margin-left: -0.8rem; }
+#etv-related .etv-rel-row::-webkit-scrollbar { width: 0; height: 0; display: none; }
+#etv-related .etv-rel-card { flex: none; width: 12.5rem; margin-right: 1.4rem; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; border-radius: 1rem; }
+#etv-related .etv-rel-poster { display: block; width: 12.5rem; height: 18.75rem; border-radius: 1rem; overflow: hidden; background-color: rgba(255, 255, 255, 0.08); box-shadow: 0 0.8rem 1.6rem rgba(0, 0, 0, 0.5); }
+#etv-related .etv-rel-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#etv-related .etv-rel-name { display: block; margin-top: 0.6rem; font-size: 1.15rem; font-weight: 700; line-height: 1.3; max-height: 3rem; overflow: hidden; }
+#etv-related .etv-rel-year { display: block; font-size: 1rem; opacity: 0.7; margin-top: 0.15rem; }
+#etv-related .etv-rel-current .etv-rel-year { color: #f5b43c; opacity: 1; font-weight: 700; }
+#etv-related .etv-rel-current .etv-rel-poster { box-shadow: 0 0 0 0.25rem rgba(245, 180, 60, 0.6), 0 0.8rem 1.6rem rgba(0, 0, 0, 0.5); }
+#etv-related .etv-rel-card { display: flex; flex-direction: column; justify-content: flex-start; align-self: flex-start; }
+#etv-related .etv-rel-card:focus, #etv-related .etv-rel-card:hover { outline: none !important; background: transparent !important; background-color: transparent !important; box-shadow: none !important; color: #fff !important; }
+#etv-related .etv-rel-card:focus .etv-rel-name { color: #f5b43c !important; }
+#etv-related .etv-rel-card:focus .etv-rel-year { color: rgba(255, 255, 255, 0.85) !important; }
+#etv-related .etv-rel-card .etv-rel-poster img { color: transparent !important; }
+#etv-related .etv-rel-card:focus .etv-rel-poster { box-shadow: 0 0 0 0.35rem #f5b43c, 0 0 1.6rem rgba(245, 180, 60, 0.6) !important; transform: scale(1.04); }
+#etv-related .etv-ficha-close { position: absolute; top: 2.2rem; right: 2.6rem; z-index: 2; width: 3.6rem; height: 3.6rem; border-radius: 50%; border: 0; background-color: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-size: 1.5rem; line-height: 3.6rem; text-align: center; cursor: pointer; padding: 0; }
+#etv-related .etv-ficha-close:focus { outline: none !important; background-color: #f5b43c; color: #1a1408; }
 #etv-more-btn:focus, #etv-more-btn:hover { outline: none !important; background-color: #f5b43c; color: #1a1408; box-shadow: 0 0 1.2rem rgba(245, 180, 60, 0.55) !important; }
 html.etv-tv .hero-xD2Bo .description-hxlWz { cursor: pointer; }
 #etv-ficha { position: fixed; top: 0; left: 0; right: 0; bottom: 0; color: #fff; overflow: hidden; background-color: #0c0b14; font-family: 'PlusJakartaSans', Arial, Helvetica, sans-serif; }

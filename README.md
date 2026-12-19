@@ -6,8 +6,13 @@
 >
 > This is a community project. It is **NOT** affiliated with, endorsed by or supported by Stremio / Smart Code, or by the Stremio Enhanced author. Don't report bugs from this port to either of them; open an issue here.
 
-**Status: beta (1.3.30-beta.34).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
+**Status: beta (1.3.31-beta.35).** It works well on a webOS 6 TV: it played a 44 GB 4K HDR remux smoothly with HDR active. See [Known issues](#known-issues).
 
+> **beta.35 (the saga, and more like this):**
+> - **"La saga" / "Más como esta" on every movie and series page.** A button under "See more" opens a page with the saga in release order (prequels and sequels, the title you are on marked) and titles like this one. Choose a poster to open it. Sagas come from Wikidata ("part of the series") and similar titles from Stremio's catalog of the same genres; only the title's IMDb id is sent.
+> - **Your own server (optional).** A small server of your own on Cloudflare's free plan ([docs/CLOUD.md](docs/CLOUD.md)) makes sagas and recommendations better (TMDB collections and recommendations) and keeps the AI subtitle translations for all your TVs. Off until you enter its address and key in Settings, Enhanced, Player.
+> - **Dubbed films:** if the audio moves away from Spanish after the app picked the forced subtitle, it switches to the full Spanish subtitle.
+>
 > **beta.34 (more subtitle options):**
 > - **Hearing-impaired notes hidden.** Sound descriptions such as [door creaks] or (SIGHS) and speaker names are removed from external subtitles. You can turn this off in Settings, Enhanced, Player.
 > - **Dubbed films.** When the audio is Spanish, the app picks the forced subtitle (only the lines spoken in another language) if the file or an addon has one. A subtitle you pick by hand is never changed.
@@ -286,6 +291,7 @@ Design documents:
 - **Stremio Core** (`stremio-core-web`) and **Stremio Video** are MIT © Smart Code OOD.
 - **QR Code generator** by Project Nayuki is MIT (vendored in `src/ui/vendor/qrcodegen.ts`).
 - **Fonts** shipped by Stremio Web: Plus Jakarta Sans (SIL OFL 1.1, text in `tools/licenses/`) and Twemoji flag glyphs (CC-BY 4.0, © Twitter, Inc. and contributors).
+- **Online services the app asks (nothing of theirs is bundled):** Stremio's Cinemeta and metahub images (movie card, "more like this", posters), Wikidata (sagas; its data is CC0) and, only with your own key or server, Google Gemini (subtitle translation) and TMDB through your own server. Each one's terms apply to what you ask it; TMDB's notice: "This product uses the TMDB API but is not endorsed or certified by TMDB" (see [docs/CLOUD.md](docs/CLOUD.md)).
 - **Open question:** Stremio Web depends on `@stremio/themes`, which is published as GPL-3.0-only, while Stremio Web itself is GPL-2.0. This port inherits that situation from upstream unchanged, and doesn't resolve it.
 
 "Stremio" is a trademark of Smart Code OOD. This project uses the name only to describe what the app works with. LG and webOS are trademarks of LG Electronics.
